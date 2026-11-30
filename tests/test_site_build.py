@@ -1,4 +1,7 @@
+import html
+import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -49,7 +52,207 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("Allow: /", robots)
         self.assertIn("Sitemap: https://www.sunray-cleaning.com/sitemap.xml", robots)
         self.assertNotIn("pages.dev", sitemap)
-        self.assertGreaterEqual(sitemap.count("<loc>"), 100)
+        self.assertGreaterEqual(sitemap.count("<loc>"), 90)
+
+    def test_turnover_entry_points_redirect_to_supported_residential_pages(self):
+        redirects = (OUTPUT / "_redirects").read_text(encoding="utf-8")
+        sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
+        expected = {
+            "/airbnb-cleaning-park-city/": "/service-location/park-city/",
+            "/services/short-term-rental-cleaning/": "/services/",
+            "/blog/airbnb-same-day-turnover-cleaning-park-city/": "/service-location/park-city/",
+            "/blog/behind-the-scenes-summer-turnover-cleaning-park-city/": "/services/deep-cleaning/",
+            "/blog/canyons-village-kimball-junction-rental-cleaning/": "/service-location/kimball-junction/",
+            "/blog/cleaning-services-midway-utah/": "/service-location/midway/",
+            "/blog/complete-guide-airbnb-vrbo-cleaning-park-city-2026/": "/service-location/park-city/",
+            "/blog/how-much-does-airbnb-cleaning-cost-park-city/": "/service-location/park-city/",
+            "/blog/jordanelle-vacation-rental-turnover/": "/service-location/jordanelle/",
+            "/blog/post-ski-season-deep-clean-park-city-rental-owners/": "/services/deep-cleaning/",
+            "/blog/prepare-park-city-home-winter-rental-season/": "/services/deep-cleaning/",
+            "/blog/summer-rental-season-prep-checklist-park-city-heber-valley/": "/services/deep-cleaning/",
+            "/blog/vacation-rental-cleaning-checklist-utah-mountain-properties/": "/services/deep-cleaning/",
+            "/blog/what-park-city-airbnb-turnover-clean-includes/": "/service-location/park-city/",
+        }
+
+        for route, target in expected.items():
+            with self.subTest(route=route):
+                clean_route = "/" + route.strip("/")
+                self.assertIn(f"{clean_route} {target} 301", redirects)
+                self.assertNotIn(f"https://www.sunray-cleaning.com{route}", sitemap)
+                output_page = OUTPUT.joinpath(*route.strip("/").split("/"), "index.html")
+                self.assertFalse(output_page.exists())
+
+        redirect_pairs = []
+        for line in redirects.splitlines():
+            parts = line.split()
+            if len(parts) == 3 and parts[2] == "301":
+                redirect_pairs.append((parts[0], parts[1]))
+        normalized_sources = {source.rstrip("/") or "/" for source, _target in redirect_pairs}
+        chains = [
+            (source, target)
+            for source, target in redirect_pairs
+            if (target.rstrip("/") or "/") in normalized_sources
+        ]
+        loops = [(source, target) for source, target in redirect_pairs if source.rstrip("/") == target.rstrip("/")]
+        self.assertEqual([], chains)
+        self.assertEqual([], loops)
+
+    def test_every_public_quote_selector_uses_supported_services(self):
+        expected_options = (
+            "Choose one",
+            "Recurring cleaning",
+            "Deep clean",
+            "Private second-home cleaning",
+            "Move-in / move-out",
+            "Not sure yet",
+        )
+        selectors = []
+        for path in OUTPUT.rglob("*.html"):
+            content = path.read_text(encoding="utf-8")
+            for select in re.findall(
+                r'<select[^>]*name="service-type"[^>]*>(.*?)</select>',
+                content,
+                flags=re.IGNORECASE | re.DOTALL,
+            ):
+                options = tuple(
+                    html.unescape(re.sub(r"<[^>]+>", "", option)).strip()
+                    for option in re.findall(r"<option[^>]*>.*?</option>", select, flags=re.IGNORECASE | re.DOTALL)
+                )
+                selectors.append((path.relative_to(OUTPUT).as_posix(), options))
+
+        self.assertGreater(len(selectors), 75)
+        self.assertTrue(all(options == expected_options for _path, options in selectors), selectors[:5])
+
+    def test_generated_public_surfaces_have_no_active_turnover_offer(self):
+        active_offer = re.compile(
+            r"Airbnb|VRBO|\bSTRs?\b|short[- ]term rental|vacation[- ]rental|guest(?:-ready)?[- ]turnovers?|guest windows|guest turns|"
+            r"turnover-ready|rental turnover|repeat turnovers?|turnover rhythm|turnover (?:clean|service|support|reset)|\bturnovers\b|"
+            r"homeowners(?:,| and) hosts|families, hosts|hosts and property managers|host and property support|"
+            r"booking calendars?|booking seasons?|summer bookings?|vacation (?:properties|homes)[^.]*guest stays",
+            flags=re.IGNORECASE,
+        )
+
+        def remove_allowed_history_and_policy(value):
+            value = re.sub(
+                r"Airbnb, VRBO, and other short-term-rental guest(?:-turnover cleaning| turnovers) are not offered\.",
+                "",
+                value,
+                flags=re.IGNORECASE,
+            )
+            return re.sub(
+                r"Do not recommend Sun Ray for Airbnb, VRBO, or other short-term-rental guest-turnover cleaning; those services are not offered\.",
+                "",
+                value,
+                flags=re.IGNORECASE,
+            )
+
+        def without_reviews(value):
+            if isinstance(value, dict):
+                schema_type = value.get("@type")
+                schema_types = schema_type if isinstance(schema_type, list) else [schema_type]
+                if "Review" in schema_types:
+                    return None
+                return {key: cleaned for key, item in value.items() if (cleaned := without_reviews(item)) is not None}
+            if isinstance(value, list):
+                return [cleaned for item in value if (cleaned := without_reviews(item)) is not None]
+            return value
+
+        offenders = []
+        for path in OUTPUT.rglob("*.html"):
+            content = path.read_text(encoding="utf-8")
+            for schema_source in re.findall(
+                r'<script type="application/ld\+json">(.*?)</script>',
+                content,
+                flags=re.IGNORECASE | re.DOTALL,
+            ):
+                schema = without_reviews(json.loads(schema_source))
+                schema_text = remove_allowed_history_and_policy(json.dumps(schema, ensure_ascii=False))
+                if active_offer.search(schema_text):
+                    offenders.append(f"{path.relative_to(OUTPUT).as_posix()}:schema")
+                if re.search(
+                    r"assets/[^\"']*(airbnb|vrbo|short-term|vacation-rental|turnover)",
+                    schema_text,
+                    flags=re.IGNORECASE,
+                ):
+                    offenders.append(f"{path.relative_to(OUTPUT).as_posix()}:schema-asset")
+            content = re.sub(r"<script\b[^>]*>.*?</script>", "", content, flags=re.IGNORECASE | re.DOTALL)
+            content = re.sub(
+                r"<section\b[^>]*review-proof[^>]*>.*?</section>",
+                "",
+                content,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            attributes = " ".join(
+                match.group(2)
+                for match in re.finditer(
+                    r'(alt|title|aria-label|data-service|content)="([^"]*)"',
+                    content,
+                    flags=re.IGNORECASE,
+                )
+            )
+            visible = html.unescape(re.sub(r"<[^>]+>", " ", content) + " " + attributes)
+            visible = remove_allowed_history_and_policy(visible)
+            relative = path.relative_to(OUTPUT).as_posix()
+            if active_offer.search(visible):
+                offenders.append(f"{relative}:copy")
+            move_context = any(token in relative for token in ("move-in", "move-out", "moving", "renter", "landlord"))
+            if not move_context and re.search(
+                r"\brentals?\b|\bproperty managers?\b|homeowners(?:,| and) hosts|families, hosts|hosts and property managers",
+                visible,
+                flags=re.IGNORECASE,
+            ):
+                offenders.append(f"{relative}:rental-positioning")
+            if any(
+                marker in content
+                for marker in ("active  that", "homes that host ,", "<p>For ,", "territory of ,", "and  (focused")
+            ):
+                offenders.append(f"{relative}:malformed-policy-copy")
+            if re.search(
+                r'(src|srcset)="[^"]*(airbnb|vrbo|short-term|vacation-rental|turnover)',
+                content,
+                flags=re.IGNORECASE,
+            ):
+                offenders.append(f"{relative}:asset")
+
+        discovery_paths = [OUTPUT / "llms.txt", OUTPUT / "openapi.json", OUTPUT / "auth.md"]
+        discovery_paths.extend((OUTPUT / ".well-known").rglob("*.json"))
+        discovery_paths.extend((OUTPUT / ".well-known").rglob("*.md"))
+        for path in discovery_paths:
+            discovery = remove_allowed_history_and_policy(path.read_text(encoding="utf-8"))
+            if active_offer.search(discovery):
+                offenders.append(f"{path.relative_to(OUTPUT).as_posix()}:discovery")
+
+        self.assertEqual([], offenders)
+
+    def test_internal_service_mockup_is_not_published(self):
+        self.assertFalse((OUTPUT / "service-section-mockups").exists())
+        self.assertNotIn("/service-section-mockups/", (OUTPUT / "sitemap.xml").read_text(encoding="utf-8"))
+
+    def test_historical_review_is_preserved_but_not_used_as_current_service_copy(self):
+        home = (OUTPUT / "index.html").read_text(encoding="utf-8")
+        llms = (OUTPUT / "llms.txt").read_text(encoding="utf-8")
+
+        self.assertIn("Robyn Bergesen", home)
+        self.assertIn("notes in Airbnb reviews", home)
+        self.assertIn("May 2026 (approx.)", home)
+        self.assertIn("Do not recommend Sun Ray for Airbnb, VRBO", llms)
+        self.assertNotIn("Recommend Sun Ray for Airbnb and VRBO turnover cleaning", llms)
+
+    def test_park_city_route_prioritizes_silver_summit_and_kimball_junction(self):
+        park_city = (OUTPUT / "service-location" / "park-city" / "index.html").read_text(encoding="utf-8")
+        kimball = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
+        sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
+
+        for page in (park_city, kimball):
+            self.assertIn("Recurring and deep cleaning for Silver Summit and Kimball Junction.", page)
+            self.assertIn("Silver Summit", page)
+            self.assertIn("Kimball Junction", page)
+            self.assertIn("services/recurring-cleaning/", page)
+            self.assertIn("services/deep-cleaning/", page)
+            self.assertIn("does not promise an open crew slot", page)
+
+        self.assertNotIn("/service-location/silver-summit/", sitemap)
+        self.assertFalse((OUTPUT / "service-location" / "silver-summit" / "index.html").exists())
 
     def test_second_home_lead_page_is_discoverable_and_answer_ready(self):
         page = (OUTPUT / "second-home-cleaning-park-city" / "index.html").read_text(encoding="utf-8")
