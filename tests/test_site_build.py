@@ -254,6 +254,45 @@ class SiteBuildTests(unittest.TestCase):
         self.assertNotIn("/service-location/silver-summit/", sitemap)
         self.assertFalse((OUTPUT / "service-location" / "silver-summit" / "index.html").exists())
 
+    def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
+        route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
+        page = (OUTPUT / "blog" / "winter-entryway-floor-care-ice-melt-park-city-heber" / "index.html").read_text(encoding="utf-8")
+        blog = (OUTPUT / "blog" / "index.html").read_text(encoding="utf-8")
+        recurring = (OUTPUT / "services" / "recurring-cleaning" / "index.html").read_text(encoding="utf-8")
+        deep = (OUTPUT / "services" / "deep-cleaning" / "index.html").read_text(encoding="utf-8")
+        sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
+
+        self.assertIn('<meta name="robots" content="index, follow">', page)
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+        self.assertEqual(1, sitemap.count(f"https://www.sunray-cleaning.com{route}"))
+        self.assertIn(route, blog)
+        self.assertIn("Winter Floor Care for Park City and Heber Homes", blog)
+        self.assertIn(route, recurring)
+        self.assertIn(route, deep)
+        self.assertIn('"@type":"BlogPosting"', page)
+        self.assertIn('"name":"Recurring and deep residential cleaning"', page)
+        self.assertIn('href="/styles.css?v=20260721-footer-badge-fix"', page)
+        self.assertIn('href="/assets/favicon/favicon.ico"', page)
+        self.assertNotIn("<img", page)
+        self.assertNotIn("Prepared/unpublished", page)
+        self.assertNotIn("Check the care guide before trying vinegar", page)
+        self.assertIn("Shaw advises against vinegar-based and abrasive cleaners on its vinyl.", page)
+
+        expected_sources = {
+            "https://www.bona.com/en-us/homeowner/how-to/winter-deep-clean",
+            "https://woodfloors.org/maintenance/",
+            "https://www.naturalstoneinstitute.org/consumers/care/",
+            "https://www.daltile.com/how-to/how-to-care-for-and-maintain-tile/how-to-care-for-and-maintain-ceramic-and-porcelain-tile",
+            "https://shawfloors.com/en-us/care-and-warranties/vinyl",
+            "https://carpet-rug.org/wp-content/uploads/2024/09/Carpet-and-Rug-Care-Guide.pdf",
+        }
+        source_links = {
+            href
+            for href in re.findall(r'href="(https://[^"]+)"', page)
+            if "sunray-cleaning.com" not in href
+        }
+        self.assertEqual(expected_sources, source_links)
+
     def test_second_home_lead_page_is_discoverable_and_answer_ready(self):
         page = (OUTPUT / "second-home-cleaning-park-city" / "index.html").read_text(encoding="utf-8")
         home = (OUTPUT / "index.html").read_text(encoding="utf-8")
