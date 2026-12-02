@@ -754,6 +754,10 @@ for child_routes in LOCATION_CHILD_ROUTES.values():
         LINK_LABELS.setdefault(child_route, child_label)
 
 BLOG_POST_SEO = {
+    "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/": {
+        "service": "Recurring and deep residential cleaning",
+        "location": "Park City / Heber City / Midway, Utah",
+    },
     "/blog/fall-cleaning-checklist-before-first-snow-park-city-heber/": {
         "service": "Residential, deep, and recurring cleaning",
         "location": "Park City / Heber City / Midway, Utah",
@@ -2613,6 +2617,16 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
 
     def clean_link(target_route: str) -> str:
         return html.escape(route_to_relpath(route, target_route))
+
+    if route in {"/services/deep-cleaning/", "/services/recurring-cleaning/"}:
+        winter_guide_card = (
+            f'<a class="blog-card" href="{clean_link("/blog/winter-entryway-floor-care-ice-melt-park-city-heber/")}">'
+            '<span class="tag">Winter floor care</span>'
+            '<h3>Winter Floor Care for Park City and Heber Homes</h3>'
+            '<p>How to remove winter grit and ice-melt residue from wood, stone, tile, vinyl, carpet and entryway mats.</p>'
+            '<span class="learn">Read guide</span></a>'
+        )
+        content = content.replace('<div class="blog-grid">', f'<div class="blog-grid">{winter_guide_card}', 1)
 
     service_dropdown = (
         '<div class="nav-dropdown">'
