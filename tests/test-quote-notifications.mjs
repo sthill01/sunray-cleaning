@@ -55,6 +55,97 @@ const handlers = [
   },
 ];
 
+for (const path of [...handlers, {
+  name: "Pages middleware and handler",
+  source: "functions/api/quote.js",
+  async run(handler, request, env) {
+    const middleware = await importSource("functions/api/_middleware.js");
+    return middleware.onRequest({
+      request,
+      env,
+      next: () => handler.onRequestPost({ request, env }),
+    });
+  },
+}]) {
+  test(`${path.name} audits partnership pitches without sending leads or conversions`, async (t) => {
+    const handler = await importSource(path.source);
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const calls = installFetchRecorder();
+    const env = {
+      RESEND_API_KEY: "resend-test-key",
+      BREVO_API_KEY: "brevo-test-key",
+      BREVO_SMS_SENDER: "SunRay",
+      SUNRAY_PUSHOVER_APP_TOKEN: "pushover-test-token",
+      SUNRAY_PUSHOVER_GROUP_KEY: "pushover-test-group",
+      SUNRAY_QUOTE_SHEETS_WEBHOOK_URL: "https://sheets.example/leads",
+      SUNRAY_QUOTE_SPAM_WEBHOOK_URL: "https://sheets.example/spam",
+    };
+    const fixtures = [
+      ["notes", "My family office is looking for one house cleaning service to partner with this year. Not a pitch, just seeing if it’s worth a conversation. Who’s the right person to talk to about it?\nOpenbook Capital"],
+      ["notes", "MY FAMILY OFFICE is looking for one cleaning company—to partner with this year. Not a pitch; who is the right person to talk to?"],
+      ["message", "My family office is looking for one house-cleaning service to partner with this year. Not a pitch. Who's the right person to talk to?"],
+      ["notes", "I work with a private group. We are interested in the backing of businesses like yours. Who is the right person to speak to?"],
+    ];
+
+    for (const [index, [field, message]] of fixtures.entries()) {
+      const payload = {
+        "first-name": `Example Sender ${index}`,
+        phone: `202-555-010${index}`,
+        email: `sender-${index}@example.com`,
+        "service-area": "Park City",
+        [field]: message,
+      };
+      const request = index % 2 === 0 ? makeRequest(payload) : new Request(
+        "https://www.sunray-cleaning.com/api/quote",
+        {
+          method: "POST",
+          headers: { accept: "application/json", referer: "https://www.sunray-cleaning.com/contact/" },
+          body: new URLSearchParams(payload),
+        },
+      );
+      calls.length = 0;
+      const response = await path.run(handler, request, env);
+      assert.equal(response.status, 200);
+      const result = await response.json();
+      assert.equal(result.ok, true);
+      assert.equal(result.trackConversion, false);
+      assert.deepEqual(calls.map((call) => call.url), ["https://sheets.example/spam"]);
+      const audit = JSON.parse(calls[0].init.body);
+      assert.equal(audit.filteredAsSpam, true);
+      assert.match(audit.spamReasons, /\bunsolicited_cleaning_partnership_pitch\b/);
+    }
+
+    calls.length = 0;
+    const { SUNRAY_QUOTE_SPAM_WEBHOOK_URL, ...withoutAudit } = env;
+    const response = await path.run(handler, makeRequest({
+      phone: "202-555-0100",
+      notes: fixtures[0][1],
+    }), withoutAudit);
+    assert.equal((await response.json()).trackConversion, false);
+    assert.deepEqual(calls, []);
+
+    for (const notes of [
+      "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?",
+      "I live out of state and need a deep clean for my second home in Midway. Please call next week.",
+    ]) {
+      calls.length = 0;
+      const response = await path.run(handler, makeRequest({
+        "first-name": "Example Homeowner",
+        phone: "202-555-0100",
+        email: "homeowner@example.com",
+        "service-area": "Midway",
+        "service-type": "Deep clean",
+        notes,
+      }), env);
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).trackConversion, true);
+      assert.ok(calls.some((call) => call.url === "https://sheets.example/leads"));
+      assert.ok(calls.every((call) => call.url !== "https://sheets.example/spam"));
+    }
+  });
+}
+
 for (const handler of handlers) {
   test(`${handler.name} sends legitimate leads to email, Pushover, SMS, and Sheets`, async () => {
     const module = await importSource(handler.source);

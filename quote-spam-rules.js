@@ -30,6 +30,20 @@ const SCAM_TERMS = [
 
 const KNOWN_SPAM_EMAIL_DOMAINS = new Set(["emalupe.com"]);
 
+export const PARTNERSHIP_PITCH_REASON = "unsolicited_cleaning_partnership_pitch";
+
+function isUnsolicitedCleaningPartnershipPitch(message) {
+  const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
+  if (!/\bright person\b/.test(text)) return false;
+
+  const familyOfficePitch =
+    /\bfamily office (?:is )?looking for one (?:house cleaning service|cleaning company) to partner with\b/.test(text) &&
+    /\bnot a pitch\b/.test(text);
+  const privateGroupPitch =
+    /\bprivate group\b/.test(text) && /\bbacking (?:of )?businesses like yours\b/.test(text);
+  return familyOfficePitch || privateGroupPitch;
+}
+
 const ENGLISH_WORDS = new Set([
   "a", "about", "after", "afternoon", "and", "are", "asap", "at", "availability", "available", "basement",
   "bath", "bathroom", "bathrooms", "bed", "bedroom", "bedrooms", "before", "biweekly", "call", "can", "clean",
@@ -90,6 +104,9 @@ export function getHighConfidenceSpamReasons(quote) {
   }
 
   const message = String(quote.notes || quote.message || "").trim();
+  if (isUnsolicitedCleaningPartnershipPitch(message)) {
+    reasons.push(PARTNERSHIP_PITCH_REASON);
+  }
   if (message && !looksLikeEnglishOrSpanish(message)) {
     reasons.push("message_not_english_or_spanish");
   }
