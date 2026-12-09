@@ -86,6 +86,7 @@ for (const path of [...handlers, {
       ["notes", "MY FAMILY OFFICE is looking for one cleaning company—to partner with this year. Not a pitch; who is the right person to talk to?"],
       ["message", "My family office is looking for one house-cleaning service to partner with this year. Not a pitch. Who's the right person to talk to?"],
       ["notes", "I work with a private group. We are interested in the backing of businesses like yours. Who is the right person to speak to?"],
+      ["notes", "My family office is looking for one cleaning company to partner with this year. Not a pitch, just seeing if it's worth a conversation.\r\nOpenbook Capital"],
     ];
 
     for (const [index, [field, message]] of fixtures.entries()) {
@@ -128,6 +129,9 @@ for (const path of [...handlers, {
     for (const notes of [
       "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?",
       "I live out of state and need a deep clean for my second home in Midway. Please call next week.",
+      "We need a deep clean for our home in Midway. Please call next week.\nOpenbook Capital",
+      "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.",
+      "Our private group is interested in backing businesses like yours.",
     ]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({

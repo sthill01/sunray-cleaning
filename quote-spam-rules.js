@@ -34,13 +34,15 @@ export const PARTNERSHIP_PITCH_REASON = "unsolicited_cleaning_partnership_pitch"
 
 function isUnsolicitedCleaningPartnershipPitch(message) {
   const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
-  if (!/\bright person\b/.test(text)) return false;
+  const asksForRightPerson = /\bright person\b/.test(text);
+  const hasCampaignSignature = message.split(/\r?\n/).some((line) => normalized(line) === "openbook capital");
 
   const familyOfficePitch =
     /\bfamily office (?:is )?looking for one (?:house cleaning service|cleaning company) to partner with\b/.test(text) &&
-    /\bnot a pitch\b/.test(text);
+    /\bnot a pitch\b/.test(text) &&
+    (asksForRightPerson || hasCampaignSignature);
   const privateGroupPitch =
-    /\bprivate group\b/.test(text) && /\bbacking (?:of )?businesses like yours\b/.test(text);
+    /\bprivate group\b/.test(text) && /\bbacking (?:of )?businesses like yours\b/.test(text) && asksForRightPerson;
   return familyOfficePitch || privateGroupPitch;
 }
 
