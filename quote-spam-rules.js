@@ -35,7 +35,7 @@ export const PARTNERSHIP_PITCH_REASON = "unsolicited_cleaning_partnership_pitch"
 function isUnsolicitedCleaningPartnershipPitch(message) {
   const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
   const asksForRightPerson = /\bright person\b/.test(text);
-  const hasCampaignSignature = message.split(/\r?\n/).some((line) => normalized(line) === "openbook capital");
+  const hasCampaignSignature = /\bopenbook capital\b/.test(text);
 
   const familyOfficePitch =
     /\bfamily office (?:is )?looking for one (?:house cleaning service|cleaning company) to partner with\b/.test(text) &&

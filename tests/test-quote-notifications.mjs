@@ -87,6 +87,8 @@ for (const path of [...handlers, {
       ["message", "My family office is looking for one house-cleaning service to partner with this year. Not a pitch. Who's the right person to talk to?"],
       ["notes", "I work with a private group. We are interested in the backing of businesses like yours. Who is the right person to speak to?"],
       ["notes", "My family office is looking for one cleaning company to partner with this year. Not a pitch, just seeing if it's worth a conversation.\r\nOpenbook Capital"],
+      ["notes", "My family office is looking for one house cleaning service to partner with this year. Not a pitch.\nTalk soon, Taylor Example — Openbook Capital (202-555-0110)"],
+      ["notes", "My family office is looking for one cleaning company to partner with this year. Not a pitch.\nMorgan Example — Openbook Capital\n202-555-0111"],
     ];
 
     for (const [index, [field, message]] of fixtures.entries()) {
@@ -130,6 +132,8 @@ for (const path of [...handlers, {
       "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?",
       "I live out of state and need a deep clean for my second home in Midway. Please call next week.",
       "We need a deep clean for our home in Midway. Please call next week.\nOpenbook Capital",
+      "We need a deep clean for our home in Midway. Please call next week.\nTalk soon, Taylor Example — Openbook Capital (202-555-0110)",
+      "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.\nOpenbook Capitalized",
       "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.",
       "Our private group is interested in backing businesses like yours.",
     ]) {
