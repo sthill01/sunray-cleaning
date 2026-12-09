@@ -1,4 +1,4 @@
-import { getHighConfidenceSpamReasons } from "../../quote-spam-rules.js";
+import { getHighConfidenceSpamReasons, PARTNERSHIP_PITCH_REASON } from "../../quote-spam-rules.js";
 
 const SUCCESS_MESSAGE =
   "Thanks. Sun Ray has your cleaning details and will follow up using the contact information you shared.";
@@ -19,7 +19,8 @@ export async function onRequest(context) {
   }
 
   const reasons = getHighConfidenceSpamReasons(quote);
-  if (!reasons.length) {
+  // Let the quote handler record this campaign through the existing spam audit.
+  if (!reasons.length || reasons.includes(PARTNERSHIP_PITCH_REASON)) {
     return context.next();
   }
 
