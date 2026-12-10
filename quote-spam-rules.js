@@ -31,16 +31,18 @@ const SCAM_TERMS = [
 const KNOWN_SPAM_EMAIL_DOMAINS = new Set(["emalupe.com"]);
 
 export const PARTNERSHIP_PITCH_REASON = "unsolicited_cleaning_partnership_pitch";
+export const BLOCKED_BRAND_REASON = "blocked_openbook_capital_brand";
+
+// Keep the email separator out of the match so openbook@capital.example is two identities.
+const OPENBOOK_CAPITAL = /(?<![\p{L}\p{M}\p{N}])openbook(?:(?!@)[\s\p{P}])*capital(?![\p{L}\p{M}\p{N}])/iu;
 
 function isUnsolicitedCleaningPartnershipPitch(message) {
   const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
   const asksForRightPerson = /\bright person\b/.test(text);
-  const hasCampaignSignature = /\bopenbook capital\b/.test(text);
 
   const familyOfficePitch =
     /\bfamily office (?:is )?looking for one (?:house cleaning service|cleaning company) to partner with\b/.test(text) &&
-    /\bnot a pitch\b/.test(text) &&
-    (asksForRightPerson || hasCampaignSignature);
+    /\bnot a pitch\b/.test(text) && asksForRightPerson;
   const privateGroupPitch =
     /\bprivate group\b/.test(text) && /\bbacking (?:of )?businesses like yours\b/.test(text) && asksForRightPerson;
   return familyOfficePitch || privateGroupPitch;
@@ -95,6 +97,19 @@ export function getHighConfidenceSpamReasons(quote) {
     quote.notes,
     quote.message,
   ];
+
+  const brandFields = [
+    ...customerFields,
+    quote.email,
+    quote["last-name"],
+    quote["full-name"],
+    quote.company,
+    quote["company-name"],
+    quote.companyName,
+  ];
+  if (brandFields.some((value) => OPENBOOK_CAPITAL.test(String(value ?? "").normalize("NFKC")))) {
+    reasons.push(BLOCKED_BRAND_REASON);
+  }
 
   if (customerFields.some((value) => hasUrlOrDomain(String(value || "")))) {
     reasons.push("url_in_quote");
