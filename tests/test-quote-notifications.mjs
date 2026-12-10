@@ -67,7 +67,7 @@ for (const path of [...handlers, {
     });
   },
 }]) {
-  test(`${path.name} audits partnership pitches without sending leads or conversions`, async (t) => {
+  test(`${path.name} audits blocked senders and partnership pitches without sending leads or conversions`, async (t) => {
     const handler = await importSource(path.source);
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
@@ -81,23 +81,36 @@ for (const path of [...handlers, {
       SUNRAY_QUOTE_SHEETS_WEBHOOK_URL: "https://sheets.example/leads",
       SUNRAY_QUOTE_SPAM_WEBHOOK_URL: "https://sheets.example/spam",
     };
+    const unsigned = [
+      { notes: "MY FAMILY OFFICE is looking for one cleaning company—to partner with this year. Not a pitch; who is the right person to talk to?" },
+      { message: "My family office is looking for one house-cleaning service to partner with this year. Not a pitch. Who's the right person to talk to?" },
+      { notes: "I work with a private group. We are interested in the backing of businesses like yours. Who is the right person to speak to?" },
+    ];
+    const branded = [
+      { notes: "We can provide private capital to front next month's marketing. Please call next week.\nTaylor Example — Openbook Capital (202-555-0110)" },
+      { notes: "We need a deep clean for our home in Midway. Please call next week.\nOpenbook Capital" },
+      { notes: "We need a deep clean for our home in Midway. Please call next week.\nTalk soon, Taylor Example — Openbook Capital (202-555-0110)" },
+      { notes: "Morgan Example — Openbook Capital\n202-555-0111" },
+      { notes: "Please call next week.", message: "OPENBOOK\t—\u00a0Capital" },
+      { "first-name": "OpenbookCapital" },
+      { name: "Taylor Example / Openbook Capital" },
+      { company: "Openbook.Capital" },
+      { "company-name": "Openbook-Capital" },
+      { email: "taylor@openbookcapital.example" },
+      { email: "openbookcapital-team@example.com" },
+    ];
     const fixtures = [
-      ["notes", "My family office is looking for one house cleaning service to partner with this year. Not a pitch, just seeing if it’s worth a conversation. Who’s the right person to talk to about it?\nOpenbook Capital"],
-      ["notes", "MY FAMILY OFFICE is looking for one cleaning company—to partner with this year. Not a pitch; who is the right person to talk to?"],
-      ["message", "My family office is looking for one house-cleaning service to partner with this year. Not a pitch. Who's the right person to talk to?"],
-      ["notes", "I work with a private group. We are interested in the backing of businesses like yours. Who is the right person to speak to?"],
-      ["notes", "My family office is looking for one cleaning company to partner with this year. Not a pitch, just seeing if it's worth a conversation.\r\nOpenbook Capital"],
-      ["notes", "My family office is looking for one house cleaning service to partner with this year. Not a pitch.\nTalk soon, Taylor Example — Openbook Capital (202-555-0110)"],
-      ["notes", "My family office is looking for one cleaning company to partner with this year. Not a pitch.\nMorgan Example — Openbook Capital\n202-555-0111"],
+      ...unsigned.map((fields) => [fields, "unsolicited_cleaning_partnership_pitch"]),
+      ...branded.map((fields) => [fields, "blocked_openbook_capital_brand"]),
     ];
 
-    for (const [index, [field, message]] of fixtures.entries()) {
+    for (const [index, [fields, reason]] of fixtures.entries()) {
       const payload = {
         "first-name": `Example Sender ${index}`,
-        phone: `202-555-010${index}`,
+        phone: "202-555-0100",
         email: `sender-${index}@example.com`,
         "service-area": "Park City",
-        [field]: message,
+        ...fields,
       };
       const request = index % 2 === 0 ? makeRequest(payload) : new Request(
         "https://www.sunray-cleaning.com/api/quote",
@@ -116,26 +129,27 @@ for (const path of [...handlers, {
       assert.deepEqual(calls.map((call) => call.url), ["https://sheets.example/spam"]);
       const audit = JSON.parse(calls[0].init.body);
       assert.equal(audit.filteredAsSpam, true);
-      assert.match(audit.spamReasons, /\bunsolicited_cleaning_partnership_pitch\b/);
+      assert.ok(audit.spamReasons.split(", ").includes(reason), audit.spamReasons);
     }
 
     calls.length = 0;
     const { SUNRAY_QUOTE_SPAM_WEBHOOK_URL, ...withoutAudit } = env;
     const response = await path.run(handler, makeRequest({
       phone: "202-555-0100",
-      notes: fixtures[0][1],
+      ...branded[0],
     }), withoutAudit);
     assert.equal((await response.json()).trackConversion, false);
     assert.deepEqual(calls, []);
 
-    for (const notes of [
-      "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?",
-      "I live out of state and need a deep clean for my second home in Midway. Please call next week.",
-      "We need a deep clean for our home in Midway. Please call next week.\nOpenbook Capital",
-      "We need a deep clean for our home in Midway. Please call next week.\nTalk soon, Taylor Example — Openbook Capital (202-555-0110)",
-      "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.\nOpenbook Capitalized",
-      "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.",
-      "Our private group is interested in backing businesses like yours.",
+    for (const fields of [
+      { notes: "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?", phone: "435-555-0110" },
+      { notes: "I live out of state and need a deep clean for my second home in Midway. Please call next week." },
+      { notes: "Please call next week about a deep clean for my home in Park City. I am visiting the state capital.", "service-area": "Park City" },
+      { notes: "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.\nOpenbook Capitalized" },
+      { notes: "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch." },
+      { notes: "Our private group is interested in backing businesses like yours." },
+      { notes: "Please call next week.", email: "taylor@openbookcapitalized.example" },
+      { notes: "Please call next week.", email: "openbook@capital.example" },
     ]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
@@ -144,7 +158,7 @@ for (const path of [...handlers, {
         email: "homeowner@example.com",
         "service-area": "Midway",
         "service-type": "Deep clean",
-        notes,
+        ...fields,
       }), env);
       assert.equal(response.status, 200);
       assert.equal((await response.json()).trackConversion, true);
