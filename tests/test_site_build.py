@@ -254,6 +254,37 @@ class SiteBuildTests(unittest.TestCase):
         self.assertNotIn("/service-location/silver-summit/", sitemap)
         self.assertFalse((OUTPUT / "service-location" / "silver-summit" / "index.html").exists())
 
+    def test_first_home_clean_guide_is_indexable_listed_and_links_to_quote(self):
+        slug = "behind-the-scenes-first-clean-what-to-expect-park-city-heber"
+        route = f"/blog/{slug}/"
+        canonical = f"https://www.sunray-cleaning.com{route}"
+        guide = (OUTPUT / "blog" / slug / "index.html").read_text(encoding="utf-8")
+        listing = (OUTPUT / "blog" / "index.html").read_text(encoding="utf-8")
+        sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertEqual(1, sitemap.count(f"<loc>{canonical}</loc>"))
+        self.assertEqual(1, guide.count(f'<link rel="canonical" href="{canonical}">'))
+        self.assertIn('<meta name="robots" content="index, follow">', guide)
+        self.assertIn('"@type":"BlogPosting"', guide)
+        self.assertIn(f'href="..{route}"', listing)
+        self.assertIn("Your First Home Clean With Sun Ray", guide)
+        self.assertIn("Silver Summit", guide)
+        self.assertIn("every other week", guide)
+        self.assertNotIn("<img", guide)
+        for target in (
+            "/services/recurring-cleaning/", "/services/deep-cleaning/",
+            "/services/move-in-move-out-cleaning/", "/service-location/park-city/",
+            "/service-location/kimball-junction/", "/service-location/heber-city/",
+            "/service-location/midway/", "/contact/#quote-form",
+        ):
+            with self.subTest(target=target):
+                clean_route, _, anchor = target.partition("#")
+                self.assertIn(f'href="{target}"', guide)
+                page = (OUTPUT / clean_route.strip("/") / "index.html").read_text(encoding="utf-8")
+                self.assertIn(f'rel="canonical" href="https://www.sunray-cleaning.com{clean_route}"', page)
+                if anchor:
+                    self.assertIn(f'id="{anchor}"', page)
+                    self.assertIn('action="/api/quote"', page)
+
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
         page = (OUTPUT / "blog" / "winter-entryway-floor-care-ice-melt-park-city-heber" / "index.html").read_text(encoding="utf-8")

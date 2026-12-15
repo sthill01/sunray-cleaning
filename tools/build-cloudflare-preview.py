@@ -754,6 +754,10 @@ for child_routes in LOCATION_CHILD_ROUTES.values():
         LINK_LABELS.setdefault(child_route, child_label)
 
 BLOG_POST_SEO = {
+    "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/": {
+        "service": "Recurring and deep residential cleaning",
+        "location": "Park City / Heber City / Midway, Utah",
+    },
     "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/": {
         "service": "Recurring and deep residential cleaning",
         "location": "Park City / Heber City / Midway, Utah",
