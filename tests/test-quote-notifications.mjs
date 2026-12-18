@@ -85,6 +85,9 @@ for (const path of [...handlers, {
       { notes: "MY FAMILY OFFICE is looking for one cleaning company—to partner with this year. Not a pitch; who is the right person to talk to?" },
       { message: "My family office is looking for one house-cleaning service to partner with this year. Not a pitch. Who's the right person to talk to?" },
       { notes: "I work with a private group. We are interested in the backing of businesses like yours. Who is the right person to speak to?" },
+      { notes: "Are you still focused on deep cleaning right now? Thanks, Casey Example (415-555-0118). P.S. My partners and I back service businesses and yours looked like a fit.", "service-area": "", phone: "415-555-0118" },
+      { notes: "Hello, do you offer home cleaning? Regards, Riley Example. PS: MY PARTNERS & I back service-businesses; yours looked like a fit.", "service-area": "", phone: "303-555-0119", email: "riley@example.com" },
+      { notes: "Please call next week.", message: "We are backing service businesses — yours seems like a good fit. Can we talk?" },
     ];
     const branded = [
       { notes: "We can provide private capital to front next month's marketing. Please call next week.\nTaylor Example — Openbook Capital (202-555-0110)" },
@@ -132,14 +135,16 @@ for (const path of [...handlers, {
       assert.ok(audit.spamReasons.split(", ").includes(reason), audit.spamReasons);
     }
 
-    calls.length = 0;
     const { SUNRAY_QUOTE_SPAM_WEBHOOK_URL, ...withoutAudit } = env;
-    const response = await path.run(handler, makeRequest({
-      phone: "202-555-0100",
-      ...branded[0],
-    }), withoutAudit);
-    assert.equal((await response.json()).trackConversion, false);
-    assert.deepEqual(calls, []);
+    for (const fields of [branded[0], unsigned[3]]) {
+      calls.length = 0;
+      const response = await path.run(handler, makeRequest({
+        phone: "202-555-0100",
+        ...fields,
+      }), withoutAudit);
+      assert.equal((await response.json()).trackConversion, false);
+      assert.deepEqual(calls, []);
+    }
 
     for (const fields of [
       { notes: "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?", phone: "435-555-0110" },
@@ -148,6 +153,11 @@ for (const path of [...handlers, {
       { notes: "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.\nOpenbook Capitalized" },
       { notes: "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch." },
       { notes: "Our private group is interested in backing businesses like yours." },
+      { notes: "Are you guys still focused on deep cleaning right now?", "service-area": "" },
+      { notes: "looked like a fit", "service-area": "" },
+      { notes: "Your house cleaning service looked like a fit for my owner-occupied home. Can we get a quote?", "service-area": "Kimball Junction" },
+      { notes: "My partners and I back service businesses, and I need deep cleaning for my own home. Please call next week.", "service-area": "", phone: "212-555-0116" },
+      { notes: "Can you quote a deep clean for my home? I live out of state and will confirm the address when we talk.", "service-area": undefined, phone: "312-555-0121" },
       { notes: "Please call next week.", email: "taylor@openbookcapitalized.example" },
       { notes: "Please call next week.", email: "openbook@capital.example" },
     ]) {

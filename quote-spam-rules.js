@@ -45,7 +45,10 @@ function isUnsolicitedCleaningPartnershipPitch(message) {
     /\bnot a pitch\b/.test(text) && asksForRightPerson;
   const privateGroupPitch =
     /\bprivate group\b/.test(text) && /\bbacking (?:of )?businesses like yours\b/.test(text) && asksForRightPerson;
-  return familyOfficePitch || privateGroupPitch;
+  const serviceBusinessPitch =
+    /\b(?:my partners? (?:and )?i|we) (?:back|are backing) service businesses\b/.test(text) &&
+    /\byours (?:looked|looks|seemed|seems) like a (?:good )?fit\b/.test(text);
+  return familyOfficePitch || privateGroupPitch || serviceBusinessPitch;
 }
 
 const ENGLISH_WORDS = new Set([
@@ -72,6 +75,7 @@ const SPANISH_WORDS = new Set([
 const SHORT_MESSAGE_ALLOWLIST = new Set([
   "asap", "call me", "text me", "need quote", "need cleaning", "deep clean", "move out", "move in", "weekly",
   "biweekly", "monthly", "hello", "thanks", "thank you", "no", "none", "n a", "na", "hola", "gracias",
+  "looked like a fit",
   "limpieza", "cotizacion", "cotización", "si", "sí"
 ]);
 
@@ -121,7 +125,7 @@ export function getHighConfidenceSpamReasons(quote) {
   }
 
   const message = String(quote.notes || quote.message || "").trim();
-  if (isUnsolicitedCleaningPartnershipPitch(message)) {
+  if ([quote.notes, quote.message].some(isUnsolicitedCleaningPartnershipPitch)) {
     reasons.push(PARTNERSHIP_PITCH_REASON);
   }
   if (message && !looksLikeEnglishOrSpanish(message)) {
