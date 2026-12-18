@@ -75,7 +75,6 @@ const SPANISH_WORDS = new Set([
 const SHORT_MESSAGE_ALLOWLIST = new Set([
   "asap", "call me", "text me", "need quote", "need cleaning", "deep clean", "move out", "move in", "weekly",
   "biweekly", "monthly", "hello", "thanks", "thank you", "no", "none", "n a", "na", "hola", "gracias",
-  "looked like a fit",
   "limpieza", "cotizacion", "cotización", "si", "sí"
 ]);
 

@@ -55,6 +55,14 @@ const handlers = [
   },
 ];
 
+test("the bare fit phrase retains the independent language check without matching a partnership pitch", async () => {
+  const { getHighConfidenceSpamReasons } = await importSource("quote-spam-rules.js");
+  assert.deepEqual(
+    getHighConfidenceSpamReasons({ phone: "415-555-0122", notes: "looked like a fit" }),
+    ["message_not_english_or_spanish"],
+  );
+});
+
 for (const path of [...handlers, {
   name: "Pages middleware and handler",
   source: "functions/api/quote.js",
@@ -154,7 +162,6 @@ for (const path of [...handlers, {
       { notes: "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch." },
       { notes: "Our private group is interested in backing businesses like yours." },
       { notes: "Are you guys still focused on deep cleaning right now?", "service-area": "" },
-      { notes: "looked like a fit", "service-area": "" },
       { notes: "Your house cleaning service looked like a fit for my owner-occupied home. Can we get a quote?", "service-area": "Kimball Junction" },
       { notes: "My partners and I back service businesses, and I need deep cleaning for my own home. Please call next week.", "service-area": "", phone: "212-555-0116" },
       { notes: "Can you quote a deep clean for my home? I live out of state and will confirm the address when we talk.", "service-area": undefined, phone: "312-555-0121" },
