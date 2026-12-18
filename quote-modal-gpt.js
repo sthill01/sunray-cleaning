@@ -48,6 +48,69 @@
   var modal;
   var lastFocused;
   var currentAttribution = {};
+  var quoteIntent;
+
+  function setupBothPricesIntent(form) {
+    if (!form) return null;
+    var service = form.querySelector('select[name="service-type"]');
+    var notes = form.querySelector('textarea[name="notes"]');
+    if (!service || !notes) return null;
+
+    var defaultService = "Recurring cleaning";
+    var defaultNotes = "Please quote the first deep clean and the price per recurring visit separately.";
+    var serviceTouched = false;
+    var notesTouched = false;
+    var serviceDefaulted = false;
+    var notesDefaulted = false;
+
+    function clearDefaultNotes() {
+      if (notesDefaulted && notes.value === defaultNotes) notes.value = "";
+      notesDefaulted = false;
+    }
+
+    function clearDefaults() {
+      if (serviceDefaulted && service.value === defaultService) service.value = "";
+      serviceDefaulted = false;
+      clearDefaultNotes();
+    }
+
+    function onServiceEdit() {
+      serviceTouched = true;
+      serviceDefaulted = false;
+      if (service.value !== defaultService) clearDefaultNotes();
+    }
+
+    function onNotesEdit() {
+      notesTouched = true;
+      notesDefaulted = false;
+    }
+
+    service.addEventListener("input", onServiceEdit);
+    service.addEventListener("change", onServiceEdit);
+    notes.addEventListener("input", onNotesEdit);
+    notes.addEventListener("change", onNotesEdit);
+    form.addEventListener("reset", function () {
+      serviceTouched = false;
+      notesTouched = false;
+      serviceDefaulted = false;
+      notesDefaulted = false;
+    });
+
+    return {
+      open: function (trigger) {
+        if (!trigger || !trigger.hasAttribute("data-quote-both-prices")) {
+          clearDefaults();
+          return;
+        }
+        if (serviceTouched || notesTouched || service.value || notes.value) return;
+        service.value = defaultService;
+        if (service.value !== defaultService) return;
+        notes.value = defaultNotes;
+        serviceDefaulted = true;
+        notesDefaulted = true;
+      },
+    };
+  }
 
   function getFocusable(container) {
     return Array.prototype.slice.call(
@@ -58,6 +121,7 @@
   function openModal(event) {
     if (!modal) return;
     if (event) event.preventDefault();
+    if (quoteIntent) quoteIntent.open(event && event.currentTarget);
     lastFocused = document.activeElement;
     modal.classList.add("is-open");
     modal.setAttribute("aria-hidden", "false");
@@ -652,6 +716,10 @@
     });
 
     if (!modal) return;
+
+    if (document.querySelector("[data-quote-both-prices]")) {
+      quoteIntent = setupBothPricesIntent(modal.querySelector(".quote-form"));
+    }
 
     document.querySelectorAll("[data-open-quote]").forEach(function (trigger) {
       trigger.addEventListener("click", openModal);

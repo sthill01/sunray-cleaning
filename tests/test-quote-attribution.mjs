@@ -20,7 +20,7 @@ function storage(initial = {}) {
   };
 }
 
-function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch }) {
+function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch, modal = null, triggers = [] }) {
   const listeners = {};
   const location = new URL(url);
   const document = {
@@ -30,11 +30,15 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     addEventListener(name, callback) {
       listeners[name] = callback;
     },
-    querySelector() {
+    querySelector(selector) {
+      if (selector === "[data-quote-modal]") return modal;
+      if (selector === "[data-quote-both-prices]") return triggers.find((trigger) => trigger.hasAttribute("data-quote-both-prices")) || null;
       return null;
     },
     querySelectorAll(selector) {
-      return selector === ".quote-form" ? forms : [];
+      if (selector === ".quote-form") return forms;
+      if (selector === "[data-open-quote]") return triggers;
+      return [];
     },
     createElement: element,
     createTextNode: (textContent) => ({ textContent }),
@@ -65,6 +69,7 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     sessionStorage,
     attribution: JSON.parse(localStorage.getItem("sunray_attribution_v2")),
     dataLayer: window.dataLayer,
+    keydown(event) { listeners.keydown(event); },
   };
 }
 
@@ -97,6 +102,125 @@ function quoteForm() {
     },
   };
 }
+
+const bothPricesNotes = "Please quote the first deep clean and the price per recurring visit separately.";
+
+function quoteIntentPage(initialService = "", initialNotes = "") {
+  const form = quoteForm();
+  function field(name, value) {
+    const fieldListeners = {};
+    const result = {
+      value,
+      addEventListener(name, callback) { fieldListeners[name] = callback; },
+      edit(value, event = "input") {
+        this.value = value;
+        fieldListeners[event]();
+      },
+    };
+    form.fields.set(name, result);
+    return result;
+  }
+  const service = field("service-type", initialService);
+  const notes = field("notes", initialNotes);
+  function trigger(special) {
+    return {
+      hasAttribute(name) { return special && name === "data-quote-both-prices"; },
+      addEventListener(_name, listener) { this.listener = listener; },
+      click() { this.listener({ currentTarget: this, preventDefault() {} }); },
+    };
+  }
+  const both = trigger(true);
+  const ordinary = trigger(false);
+  const classes = new Set();
+  const modal = {
+    querySelector(selector) { return selector === ".quote-form" ? form : null; },
+    classList: { add: (value) => classes.add(value), remove: (value) => classes.delete(value), contains: (value) => classes.has(value) },
+    setAttribute() {},
+    addEventListener() {},
+  };
+  const page = runPage({ url: "https://www.sunray-cleaning.com/services/recurring-cleaning/", forms: [form], modal, triggers: [both, ordinary] });
+  return {
+    service, notes, both, ordinary,
+    close() { page.keydown({ key: "Escape" }); },
+    reset() {
+      form.listeners.reset();
+      service.value = notes.value = "";
+    },
+    values() { return [service.value, notes.value]; },
+  };
+}
+
+test("both-prices link fills only blank untouched fields and clears its defaults on ordinary opening", () => {
+  const page = quoteIntentPage();
+  page.ordinary.click();
+  assert.deepEqual(page.values(), ["", ""]);
+  page.close();
+  page.both.click();
+  page.both.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+  page.close();
+  page.both.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+  page.close();
+  page.ordinary.click();
+  assert.deepEqual(page.values(), ["", ""]);
+  page.close();
+  page.both.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+});
+
+test("both-prices intent preserves pre-existing edits and intentionally cleared fields", () => {
+  for (const [service, notes] of [["Deep clean", ""], ["", "Existing notes"]]) {
+    const page = quoteIntentPage(service, notes);
+    page.both.click();
+    assert.deepEqual(page.values(), [service, notes]);
+  }
+  for (const field of ["service", "notes"]) {
+    const page = quoteIntentPage();
+    page.both.click();
+    page[field].edit("");
+    page.close();
+    page.both.click();
+    assert.deepEqual(page.values(), field === "notes" ? ["Recurring cleaning", ""] : ["", ""]);
+  }
+});
+
+test("editing only Notes survives reopening the combined request and ordinary opening clears only the generated service", () => {
+  const page = quoteIntentPage();
+  page.both.click();
+  page.notes.edit("Please quote the kitchen first, then regular upkeep.");
+  page.close();
+  page.both.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", "Please quote the kitchen first, then regular upkeep."]);
+  page.close();
+  page.ordinary.click();
+  assert.deepEqual(page.values(), ["", "Please quote the kitchen first, then regular upkeep."]);
+  page.close();
+  page.both.click();
+  assert.deepEqual(page.values(), ["", "Please quote the kitchen first, then regular upkeep."]);
+});
+
+test("changing service removes only untouched automatic Notes and preserves customer edits", () => {
+  const page = quoteIntentPage();
+  page.both.click();
+  page.service.edit("Deep clean", "change");
+  assert.deepEqual(page.values(), ["Deep clean", ""]);
+  page.close();
+  page.ordinary.click();
+  assert.deepEqual(page.values(), ["Deep clean", ""]);
+  page.close();
+  page.reset();
+  page.both.click();
+  page.notes.edit("Please clean the kitchen.");
+  page.service.edit("Deep clean");
+  assert.deepEqual(page.values(), ["Deep clean", "Please clean the kitchen."]);
+  page.close();
+  page.ordinary.click();
+  assert.deepEqual(page.values(), ["Deep clean", "Please clean the kitchen."]);
+  page.reset();
+  page.both.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+});
 
 test("first and latest touch capture UTMs, click IDs, and ValueTrack fields", () => {
   const first = runPage({
