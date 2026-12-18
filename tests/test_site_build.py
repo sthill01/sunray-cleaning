@@ -300,7 +300,9 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('href="../../service-location/park-city/#park-city-route-priority-title">Silver Summit</a>', page)
                 self.assertIn('href="../../service-location/kimball-junction/">Kimball Junction</a>', page)
                 self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', page)
-                self.assertIn('href="../../contact/#quote-form" data-open-quote>Request both prices</a>', page)
+                self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', page)
+                self.assertEqual(1, page.count("data-quote-both-prices"))
+                self.assertIn('src="/quote-modal.js?v=both-cleaning-prices-1"', page)
                 self.assertRegex(page, r'[Cc]hoose <strong>Recurring cleaning</strong> in <strong>Service type</strong>')
                 if slug == "deep-cleaning":
                     self.assertIn('standalone visit, choose <strong>Deep clean</strong>', page)
@@ -316,6 +318,10 @@ class SiteBuildTests(unittest.TestCase):
                 visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
                 self.assertEqual({visible_text(question): visible_text(answer) for question, answer in visible}, expected)
                 self.assertEqual(2, page.count("<details open>"))
+        homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("data-quote-both-prices", homepage)
+        self.assertIn('src="/quote-modal.js"', homepage)
+        self.assertEqual(1, homepage.count('name="business-profile-verification"'))
 
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
