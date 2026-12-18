@@ -1066,7 +1066,7 @@ def extract_h1(content: str) -> str:
 def extract_faqs(content: str) -> list[dict[str, str]]:
     faqs: list[dict[str, str]] = []
     for question, answer in re.findall(
-        r"<details>\s*<summary>(.*?)</summary>\s*<div class=\"answer\">(.*?)</div>\s*</details>",
+        r"<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class=\"answer\">(.*?)</div>\s*</details>",
         content,
         flags=re.IGNORECASE | re.DOTALL,
     ):

@@ -285,6 +285,38 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn(f'id="{anchor}"', page)
                     self.assertIn('action="/api/quote"', page)
 
+    def test_residential_service_pages_explain_one_quote_for_both_visits(self):
+        park_city = (OUTPUT / "service-location" / "park-city" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="park-city-route-priority-title"', park_city)
+
+        def visible_text(value):
+            value = html.unescape(re.sub(r"<[^>]+>", " ", value))
+            value = re.sub(r"\s+", " ", value).strip()
+            return re.sub(r"\s+([.,;:!?])", r"\1", value)
+
+        for slug in ("recurring-cleaning", "deep-cleaning"):
+            with self.subTest(service=slug):
+                page = (OUTPUT / "services" / slug / "index.html").read_text(encoding="utf-8")
+                self.assertIn('href="../../service-location/park-city/#park-city-route-priority-title">Silver Summit</a>', page)
+                self.assertIn('href="../../service-location/kimball-junction/">Kimball Junction</a>', page)
+                self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', page)
+                self.assertIn('href="../../contact/#quote-form" data-open-quote>Request both prices</a>', page)
+                self.assertRegex(page, r'[Cc]hoose <strong>Recurring cleaning</strong> in <strong>Service type</strong>')
+                if slug == "deep-cleaning":
+                    self.assertIn('standalone visit, choose <strong>Deep clean</strong>', page)
+                    self.assertIn('twice a month, preferably in the first and third weeks', page)
+                else:
+                    self.assertIn('every other week', page)
+                self.assertIn('<strong>Notes</strong>', page)
+                self.assertIn('price per visit', page)
+
+                schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))
+                faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
+                expected = {item["name"]: item["acceptedAnswer"]["text"] for item in faq["mainEntity"]}
+                visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
+                self.assertEqual({visible_text(question): visible_text(answer) for question, answer in visible}, expected)
+                self.assertEqual(2, page.count("<details open>"))
+
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
         page = (OUTPUT / "blog" / "winter-entryway-floor-care-ice-melt-park-city-heber" / "index.html").read_text(encoding="utf-8")
