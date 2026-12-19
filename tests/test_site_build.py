@@ -323,6 +323,42 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('src="/quote-modal.js"', homepage)
         self.assertEqual(1, homepage.count('name="business-profile-verification"'))
 
+    def test_park_city_and_kimball_junction_offer_local_combined_quotes(self):
+        cases = (
+            ("park-city", "How can Silver Summit homeowners request a first deep clean and recurring cleaning prices?", "every other week"),
+            ("kimball-junction", "Can I request both cleaning prices for my Kimball Junction condo in one quote?", "twice a month, preferably the first and third weeks"),
+        )
+        def visible_text(value):
+            value = html.unescape(re.sub(r"<[^>]+>", " ", value))
+            value = re.sub(r"\s+", " ", value).strip()
+            return re.sub(r"\s+([.,;:!?])", r"\1", value)
+
+        for slug, question, frequency in cases:
+            with self.subTest(location=slug):
+                page = (OUTPUT / "service-location" / slug / "index.html").read_text(encoding="utf-8")
+                self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/service-location/{slug}/">', page)
+                self.assertIn('<meta name="robots" content="index, follow">', page)
+                answer = re.search(rf'<details open>\s*<summary>{re.escape(question)}</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
+                self.assertIsNotNone(answer)
+                answer = answer.group(1)
+                self.assertIn(frequency, answer)
+                self.assertIn('<strong>Recurring cleaning</strong> in <strong>Service type</strong>', answer)
+                self.assertIn('<strong>Notes</strong>', answer)
+                self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', answer)
+                self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', answer)
+                self.assertIn('href="../../services/deep-cleaning/">deep cleaning</a>', answer)
+                self.assertIn('href="../../services/recurring-cleaning/">recurring cleaning</a>', answer)
+                self.assertEqual(1, page.count("data-quote-both-prices"))
+                self.assertIn('src="/quote-modal.js?v=both-cleaning-prices-1"', page)
+                self.assertIn('action="/api/quote"', page)
+                schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))
+                faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
+                expected = {item["name"]: item["acceptedAnswer"]["text"] for item in faq["mainEntity"]}
+                visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
+                self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
+                if slug == "park-city":
+                    self.assertIn("Silver Summit", expected["What Park City neighborhoods does Sun Ray serve?"])
+
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
         page = (OUTPUT / "blog" / "winter-entryway-floor-care-ice-melt-park-city-heber" / "index.html").read_text(encoding="utf-8")
