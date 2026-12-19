@@ -325,8 +325,8 @@ class SiteBuildTests(unittest.TestCase):
 
     def test_park_city_and_kimball_junction_offer_local_combined_quotes(self):
         cases = (
-            ("park-city", "How can Silver Summit homeowners request a first deep clean and recurring cleaning prices?", "every other week"),
-            ("kimball-junction", "Can I request both cleaning prices for my Kimball Junction condo in one quote?", "twice a month, preferably the first and third weeks"),
+            ("park-city", "Can I start with a deep clean and then get regular cleaning in Silver Summit?", "every other week"),
+            ("kimball-junction", "Can I get a first deep clean and recurring cleaning for my Kimball Junction condo?", "twice a month, preferably the first and third weeks"),
         )
         def visible_text(value):
             value = html.unescape(re.sub(r"<[^>]+>", " ", value))
@@ -338,12 +338,22 @@ class SiteBuildTests(unittest.TestCase):
                 page = (OUTPUT / "service-location" / slug / "index.html").read_text(encoding="utf-8")
                 self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/service-location/{slug}/">', page)
                 self.assertIn('<meta name="robots" content="index, follow">', page)
+                hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+                self.assertIn('recurring house cleaning and one-time deep cleaning', hero)
+                self.assertIn('owner-occupied second homes', hero)
+                self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
+                self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
+                description = re.search(r'<meta name="description" content="([^"]+)"', page).group(1)
+                self.assertIn('prices in one quote', description)
+                self.assertIn("Kimball Junction", description)
+                if slug == "park-city":
+                    self.assertIn("Silver Summit", description)
                 answer = re.search(rf'<details open>\s*<summary>{re.escape(question)}</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
                 self.assertIsNotNone(answer)
                 answer = answer.group(1)
                 self.assertIn(frequency, answer)
-                self.assertIn('<strong>Recurring cleaning</strong> in <strong>Service type</strong>', answer)
-                self.assertIn('<strong>Notes</strong>', answer)
+                self.assertIn('Request both prices selects <strong>Recurring cleaning</strong> and fills editable <strong>Notes</strong>', answer)
+                self.assertNotIn("Example:", answer)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', answer)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', answer)
                 self.assertIn('href="../../services/deep-cleaning/">deep cleaning</a>', answer)
@@ -358,6 +368,13 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
                 if slug == "park-city":
                     self.assertIn("Silver Summit", expected["What Park City neighborhoods does Sun Ray serve?"])
+        homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
+        area_section = re.search(r'<section[^>]*id="areas".*?</section>', homepage, re.DOTALL).group(0)
+        self.assertIn('href="service-location/park-city/#combined-cleaning-prices">Silver Summit</a>', area_section)
+        self.assertIn('href="service-location/kimball-junction/#combined-cleaning-prices">Kimball Junction</a>', area_section)
+        self.assertIn("first deep clean followed by regular visits", area_section)
+        self.assertNotIn("data-quote-both-prices", homepage)
+        self.assertEqual(1, homepage.count('name="business-profile-verification"'))
 
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"

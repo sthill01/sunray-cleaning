@@ -372,7 +372,7 @@ PAGE_META_OVERRIDES = {
     },
     "/service-location/kimball-junction/": {
         "title": "Kimball Junction House Cleaning | Recurring and Deep | Sun Ray",
-        "description": "Recurring house cleaning and one-time deep cleaning in Kimball Junction, with nearby Silver Summit served on the existing Park City route.",
+        "description": "Recurring house cleaning and one-time deep cleaning for Kimball Junction homes and condos. Request separate first-clean and recurring prices in one quote.",
     },
     "/service-location/old-town-park-city/": {
         "title": "Old Town Park City Condo and Historic Home Cleaning | Sun Ray",
@@ -380,7 +380,7 @@ PAGE_META_OVERRIDES = {
     },
     "/service-location/park-city/": {
         "title": "House Cleaning Park City | Recurring and Deep Cleaning | Sun Ray",
-        "description": "Recurring house cleaning and one-time deep cleaning for Park City, including Silver Summit and Kimball Junction. Request a property-specific quote.",
+        "description": "Recurring house cleaning and one-time deep cleaning for Silver Summit, Kimball Junction and Park City homes. Request first-clean and recurring prices in one quote.",
     },
     "/service-location/snyderville/": {
         "description": "Snyderville recurring house cleaning, one-time deep cleaning, move cleaning, and private second-home care near Kimball Junction, Silver Creek, and Park City.",
