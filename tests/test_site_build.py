@@ -350,6 +350,16 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("Heber City", description)
                     self.assertIn("Red Ledges and Jordanelle", description)
                     self.assertIn("<title>Heber City House Cleaning | Recurring and Deep Cleaning | Sun Ray</title>", page)
+                    self.assertIn("Request an initial deep clean separately from regular visits, with both prices in one quote.", hero)
+                    main = re.search(r"<main[^>]*>.*?</main>", page, re.DOTALL).group(0)
+                    self.assertIn("Choose your neighborhood for local cleaning details. If it isn’t listed, tell us where your home is when you request a quote.", main)
+                    self.assertIn("private second homes before owner visits", main)
+                    self.assertIn("Private second-home cleaning for owner visits near Jordanelle, Red Ledges", main)
+                    for internal_copy in ("Heber City hub", "Use these tiles", "Heber cleaning intent", "These internal links", "AI-search crawlers", "Vacation-home and residential cleaning", "guest stays"):
+                        self.assertNotIn(internal_copy, main)
+                    for location in ("old-town-heber", "red-ledges", "jordanelle", "heber-valley", "center-creek", "timber-lakes", "daniel", "foothill-estates", "wasatch-county", "midway"):
+                        self.assertIn(f'href="../../service-location/{location}/"', main)
+                    self.assertIn('href="../../services/move-in-move-out-cleaning/"', main)
                 else:
                     self.assertIn("Kimball Junction", description)
                 if slug == "park-city":
