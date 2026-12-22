@@ -323,10 +323,11 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('src="/quote-modal.js"', homepage)
         self.assertEqual(1, homepage.count('name="business-profile-verification"'))
 
-    def test_park_city_and_kimball_junction_offer_local_combined_quotes(self):
+    def test_location_pages_offer_local_combined_quotes(self):
         cases = (
             ("park-city", "Can I start with a deep clean and then get regular cleaning in Silver Summit?", "every other week"),
             ("kimball-junction", "Can I get a first deep clean and recurring cleaning for my Kimball Junction condo?", "twice a month, preferably the first and third weeks"),
+            ("heber-city", "Can I start with a deep clean and then get regular cleaning twice a month in Heber City?", "twice a month"),
         )
         def visible_text(value):
             value = html.unescape(re.sub(r"<[^>]+>", " ", value))
@@ -345,7 +346,22 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
                 description = re.search(r'<meta name="description" content="([^"]+)"', page).group(1)
                 self.assertIn('prices in one quote', description)
-                self.assertIn("Kimball Junction", description)
+                if slug == "heber-city":
+                    self.assertIn("Heber City", description)
+                    self.assertIn("Red Ledges and Jordanelle", description)
+                    self.assertIn("<title>Heber City House Cleaning | Recurring and Deep Cleaning | Sun Ray</title>", page)
+                    self.assertIn("Request an initial deep clean separately from regular visits, with both prices in one quote.", hero)
+                    main = re.search(r"<main[^>]*>.*?</main>", page, re.DOTALL).group(0)
+                    self.assertIn("Choose your neighborhood for local cleaning details. If it isn’t listed, tell us where your home is when you request a quote.", main)
+                    self.assertIn("private second homes before owner visits", main)
+                    self.assertIn("Private second-home cleaning for owner visits near Jordanelle, Red Ledges", main)
+                    for internal_copy in ("Heber City hub", "Use these tiles", "Heber cleaning intent", "These internal links", "AI-search crawlers", "Vacation-home and residential cleaning", "guest stays"):
+                        self.assertNotIn(internal_copy, main)
+                    for location in ("old-town-heber", "red-ledges", "jordanelle", "heber-valley", "center-creek", "timber-lakes", "daniel", "foothill-estates", "wasatch-county", "midway"):
+                        self.assertIn(f'href="../../service-location/{location}/"', main)
+                    self.assertIn('href="../../services/move-in-move-out-cleaning/"', main)
+                else:
+                    self.assertIn("Kimball Junction", description)
                 if slug == "park-city":
                     self.assertIn("Silver Summit", description)
                 answer = re.search(rf'<details open>\s*<summary>{re.escape(question)}</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
@@ -359,6 +375,10 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', answer)
                 self.assertIn('href="../../services/deep-cleaning/">deep cleaning</a>', answer)
                 self.assertIn('href="../../services/recurring-cleaning/">recurring cleaning</a>', answer)
+                if slug == "heber-city":
+                    self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', answer)
+                    self.assertIn("shower buildup and kitchen baseboards", answer)
+                    self.assertIn("kitchen counters, bathroom sinks and floors twice a month", answer)
                 self.assertEqual(1, page.count("data-quote-both-prices"))
                 self.assertIn('src="/quote-modal.js?v=both-cleaning-prices-1"', page)
                 self.assertIn('action="/api/quote"', page)
@@ -369,6 +389,9 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
                 if slug == "park-city":
                     self.assertIn("Silver Summit", expected["What Park City neighborhoods does Sun Ray serve?"])
+                if slug == "heber-city":
+                    self.assertIn("move-in and move-out cleaning", expected["Can I book move-out cleaning in Heber City?"])
+                    self.assertIn("Red Ledges, Jordanelle, Heber Valley, Midway", expected["Do you clean near Red Ledges and Jordanelle?"])
         homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
         area_section = re.search(r'<section[^>]*id="areas".*?</section>', homepage, re.DOTALL).group(0)
         self.assertIn('href="service-location/park-city/#combined-cleaning-prices">Silver Summit</a>', area_section)
