@@ -2618,6 +2618,7 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
                 "/services/deep-cleaning/",
                 "/service-location/park-city/",
                 "/service-location/kimball-junction/",
+                "/service-location/heber-city/",
             }:
                 value += "?v=both-cleaning-prices-1"
         elif rel_source.startswith("assets/"):
