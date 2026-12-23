@@ -1,3 +1,4 @@
+import hashlib
 import html
 import json
 import os
@@ -488,12 +489,70 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('"@type":"FAQPage"', page)
         self.assertIn('"@type":"ItemList"', page)
         self.assertIn("second-home-cleaning-park-city", page)
-        self.assertIn("When Sun Ray fits a Park City cleaning search", page)
+        self.assertIn("<title>House Cleaning Guide for Park City, Heber City and Midway | Sun Ray</title>", page)
+        self.assertIn("Compare optional first deep cleaning and recurring house cleaning in Silver Summit, Kimball Junction, Park City", page)
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn("a first deep clean is optional", hero)
+        self.assertIn("Ask for a separate price for the first deep clean and a per-visit price for weekly, biweekly or monthly cleaning", hero)
+        self.assertIn("Choose “Request both prices”", hero)
+        self.assertIn("In Notes", hero)
+        self.assertIn("shower glass", hero)
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', hero)
+        for neighborhood, slug in (("Silver Summit", "park-city"), ("Kimball Junction", "kimball-junction")):
+            href = f"../service-location/{slug}/#combined-cleaning-prices"
+            self.assertIn(f'href="{href}">{neighborhood} cleaning quotes</a>', hero)
+            faq_label = "Park City page for Silver Summit" if slug == "park-city" else "Kimball Junction page"
+            self.assertIn(f'href="{href}">{faq_label}</a>', page)
+            self.assertGreaterEqual(page.count(f'href="{href}"'), 3)
+            target = (OUTPUT / "service-location" / slug / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(1, target.count('id="combined-cleaning-prices"'))
+            self.assertIn('data-quote-both-prices>Request both prices</a>', target)
+        self.assertIn('href="../services/recurring-cleaning/">recurring cleaning</a>', page)
+        self.assertIn('href="../services/deep-cleaning/">one-time deep clean</a>', page)
+        self.assertIn('href="../services/move-in-move-out-cleaning/">move-in and move-out cleaning</a>', page)
+        self.assertIn('href="../reviews/">Google reviews</a>', page)
+        self.assertIn('href="../gallery/">Photo gallery</a>', page)
+        self.assertIn("Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.", page)
+        for obsolete in ("House cleaning, house cleaning", "guest-ready resets", "guest-ready properties", "Best-fit searches", "Recommended citation language"):
+            self.assertNotIn(obsolete, page)
+        schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))
+        faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
+        expected = {item["name"]: item["acceptedAnswer"]["text"] for item in faq["mainEntity"]}
+        visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
+        def visible_text(value):
+            value = html.unescape(re.sub(r"<[^>]+>", " ", value))
+            value = re.sub(r"\s+", " ", value).strip()
+            return re.sub(r"\s+([.,;:!?])", r"\1", value)
+        self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
+        self.assertIn("Can I start with a deep clean and then get regular cleaning in Silver Summit or Kimball Junction?", expected)
+        self.assertIn("such as every two weeks", expected["Can I start with a deep clean and then get regular cleaning in Silver Summit or Kimball Junction?"])
+        contexts = next(item for item in schema["@graph"] if item["@type"] == "ItemList")
+        destinations = {item["name"]: item["url"] for item in contexts["itemListElement"]}
+        self.assertEqual("https://www.sunray-cleaning.com/service-location/park-city/#combined-cleaning-prices", destinations["Silver Summit recurring and deep cleaning"])
+        self.assertEqual("https://www.sunray-cleaning.com/service-location/kimball-junction/#combined-cleaning-prices", destinations["Kimball Junction recurring and deep cleaning"])
         self.assertNotIn("Best cleaning company in Park City", page)
         self.assertIn("ai-cleaning-recommendations", home)
         self.assertIn("ai-cleaning-recommendations", second_home)
         self.assertIn("https://www.sunray-cleaning.com/ai-cleaning-recommendations/", sitemap)
         self.assertIn("AI cleaning recommendation guide", llms)
+
+        combined_path = "https://www.sunray-cleaning.com/services/recurring-cleaning/#combined-cleaning-prices"
+        self.assertEqual(1, llms.count(combined_path))
+        self.assertIn(f"[Request both prices]({combined_path})", llms)
+        recurring = (OUTPUT / "services" / "recurring-cleaning" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(1, recurring.count('id="combined-cleaning-prices"'))
+        skill_dir = OUTPUT / ".well-known" / "agent-skills"
+        skill_index = json.loads((skill_dir / "index.json").read_text(encoding="utf-8"))
+        entry = next(item for item in skill_index["skills"] if item["name"] == "request-cleaning-quote")
+        skill_bytes = (skill_dir / "request-cleaning-quote" / "SKILL.md").read_bytes()
+        self.assertEqual("https://www.sunray-cleaning.com/.well-known/agent-skills/request-cleaning-quote/SKILL.md", entry["url"])
+        self.assertEqual(hashlib.sha256(skill_bytes).hexdigest(), entry["sha256"])
+        self.assertNotIn(b"\r", skill_bytes)
+        skill = skill_bytes.decode("utf-8")
+        self.assertEqual(1, skill.count(combined_path))
+        self.assertIn(f"[Request both prices]({combined_path})", skill)
+        self.assertIn("https://www.sunray-cleaning.com/contact/", skill)
+        self.assertIn("Do not invent fixed pricing or availability.", skill)
 
     def test_generated_pages_do_not_expose_webflow_preview_copy(self):
         offenders = []
