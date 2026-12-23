@@ -55,18 +55,26 @@ function isUnsolicitedCleaningPartnershipPitch(message) {
 const NEGATIVE_REVIEW = "(?:negative|bad|1 star|one star)";
 const NEGATIVE_REVIEW_TARGET =
   `(?:(?:your|the|any|all|a|one|[0-9]+) ){0,2}(?:${NEGATIVE_REVIEW} (?:google )?|google ${NEGATIVE_REVIEW} )reviews?\\b`;
+const REVIEW_TARGET = `(?:${NEGATIVE_REVIEW_TARGET}|(?:all |any )?your google reviews?\\b)`;
 const REVIEW_REMOVAL =
-  `(?:(?:remove|removing|delete|deleting|erase|erasing|take down|taking down|get rid of|removal of) ${NEGATIVE_REVIEW_TARGET}|(?:get|have) ${NEGATIVE_REVIEW_TARGET} (?:removed|deleted|taken down)\\b)`;
+  `(?:(?:remove|removing|delete|deleting|erase|erasing|take down|taking down|get rid of|removal of) ${REVIEW_TARGET}|(?:get|have) ${REVIEW_TARGET} (?:removed|deleted|taken down)\\b)`;
 const REVIEW_REMOVAL_OFFER = new RegExp(
   `\\b(?:we|i) (?:(?:can|could|will|would|are able to|am able to) )?(?:help (?:you |businesses )?(?:with )?|offer (?:(?:to|paid|free) )?|speciali[sz]e in )?(?:permanently )?${REVIEW_REMOVAL}`,
 );
 const REVIEW_REMOVAL_ACTION = new RegExp(`\\b${REVIEW_REMOVAL}`);
+const REVIEW_REMOVAL_SERVICE_OFFER = new RegExp(
+  `\\b(?:we|i) (?:(?:can|could|will|would) )?(?:offer|provide|speciali[sz]e in) (?:(?:a|our|paid|free|professional) ){0,2}(?:${NEGATIVE_REVIEW} google|google(?: ${NEGATIVE_REVIEW})?) reviews? removal\\b`,
+);
 
 function isUnsolicitedGoogleReviewRemovalPitch(message) {
   const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
   const googleContext = /\bgoogle (?:business )?(?:profile|maps|reviews?)\b|\b(?:on|from) google\b|\bgoogle (?:negative|bad|1 star|one star) reviews?\b/.test(text);
   const trialOffer = /\b(?:paid|free) (?:test|trial)\b|\b(?:test|trial) removal\b/.test(text);
-  return googleContext && (REVIEW_REMOVAL_OFFER.test(text) || (trialOffer && REVIEW_REMOVAL_ACTION.test(text)));
+  return googleContext && (
+    REVIEW_REMOVAL_OFFER.test(text) ||
+    REVIEW_REMOVAL_SERVICE_OFFER.test(text) ||
+    (trialOffer && REVIEW_REMOVAL_ACTION.test(text))
+  );
 }
 
 const ENGLISH_WORDS = new Set([

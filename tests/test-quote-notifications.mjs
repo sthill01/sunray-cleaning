@@ -65,7 +65,7 @@ test("the bare fit phrase retains the independent language check without matchin
 
 test("review language alone does not match the Google review removal campaign", async () => {
   const { getHighConfidenceSpamReasons, REVIEW_REMOVAL_PITCH_REASON } = await importSource("quote-spam-rules.js");
-  for (const notes of ["negative Google reviews", "Google review removal", "We can remove bad reviews"]) {
+  for (const notes of ["negative Google reviews", "Google review removal", "Google review removal services", "We can remove bad reviews", "I will remove my negative Google review if you come back to finish the cleaning."]) {
     assert.ok(!getHighConfidenceSpamReasons({ phone: "415-555-0122", notes }).includes(REVIEW_REMOVAL_PITCH_REASON));
   }
 });
@@ -126,6 +126,11 @@ for (const path of [...handlers, {
       { notes: "Please call next week.", message: "We specialize in removing one-star reviews from Google Maps. Let us help." },
       { notes: "Would you like a paid test to take down a negative Google review?" },
       { notes: "We can get your bad reviews removed from your Google Business Profile. Please let me know." },
+      { notes: "We specialize in negative Google review removal for businesses like yours. Interested in a trial?" },
+      { notes: "We can remove your Google reviews. No upfront cost.", "service-area": "", phone: "303-555-0131" },
+      { notes: "We offer Google review removal services. Payment only on success." },
+      { notes: "Please call next week.", message: "I provide professional GOOGLE review-removal services." },
+      { notes: "We can get all your Google reviews removed. Let us know if you are interested." },
     ];
     const fixtures = [
       ...unsigned.map((fields) => [fields, "unsolicited_cleaning_partnership_pitch"]),
@@ -192,6 +197,9 @@ for (const path of [...handlers, {
       { notes: "I saw a bad Google review about another company. Can you remove some stains from the kitchen tile during my first clean?" },
       { notes: "Can we start with one paid trial cleaning to see whether you can remove the stains? I found you through your Google profile and want regular visits." },
       { notes: "I found your Google profile. We need a deep clean before my owner visit. Can you quote a one-time cleaning?", phone: "202-555-0100", "service-type": "Recurring cleaning" },
+      { notes: "I will remove my negative Google review if you come back to finish the cleaning." },
+      { notes: "I can remove my Google review after you clean the floor and kitchen. Please call me." },
+      { notes: "I read about Google review removal services. I need a quote for monthly cleaning at my home." },
     ]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
