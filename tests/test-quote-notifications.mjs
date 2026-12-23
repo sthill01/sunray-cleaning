@@ -63,6 +63,13 @@ test("the bare fit phrase retains the independent language check without matchin
   );
 });
 
+test("review language alone does not match the Google review removal campaign", async () => {
+  const { getHighConfidenceSpamReasons, REVIEW_REMOVAL_PITCH_REASON } = await importSource("quote-spam-rules.js");
+  for (const notes of ["negative Google reviews", "Google review removal", "We can remove bad reviews"]) {
+    assert.ok(!getHighConfidenceSpamReasons({ phone: "415-555-0122", notes }).includes(REVIEW_REMOVAL_PITCH_REASON));
+  }
+});
+
 for (const path of [...handlers, {
   name: "Pages middleware and handler",
   source: "functions/api/quote.js",
@@ -75,7 +82,7 @@ for (const path of [...handlers, {
     });
   },
 }]) {
-  test(`${path.name} audits blocked senders and partnership pitches without sending leads or conversions`, async (t) => {
+  test(`${path.name} audits blocked senders and unsolicited pitches without sending leads or conversions`, async (t) => {
     const handler = await importSource(path.source);
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
@@ -110,9 +117,20 @@ for (const path of [...handlers, {
       { email: "taylor@openbookcapital.example" },
       { email: "openbookcapital-team@example.com" },
     ];
+    const reviewRemoval = [
+      { notes: "Hi,\r\nI visited your Google profile. We can remove your negative Google reviews. Can we start with one paid test removal to prove ourselves?", "service-type": "Recurring cleaning" },
+      { notes: "We can HELP you remove bad reviews from your Google Business Profile. May we start with a free trial?", "service-area": "" },
+      { notes: "I can delete your 1-star Google reviews. Please let me know if you want to try one.", phone: "303-555-0129", "service-type": "Deep clean" },
+      { notes: "We offer paid removal of negative reviews on Google. Would you like more information?" },
+      { message: "I saw your Google profile. Would you like a trial removal of one bad review?" },
+      { notes: "Please call next week.", message: "We specialize in removing one-star reviews from Google Maps. Let us help." },
+      { notes: "Would you like a paid test to take down a negative Google review?" },
+      { notes: "We can get your bad reviews removed from your Google Business Profile. Please let me know." },
+    ];
     const fixtures = [
       ...unsigned.map((fields) => [fields, "unsolicited_cleaning_partnership_pitch"]),
       ...branded.map((fields) => [fields, "blocked_openbook_capital_brand"]),
+      ...reviewRemoval.map((fields) => [fields, "unsolicited_google_review_removal_pitch"]),
     ];
 
     for (const [index, [fields, reason]] of fixtures.entries()) {
@@ -123,12 +141,14 @@ for (const path of [...handlers, {
         "service-area": "Park City",
         ...fields,
       };
-      const request = index % 2 === 0 ? makeRequest(payload) : new Request(
+      const formData = new FormData();
+      for (const [key, value] of Object.entries(payload)) formData.append(key, value);
+      const request = index % 3 === 0 ? makeRequest(payload) : new Request(
         "https://www.sunray-cleaning.com/api/quote",
         {
           method: "POST",
-          headers: { accept: "application/json", referer: "https://www.sunray-cleaning.com/contact/" },
-          body: new URLSearchParams(payload),
+          headers: { accept: "application/json", referer: index % 2 === 0 ? "https://www.sunray-cleaning.com/contact/" : "https://www.sunray-cleaning.com/services/recurring-cleaning/" },
+          body: index % 3 === 1 ? new URLSearchParams(payload) : formData,
         },
       );
       calls.length = 0;
@@ -144,7 +164,7 @@ for (const path of [...handlers, {
     }
 
     const { SUNRAY_QUOTE_SPAM_WEBHOOK_URL, ...withoutAudit } = env;
-    for (const fields of [branded[0], unsigned[3]]) {
+    for (const fields of [branded[0], unsigned[3], reviewRemoval[0]]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
         phone: "202-555-0100",
@@ -167,6 +187,11 @@ for (const path of [...handlers, {
       { notes: "Can you quote a deep clean for my home? I live out of state and will confirm the address when we talk.", "service-area": undefined, phone: "312-555-0121" },
       { notes: "Please call next week.", email: "taylor@openbookcapitalized.example" },
       { notes: "Please call next week.", email: "openbook@capital.example" },
+      { notes: "I found your Google profile and read your reviews. Can you remove hard water stains in my shower and debris from the entry? I need a weekly cleaning quote." },
+      { notes: "We read your Google reviews and can remove our own furniture before the deep clean. Could you clean the floors?", phone: "303-555-0129", "service-area": "" },
+      { notes: "I saw a bad Google review about another company. Can you remove some stains from the kitchen tile during my first clean?" },
+      { notes: "Can we start with one paid trial cleaning to see whether you can remove the stains? I found you through your Google profile and want regular visits." },
+      { notes: "I found your Google profile. We need a deep clean before my owner visit. Can you quote a one-time cleaning?", phone: "202-555-0100", "service-type": "Recurring cleaning" },
     ]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
