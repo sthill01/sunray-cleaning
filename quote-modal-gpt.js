@@ -50,18 +50,19 @@
   var currentAttribution = {};
   var quoteIntent;
 
-  function setupBothPricesIntent(form) {
+  function setupQuoteIntent(form) {
     if (!form) return null;
     var service = form.querySelector('select[name="service-type"]');
     var notes = form.querySelector('textarea[name="notes"]');
     if (!service || !notes) return null;
 
-    var defaultService = "Recurring cleaning";
+    var recurringService = "Recurring cleaning";
     var defaultNotes = "Please quote the first deep clean and the price per recurring visit separately.";
     var serviceTouched = false;
     var notesTouched = false;
-    var serviceDefaulted = false;
+    var automaticService = "";
     var notesDefaulted = false;
+    var activeIntent = "";
 
     function clearDefaultNotes() {
       if (notesDefaulted && notes.value === defaultNotes) notes.value = "";
@@ -69,15 +70,15 @@
     }
 
     function clearDefaults() {
-      if (serviceDefaulted && service.value === defaultService) service.value = "";
-      serviceDefaulted = false;
+      if (automaticService && service.value === automaticService) service.value = "";
+      automaticService = "";
       clearDefaultNotes();
     }
 
     function onServiceEdit() {
       serviceTouched = true;
-      serviceDefaulted = false;
-      if (service.value !== defaultService) clearDefaultNotes();
+      automaticService = "";
+      if (service.value !== recurringService) clearDefaultNotes();
     }
 
     function onNotesEdit() {
@@ -92,22 +93,29 @@
     form.addEventListener("reset", function () {
       serviceTouched = false;
       notesTouched = false;
-      serviceDefaulted = false;
+      automaticService = "";
       notesDefaulted = false;
+      activeIntent = "";
     });
 
     return {
       open: function (trigger) {
-        if (!trigger || !trigger.hasAttribute("data-quote-both-prices")) {
+        var intent = "";
+        if (trigger && trigger.hasAttribute("data-quote-both-prices")) intent = "both";
+        if (trigger && trigger.hasAttribute("data-quote-deep-clean")) intent = "deep";
+        if (intent !== activeIntent) {
           clearDefaults();
-          return;
+          activeIntent = intent;
         }
-        if (serviceTouched || notesTouched || service.value || notes.value) return;
+        if (!intent || serviceTouched || notesTouched || service.value || notes.value) return;
+        var defaultService = intent === "deep" ? "Deep clean" : recurringService;
         service.value = defaultService;
         if (service.value !== defaultService) return;
-        notes.value = defaultNotes;
-        serviceDefaulted = true;
-        notesDefaulted = true;
+        automaticService = defaultService;
+        if (intent === "both") {
+          notes.value = defaultNotes;
+          notesDefaulted = true;
+        }
       },
     };
   }
@@ -717,8 +725,8 @@
 
     if (!modal) return;
 
-    if (document.querySelector("[data-quote-both-prices]")) {
-      quoteIntent = setupBothPricesIntent(modal.querySelector(".quote-form"));
+    if (document.querySelector("[data-quote-both-prices]") || document.querySelector("[data-quote-deep-clean]")) {
+      quoteIntent = setupQuoteIntent(modal.querySelector(".quote-form"));
     }
 
     document.querySelectorAll("[data-open-quote]").forEach(function (trigger) {

@@ -411,7 +411,8 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("shower buildup and kitchen baseboards", answer)
                     self.assertIn("kitchen counters, bathroom sinks and floors twice a month", answer)
                 self.assertEqual(1, page.count("data-quote-both-prices"))
-                self.assertIn('src="/quote-modal.js?v=both-cleaning-prices-1"', page)
+                script_version = "kimball-deep-clean-1" if slug == "kimball-junction" else "both-cleaning-prices-1"
+                self.assertIn(f'src="/quote-modal.js?v={script_version}"', page)
                 self.assertIn('action="/api/quote"', page)
                 schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))
                 faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
@@ -436,8 +437,8 @@ class SiteBuildTests(unittest.TestCase):
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
         self.assertIn('<title>Kimball Junction Condo Deep Cleaning and Recurring | Sun Ray</title>', page)
         self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", page)
-        self.assertIn('href="../../contact/#quote-form" data-open-quote>Request a deep clean</a>', hero)
-        self.assertIn('Choose <strong>Deep clean</strong> in <strong>Service type</strong> for a one-time visit.', hero)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Request a deep clean</a>', hero)
+        self.assertIn('Tell us which rooms need extra attention.', hero)
         self.assertNotIn("data-quote-both-prices", hero)
         self.assertIn('class="combined-prices-link" href="#combined-cleaning-prices"', hero)
         self.assertRegex(page, r'\.page-hero h1\s*\{\s*font-size: clamp\(2rem, 4vw, 3.5rem\);')
@@ -448,12 +449,14 @@ class SiteBuildTests(unittest.TestCase):
         condo = re.search(r'<section[^>]*id="condo-deep-clean"[^>]*>.*?</section>', page, re.DOTALL).group(0)
         self.assertIn('<details open><summary>Can I request a one-time deep clean for my Kimball Junction condo?</summary>', condo)
         self.assertIn("without committing to recurring visits", condo)
-        for field in ("Service type", "Home size", "Preferred timing", "Notes"):
+        for field in ("Home size", "Preferred timing", "Notes"):
             self.assertIn(f"<strong>{field}</strong>", condo)
         for detail in ("two bedrooms and two bathrooms", "preferred Thursday", "shower glass and floors", "elevator access"):
             self.assertIn(detail, condo)
         self.assertIn('href="../../services/deep-cleaning/">what deep cleaning covers</a>', condo)
-        self.assertIn('href="../../contact/#quote-form" data-open-quote>request a one-time deep-clean quote</a>', condo)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>request a one-time deep-clean quote</a>', condo)
+        self.assertEqual(2, page.count("data-quote-deep-clean"))
+        self.assertNotIn('Choose <strong>Deep clean</strong> in <strong>Service type</strong>', hero + condo)
         self.assertNotIn("data-quote-both-prices", condo)
         deep = (OUTPUT / "services" / "deep-cleaning" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="../../service-location/kimball-junction/#condo-deep-clean">how to request a one-time deep clean in Kimball Junction</a>', deep)

@@ -2595,11 +2595,12 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
             value = asset_rel(route, clean_name)
             if clean_name == "styles.css":
                 value += f"?v={STYLE_ASSET_VERSION}"
+            elif route == "/service-location/kimball-junction/":
+                value += "?v=kimball-deep-clean-1"
             elif route in {
                 "/services/recurring-cleaning/",
                 "/services/deep-cleaning/",
                 "/service-location/park-city/",
-                "/service-location/kimball-junction/",
                 "/service-location/heber-city/",
             }:
                 value += "?v=both-cleaning-prices-1"
