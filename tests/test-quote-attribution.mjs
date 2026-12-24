@@ -32,7 +32,9 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     },
     querySelector(selector) {
       if (selector === "[data-quote-modal]") return modal;
-      if (selector === "[data-quote-both-prices]") return triggers.find((trigger) => trigger.hasAttribute("data-quote-both-prices")) || null;
+      if (selector === "[data-quote-both-prices]" || selector === "[data-quote-deep-clean]") {
+        return triggers.find((trigger) => trigger.hasAttribute(selector.slice(1, -1))) || null;
+      }
       return null;
     },
     querySelectorAll(selector) {
@@ -122,15 +124,17 @@ function quoteIntentPage(initialService = "", initialNotes = "") {
   }
   const service = field("service-type", initialService);
   const notes = field("notes", initialNotes);
-  function trigger(special) {
+  const homeSize = field("home-size", "");
+  function trigger(intentAttribute) {
     return {
-      hasAttribute(name) { return special && name === "data-quote-both-prices"; },
+      hasAttribute(name) { return name === intentAttribute; },
       addEventListener(_name, listener) { this.listener = listener; },
       click() { this.listener({ currentTarget: this, preventDefault() {} }); },
     };
   }
-  const both = trigger(true);
-  const ordinary = trigger(false);
+  const both = trigger("data-quote-both-prices");
+  const deep = trigger("data-quote-deep-clean");
+  const ordinary = trigger();
   const classes = new Set();
   const modal = {
     querySelector(selector) { return selector === ".quote-form" ? form : null; },
@@ -138,9 +142,9 @@ function quoteIntentPage(initialService = "", initialNotes = "") {
     setAttribute() {},
     addEventListener() {},
   };
-  const page = runPage({ url: "https://www.sunray-cleaning.com/services/recurring-cleaning/", forms: [form], modal, triggers: [both, ordinary] });
+  const page = runPage({ url: "https://www.sunray-cleaning.com/service-location/kimball-junction/", forms: [form], modal, triggers: [both, deep, ordinary] });
   return {
-    service, notes, both, ordinary,
+    service, notes, homeSize, both, deep, ordinary,
     close() { page.keydown({ key: "Escape" }); },
     reset() {
       form.listeners.reset();
@@ -220,6 +224,52 @@ test("changing service removes only untouched automatic Notes and preserves cust
   page.reset();
   page.both.click();
   assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+});
+
+test("deep-clean links replace only automatic defaults when switching quote intents", () => {
+  const page = quoteIntentPage();
+  page.homeSize.value = "Two bedrooms";
+  for (const [trigger, expected] of [
+    [page.deep, ["Deep clean", ""]],
+    [page.deep, ["Deep clean", ""]],
+    [page.both, ["Recurring cleaning", bothPricesNotes]],
+    [page.deep, ["Deep clean", ""]],
+    [page.ordinary, ["", ""]],
+    [page.both, ["Recurring cleaning", bothPricesNotes]],
+    [page.ordinary, ["", ""]],
+  ]) {
+    trigger.click();
+    assert.deepEqual(page.values(), expected);
+    assert.equal(page.homeSize.value, "Two bedrooms");
+    page.close();
+  }
+});
+
+test("deep and combined quote switches preserve service and notes edits until reset", () => {
+  const page = quoteIntentPage();
+  page.deep.click();
+  page.service.edit("Move-in / move-out");
+  page.notes.edit("Shower glass and floors.");
+  for (const trigger of [page.both, page.ordinary, page.deep]) {
+    page.close();
+    trigger.click();
+    assert.deepEqual(page.values(), ["Move-in / move-out", "Shower glass and floors."]);
+  }
+  page.reset();
+  page.both.click();
+  page.notes.edit("Please focus on the shower.");
+  page.close();
+  page.deep.click();
+  assert.deepEqual(page.values(), ["", "Please focus on the shower."]);
+  page.reset();
+  page.deep.click();
+  page.service.edit("");
+  page.close();
+  page.deep.click();
+  assert.deepEqual(page.values(), ["", ""]);
+  page.reset();
+  page.deep.click();
+  assert.deepEqual(page.values(), ["Deep clean", ""]);
 });
 
 test("first and latest touch capture UTMs, click IDs, and ValueTrack fields", () => {
