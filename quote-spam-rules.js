@@ -47,11 +47,12 @@ function isUnsolicitedCleaningPartnershipPitch(message) {
   const privateGroupPitch =
     /\bprivate group\b/.test(text) && /\bbacking (?:of )?businesses like yours\b/.test(text) && asksForRightPerson;
   const pitchesAFit = /\byours (?:looked|looks|seemed|seems) like a (?:good )?fit\b/.test(text);
-  // A cleaning service by itself can be a household expense, so require the fit clause right after it.
-  const pitchesBacking =
-    /\b(?:(?:my|our) family office (?:backs|is backing)|(?:my partners? (?:and )?i|we) (?:back|are backing)) (?:service businesses|(?:(?:deep|house|home|residential) )?cleaning (?:companies|businesses|services|firms)|(?:deep|house|home|residential) cleaning(?= (?:and )?yours\b))\b/.test(text);
-  const serviceBusinessPitch = pitchesBacking && pitchesAFit;
-  return familyOfficePitch || privateGroupPitch || serviceBusinessPitch;
+  const serviceBusinessPitch =
+    /\b(?:my partners? (?:and )?i|we) (?:back|are backing) service businesses\b/.test(text) && pitchesAFit;
+  // Couple the new backing targets to the solicitation so unrelated funding and fit statements can coexist.
+  const adjacentBackingPitch =
+    /\b(?:(?:my|our) family office (?:backs|is backing)|(?:my partners? (?:and )?i|we) (?:back|are backing)) (?:service businesses|(?:(?:deep|house|home|residential) )?cleaning (?:companies|businesses|services|firms)|(?:deep|house|home|residential) cleaning) (?:and )?yours (?:looked|looks|seemed|seems) like a (?:good )?fit\b/.test(text);
+  return familyOfficePitch || privateGroupPitch || serviceBusinessPitch || adjacentBackingPitch;
 }
 
 const NEGATIVE_REVIEW = "(?:negative|bad|1 star|one star)";
