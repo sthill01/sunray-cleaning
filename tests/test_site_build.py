@@ -362,12 +362,21 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/service-location/{slug}/">', page)
                 self.assertIn('<meta name="robots" content="index, follow">', page)
                 hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
-                self.assertIn('recurring house cleaning and one-time deep cleaning', hero)
-                self.assertIn('owner-occupied second homes', hero)
+                if slug == "kimball-junction":
+                    self.assertIn("One-time deep cleaning for Kimball Junction condos and homes.", hero)
+                    self.assertIn("recurring house cleaning", hero)
+                    self.assertIn("without committing to regular visits", hero)
+                    self.assertIn("primary residences and private second homes", hero)
+                else:
+                    self.assertIn('recurring house cleaning and one-time deep cleaning', hero)
+                    self.assertIn('owner-occupied second homes', hero)
                 self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
                 self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
                 description = re.search(r'<meta name="description" content="([^"]+)"', page).group(1)
-                self.assertIn('prices in one quote', description)
+                if slug == "kimball-junction":
+                    self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", description)
+                else:
+                    self.assertIn('prices in one quote', description)
                 if slug == "heber-city":
                     self.assertIn("Heber City", description)
                     self.assertIn("Red Ledges and Jordanelle", description)
@@ -421,6 +430,58 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("first deep clean followed by regular visits", area_section)
         self.assertNotIn("data-quote-both-prices", homepage)
         self.assertEqual(1, homepage.count('name="business-profile-verification"'))
+
+    def test_kimball_junction_standalone_condo_deep_clean_quote(self):
+        page = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn('<title>Kimball Junction Condo Deep Cleaning and Recurring | Sun Ray</title>', page)
+        self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", page)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote>Request a deep clean</a>', hero)
+        self.assertIn('Choose <strong>Deep clean</strong> in <strong>Service type</strong> for a one-time visit.', hero)
+        self.assertNotIn("data-quote-both-prices", hero)
+        self.assertIn('class="combined-prices-link" href="#combined-cleaning-prices"', hero)
+        self.assertRegex(page, r'\.page-hero h1\s*\{\s*font-size: clamp\(2rem, 4vw, 3.5rem\);')
+        self.assertRegex(page, r'@media \(max-width: 680px\)\s*\{\s*\.page-hero\s*\{\s*padding-top: 24px;')
+        self.assertIn("font-size: clamp(2rem, 8vw, 2.4rem);", page)
+        self.assertRegex(page, r'\.page-hero \.hero-actions\s*\{\s*margin-top: 12px;')
+        self.assertEqual(1, page.count('id="condo-deep-clean"'))
+        condo = re.search(r'<section[^>]*id="condo-deep-clean"[^>]*>.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn('<details open><summary>Can I request a one-time deep clean for my Kimball Junction condo?</summary>', condo)
+        self.assertIn("without committing to recurring visits", condo)
+        for field in ("Service type", "Home size", "Preferred timing", "Notes"):
+            self.assertIn(f"<strong>{field}</strong>", condo)
+        for detail in ("two bedrooms and two bathrooms", "preferred Thursday", "shower glass and floors", "elevator access"):
+            self.assertIn(detail, condo)
+        self.assertIn('href="../../services/deep-cleaning/">what deep cleaning covers</a>', condo)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote>request a one-time deep-clean quote</a>', condo)
+        self.assertNotIn("data-quote-both-prices", condo)
+        deep = (OUTPUT / "services" / "deep-cleaning" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="../../service-location/kimball-junction/#condo-deep-clean">how to request a one-time deep clean in Kimball Junction</a>', deep)
+        contact = (OUTPUT / "contact" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="quote-form"', contact)
+        for html_page in (page, contact):
+            self.assertIn('<option>Deep clean</option>', html_page)
+            self.assertIn('Service type<select name="service-type"', html_page)
+            self.assertIn('Home size<input name="home-size"', html_page)
+            self.assertIn('Preferred timing<input name="preferred-timing"', html_page)
+            self.assertIn('Notes<textarea name="notes"', html_page)
+
+    def test_public_cleaning_prices_are_quote_only(self):
+        deep = (OUTPUT / "services" / "deep-cleaning" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Sun Ray quotes each deep clean individually based on the home size, current condition", deep)
+        self.assertIn("Sun Ray provides a property-specific quote for deep cleaning.", deep)
+        article = (OUTPUT / "blog" / "local-cleaning-services-vs-national-apps-park-city" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("compare the scope and time allowed for each cleaning quote", article)
+        self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/blog/local-cleaning-services-vs-national-apps-park-city/">', article)
+        for path in (OUTPUT / "llms.txt", OUTPUT / ".well-known" / "agent-skills" / "request-cleaning-quote" / "SKILL.md"):
+            self.assertIn("property-specific, quote-only pricing", path.read_text(encoding="utf-8"))
+        for path in OUTPUT.rglob("*"):
+            if path.suffix not in (".html", ".json", ".md", ".txt"):
+                continue
+            content = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.relative_to(OUTPUT)):
+                self.assertIsNone(re.search(r"\$\s*\d|\b\d+(?:\.\d+)?\s*(?:USD|dollars)\b", content, re.IGNORECASE))
+                self.assertIsNone(re.search(r'"(?:priceRange|priceCurrency|lowPrice|highPrice)"\s*:', content))
 
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
