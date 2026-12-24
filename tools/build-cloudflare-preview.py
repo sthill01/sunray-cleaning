@@ -978,20 +978,35 @@ def approved_social_gallery_items() -> list[dict[str, object]]:
             continue
         normalized = dict(item)
         normalized.setdefault("routes", ["*"])
-        normalized.setdefault("room", "Home")
-        normalized.setdefault("service", "Residential house cleaning")
-        normalized.setdefault("location", "Park City, UT")
-        normalized.setdefault("city", "Park City")
-        normalized.setdefault("county", "Summit County")
-        normalized.setdefault("region", "Utah")
-        normalized.setdefault("alt", "Sun Ray Cleaning Services job photo")
-        normalized.setdefault("caption", "Recent Sun Ray Cleaning Services job photo.")
-        normalized.setdefault("keywords", ["Sun Ray Cleaning Services photos"])
         approved.append(normalized)
     return approved
 
 
-JOB_GALLERY = BASE_JOB_GALLERY + approved_social_gallery_items()
+def public_gallery_items(items: list[dict[str, object]]) -> list[dict[str, object]]:
+    retired_service = re.compile(
+        r"Airbnb|VRBO|short[- ]term[- ]rental|vacation[- ]rental|turnover|guest[- ]ready",
+        flags=re.IGNORECASE,
+    )
+    public_items = []
+    seen_assets = set()
+    for item in items:
+        if item.get("approved") is False:
+            continue
+        if not all(str(item.get(field, "") or "").strip() for field in ("asset", "location", "room", "service", "caption", "alt")):
+            continue
+        fields = " ".join(str(item.get(field, "")) for field in ("name", "service", "alt", "caption"))
+        keywords = " ".join(str(value) for value in item.get("keywords", []))
+        if retired_service.search(fields + " " + keywords):
+            continue
+        asset = str(item["asset"])
+        if asset in seen_assets:
+            continue
+        seen_assets.add(asset)
+        public_items.append(item)
+    return public_items
+
+
+JOB_GALLERY = public_gallery_items(BASE_JOB_GALLERY + approved_social_gallery_items())
 
 
 def clean_route_for(source: Path) -> str:
@@ -1406,40 +1421,11 @@ def page_focus(route: str, h1: str) -> str:
     return h1.rstrip(".").lower()
 
 
-def public_gallery_item(item: dict[str, object]) -> dict[str, object]:
-    public_item = dict(item)
-    active_service = re.compile(
-        r"Airbnb|VRBO|short[- ]term rental|vacation rental|turnover",
-        flags=re.IGNORECASE,
-    )
-    fields = " ".join(str(item.get(field, "")) for field in ("name", "service", "alt", "caption"))
-    keywords = [str(value) for value in item.get("keywords", [])]
-    if not active_service.search(fields + " " + " ".join(keywords)):
-        return public_item
-
-    room = str(item.get("room", "Home")).strip() or "Home"
-    location = str(item.get("location", "Northern Utah")).strip() or "Northern Utah"
-    safe_assets = {
-        "Kitchen": "assets/job-gallery-2026-05/sun-ray-white-kitchen-after-cleaning-32.jpg",
-        "Bedroom": "assets/job-gallery-2026-05/sun-ray-bedroom-reset-after-cleaning-12.jpg",
-        "Living room": "assets/job-gallery-2026-05/sun-ray-sectional-living-room-after-cleaning-30.jpg",
-    }
-    public_item["asset"] = safe_assets.get(room, "assets/wasatch-county-residential-family-room-cleaning-sun-ray.jpg")
-    public_item["name"] = f"{room} Detail After Residential Cleaning"
-    public_item["service"] = "Residential cleaning"
-    public_item["alt"] = f"{room} residential cleaning photo for {location} homes by Sun Ray Cleaning Services"
-    public_item["caption"] = f"{room} detail after a Sun Ray residential cleaning visit."
-    public_item["keywords"] = [
-        f"{location} residential cleaning",
-        f"{room.lower()} cleaning",
-        "Sun Ray Cleaning Services",
-    ]
-    return public_item
-
-
 def selected_gallery_items(route: str, limit: int | None = None) -> list[dict[str, object]]:
     if limit is None:
         limit = len(JOB_GALLERY) if route == "/gallery/" else (3 if route in INTENT_FOCUSED_ROUTES else 6)
+    if route == "/gallery/":
+        return JOB_GALLERY[:limit]
 
     exact: list[dict[str, object]] = []
     fallback: list[dict[str, object]] = []
@@ -1461,7 +1447,7 @@ def selected_gallery_items(route: str, limit: int | None = None) -> list[dict[st
         else 1
     )
     picked = exact + [item for item in fallback if item not in exact]
-    return [public_gallery_item(item) for item in picked[:limit]]
+    return picked[:limit]
 
 
 def filter_slug(value: object) -> str:
@@ -2095,12 +2081,12 @@ def build_gallery_section(route: str) -> str:
     gallery_link = html.escape(route_to_clean_rel(route, "/gallery/"))
     eyebrow = "Photo gallery and portfolio" if is_gallery_page else "Recent cleaning photos"
     title = (
-        "All approved Sun Ray cleaning photos in one local portfolio."
+        "Sun Ray cleaning photos from local homes."
         if is_gallery_page
         else "See the kind of clean Sun Ray brings into real homes."
     )
     description = (
-        "Browse kitchens, bathrooms, bedrooms, living rooms, recurring-clean details and one-time deep-clean results from Park City, Heber City, Midway, Summit County and Wasatch County homes."
+        "Browse real job photos by room, cleaning service or recorded location."
         if is_gallery_page
         else "These recent photos show kitchens, living rooms, bedrooms, bathrooms, and guest spaces after Sun Ray Cleaning visits around Park City, Heber City, Midway, Summit County, and Wasatch County."
     )
@@ -2211,12 +2197,7 @@ def build_structured_data(content: str, route: str) -> str:
     page_url = absolute_url(route)
     organization_id = absolute_url("/#organization")
     page_id = page_url + "#webpage"
-    gallery_items = selected_gallery_items(route)
-    primary_image = (
-        absolute_url("/" + str(gallery_items[0].get("asset", "")).lstrip("/"))
-        if gallery_items
-        else absolute_url("/assets/wasatch-county-residential-family-room-cleaning-sun-ray.jpg")
-    )
+    gallery_items = selected_gallery_items(route) if "</main>" in content and "local-photo-gallery" not in content else []
     page_schema_type: object = ["CollectionPage", "ImageGallery"] if route == "/gallery/" else "WebPage"
     if route == "/ai-cleaning-recommendations/":
         page_schema_type = ["WebPage", "AboutPage"]
@@ -2265,9 +2246,11 @@ def build_structured_data(content: str, route: str) -> str:
             "description": description,
             "isPartOf": {"@id": absolute_url("/#website")},
             "about": {"@id": organization_id},
-            "primaryImageOfPage": {"@type": "ImageObject", "url": primary_image},
             **(
-                {"image": [{"@id": page_url + f"#job-photo-{index}"} for index, _ in enumerate(gallery_items, start=1)]}
+                {
+                    "primaryImageOfPage": {"@type": "ImageObject", "url": absolute_url("/" + str(gallery_items[0]["asset"]).lstrip("/"))},
+                    "image": [{"@id": page_url + f"#job-photo-{index}"} for index, _ in enumerate(gallery_items, start=1)],
+                }
                 if gallery_items
                 else {}
             ),

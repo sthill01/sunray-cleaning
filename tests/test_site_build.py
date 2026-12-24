@@ -3,9 +3,11 @@ import html
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 
 
@@ -562,6 +564,118 @@ class SiteBuildTests(unittest.TestCase):
                 offenders.append(str(path.relative_to(OUTPUT)))
 
         self.assertEqual([], offenders)
+
+    def test_public_gallery_preserves_original_photo_metadata_across_pages(self):
+        source_rows = json.loads((ROOT / "data" / "job-gallery.json").read_text(encoding="utf-8"))
+        social_rows = json.loads((ROOT / "data" / "social-gallery.json").read_text(encoding="utf-8"))["items"]
+        source_rows += [row for row in social_rows if row.get("approved")]
+        retired = re.compile(r"airbnb|vrbo|short[- ]term[- ]rental|vacation[- ]rental|turnover|guest[- ]ready", re.I)
+        originals = {}
+        retired_assets = set()
+        for row in source_rows:
+            public_copy = " ".join(row.get(field, "") for field in ("name", "service", "alt", "caption"))
+            if retired.search(public_copy + " " + " ".join(row.get("keywords", []))):
+                retired_assets.add(row["asset"])
+            elif row.get("approved") is not False and all(row.get(field) for field in ("asset", "location", "room", "service", "caption", "alt")):
+                originals.setdefault(row["asset"], row)
+        retired_assets -= originals.keys()
+        self.assertTrue(retired_assets)
+        self.assertTrue(originals)
+        for asset in originals:
+            self.assertEqual((ROOT / asset).read_bytes(), (OUTPUT / asset).read_bytes(), asset)
+
+        def slug(value):
+            return re.sub(r"[^a-z0-9]+", "-", value.lower().replace("&", " and ")).strip("-") or "all"
+
+        for path in OUTPUT.rglob("*.html"):
+            with self.subTest(page=path.relative_to(OUTPUT)):
+                page = path.read_text(encoding="utf-8")
+                for asset in retired_assets:
+                    self.assertNotIn(asset, page)
+                figures = re.findall(r'<figure class="job-photo-card" data-gallery-card[^>]*>.*?</figure>', page, re.DOTALL)
+                cards = {}
+                for figure in figures:
+                    image = re.search(r'<img src="/([^"]+)" alt="([^"]*)"', figure)
+                    asset, alt = image.groups()
+                    self.assertNotIn(asset, cards)
+                    row = originals[asset]
+                    cards[asset] = row
+                    self.assertEqual(row["alt"], html.unescape(alt))
+                    self.assertIn(f'<strong>{html.escape(row["caption"])}</strong>', figure)
+                    self.assertIn(f'<span>{html.escape(row["room"])} - {html.escape(row["service"])} - {html.escape(row["location"])}</span>', figure)
+                    for attribute, field in (("service", "service"), ("room", "room"), ("city", "city"), ("county", "county"), ("location", "location")):
+                        self.assertIn(f'data-{attribute}="{slug(row.get(field, ""))}"', figure)
+
+                schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)
+                graph = json.loads(schema.group(1))["@graph"] if schema else []
+                photos = [
+                    item for item in graph
+                    if item.get("@type") == "ImageObject" and "#job-photo-" in item.get("@id", "")
+                ]
+                self.assertEqual(len(cards), len(photos))
+                self.assertEqual(set(cards), {item["contentUrl"].removeprefix("https://www.sunray-cleaning.com/") for item in photos})
+                page_schema = next((item for item in graph if item.get("@id", "").endswith("#webpage")), {})
+                if photos:
+                    self.assertEqual(photos[0]["contentUrl"], page_schema["primaryImageOfPage"]["url"])
+                    self.assertEqual([{"@id": photo["@id"]} for photo in photos], page_schema["image"])
+                else:
+                    self.assertNotIn("primaryImageOfPage", page_schema)
+                for item in photos:
+                    asset = item["contentUrl"].removeprefix("https://www.sunray-cleaning.com/")
+                    row = cards[asset]
+                    self.assertEqual(row["caption"], item["caption"])
+                    self.assertEqual(row["alt"], item["description"])
+                    self.assertEqual(row["location"], item["contentLocation"]["name"])
+                    self.assertEqual(row.get("city", ""), item["contentLocation"]["address"].get("addressLocality", ""))
+                    if row.get("county"):
+                        self.assertEqual(f'{row["county"]}, {row["region"]}', item["contentLocation"]["containedInPlace"]["name"])
+                    self.assertEqual(row.get("keywords", []), item["keywords"])
+                    self.assertIn({"@type": "Service", "name": row["service"]}, item["about"])
+                if path == OUTPUT / "gallery" / "index.html":
+                    self.assertEqual(set(originals), set(cards))
+                    self.assertIn(f'<strong data-gallery-count>{len(cards)}</strong>', page)
+                    counts = {
+                        "service": Counter(slug(row["service"]) for row in cards.values()),
+                        "room": Counter(slug(row["room"]) for row in cards.values()),
+                        "location": Counter(slug(row[field]) for row in cards.values() for field in ("city", "county") if row.get(field)),
+                    }
+                    for category in counts:
+                        counts[category]["all"] = len(cards)
+                        actual = dict((value, int(count)) for value, count in re.findall(
+                            rf'data-gallery-filter="{category}" data-filter-value="([^"]+)"[^>]*>.*?<span>(\d+)</span></button>',
+                            page,
+                        ))
+                        self.assertEqual(counts[category], actual)
+
+    def test_gallery_deduplicates_before_selection_without_inventing_locations(self):
+        builder = runpy.run_path(str(ROOT / "tools" / "build-cloudflare-preview.py"))
+        original = {
+            "asset": "assets/example.jpg", "room": "Kitchen", "service": "Deep cleaning",
+            "location": "Summit County, UT", "caption": "Original cleaning caption.",
+            "alt": "Original cleaning photo.", "approved": True,
+        }
+        retired = dict(original, service="Airbnb and VRBO turnover cleaning")
+        duplicate = dict(original, location="Midway, UT", caption="Conflicting duplicate.")
+        unknown = dict(original, asset="assets/unknown.jpg", location="")
+        unapproved = dict(original, asset="assets/unapproved.jpg", approved=False)
+        self.assertEqual([original], builder["public_gallery_items"]([retired, original, duplicate, unknown, unapproved]))
+
+    def test_gallery_feature_uses_verified_park_city_photo_and_quote_paths(self):
+        page = (OUTPUT / "gallery" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/gallery/">', page)
+        self.assertIn('<meta name="robots" content="index, follow">', page)
+        self.assertIn("Shower detail cleaning to remove buildup and restore the space.", page)
+        self.assertIn("<strong>Park City, UT · Deep cleaning.</strong>", page)
+        self.assertIn('src="/assets/job-gallery-2026-05/sun-ray-shower-cleaning-action-21.jpg" alt="Bathroom deep cleaning photo for Park City homes by Sun Ray Cleaning Services"', page)
+        self.assertIn("Elegant living room reset for a homeowner or second-home owner. <strong>Summit County, UT.</strong>", page)
+        for relative in ("services/recurring-cleaning", "service-location/park-city", "service-location/kimball-junction"):
+            self.assertIn(f'href="../{relative}/#combined-cleaning-prices"', page)
+            target = (OUTPUT / relative / "index.html").read_text(encoding="utf-8")
+            self.assertIn('id="combined-cleaning-prices"', target)
+            self.assertIn('data-quote-both-prices>Request both prices</a>', target)
+        for phrase in ("local SEO", "descriptive local filenames", "high-intent cleaning", "future uploads", "guest-ready"):
+            self.assertNotIn(phrase, page)
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page)
 
     def test_buyer_intent_pages_keep_answers_and_proof_without_generic_sections(self):
         pages = {
