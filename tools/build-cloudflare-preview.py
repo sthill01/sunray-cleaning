@@ -372,7 +372,7 @@ PAGE_META_OVERRIDES = {
     },
     "/service-location/kimball-junction/": {
         "title": "Kimball Junction Condo Deep Cleaning and Recurring | Sun Ray",
-        "description": "One-time deep cleaning and recurring house cleaning for Kimball Junction condos and homes. Request a standalone deep-clean quote or both prices in one quote.",
+        "description": "Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.",
     },
     "/service-location/old-town-park-city/": {
         "title": "Old Town Park City Condo and Historic Home Cleaning | Sun Ray",

@@ -366,13 +366,17 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("One-time deep cleaning for Kimball Junction condos and homes.", hero)
                     self.assertIn("recurring house cleaning", hero)
                     self.assertIn("without committing to regular visits", hero)
+                    self.assertIn("primary residences and private second homes", hero)
                 else:
                     self.assertIn('recurring house cleaning and one-time deep cleaning', hero)
-                self.assertIn('owner-occupied second homes', hero)
+                    self.assertIn('owner-occupied second homes', hero)
                 self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
                 self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
                 description = re.search(r'<meta name="description" content="([^"]+)"', page).group(1)
-                self.assertIn('prices in one quote', description)
+                if slug == "kimball-junction":
+                    self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", description)
+                else:
+                    self.assertIn('prices in one quote', description)
                 if slug == "heber-city":
                     self.assertIn("Heber City", description)
                     self.assertIn("Red Ledges and Jordanelle", description)
@@ -431,7 +435,7 @@ class SiteBuildTests(unittest.TestCase):
         page = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
         self.assertIn('<title>Kimball Junction Condo Deep Cleaning and Recurring | Sun Ray</title>', page)
-        self.assertIn("Request a standalone deep-clean quote or both prices in one quote.", page)
+        self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", page)
         self.assertIn('href="../../contact/#quote-form" data-open-quote>Request a deep clean</a>', hero)
         self.assertIn('Choose <strong>Deep clean</strong> in <strong>Service type</strong> for a one-time visit.', hero)
         self.assertNotIn("data-quote-both-prices", hero)
