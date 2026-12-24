@@ -440,6 +440,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('Choose <strong>Deep clean</strong> in <strong>Service type</strong> for a one-time visit.', hero)
         self.assertNotIn("data-quote-both-prices", hero)
         self.assertIn('class="combined-prices-link" href="#combined-cleaning-prices"', hero)
+        self.assertRegex(page, r'\.page-hero h1\s*\{\s*font-size: clamp\(2rem, 4vw, 3.5rem\);')
         self.assertRegex(page, r'@media \(max-width: 680px\)\s*\{\s*\.page-hero\s*\{\s*padding-top: 24px;')
         self.assertIn("font-size: clamp(2rem, 8vw, 2.4rem);", page)
         self.assertRegex(page, r'\.page-hero \.hero-actions\s*\{\s*margin-top: 12px;')
