@@ -104,6 +104,11 @@ for (const path of [...handlers, {
       { notes: "Hello, do you offer home cleaning? Regards, Riley Example. PS: MY PARTNERS & I back service-businesses; yours looked like a fit.", "service-area": "", phone: "303-555-0119", email: "riley@example.com" },
       { notes: "Please call next week.", message: "We are backing service businesses — yours seems like a good fit. Can we talk?" },
     ];
+    const backingPitches = [
+      { notes: "Are you guys still taking on deep cleaning work right now? Thanks, Example. P.S. Asking because my family office backs deep cleaning and yours looked like a fit." },
+      { notes: "We back cleaning companies. Yours looks like a good fit. Could we talk next week?", "service-area": "", phone: "303-555-0120" },
+      { notes: "Please call next week.", message: "Our FAMILY OFFICE is backing residential-cleaning businesses; yours seemed like a fit." },
+    ];
     const branded = [
       { notes: "We can provide private capital to front next month's marketing. Please call next week.\nTaylor Example — Openbook Capital (202-555-0110)" },
       { notes: "We need a deep clean for our home in Midway. Please call next week.\nOpenbook Capital" },
@@ -134,6 +139,7 @@ for (const path of [...handlers, {
     ];
     const fixtures = [
       ...unsigned.map((fields) => [fields, "unsolicited_cleaning_partnership_pitch"]),
+      ...backingPitches.map((fields) => [fields, "unsolicited_cleaning_partnership_pitch"]),
       ...branded.map((fields) => [fields, "blocked_openbook_capital_brand"]),
       ...reviewRemoval.map((fields) => [fields, "unsolicited_google_review_removal_pitch"]),
     ];
@@ -169,7 +175,7 @@ for (const path of [...handlers, {
     }
 
     const { SUNRAY_QUOTE_SPAM_WEBHOOK_URL, ...withoutAudit } = env;
-    for (const fields of [branded[0], unsigned[3], reviewRemoval[0]]) {
+    for (const fields of [branded[0], unsigned[3], backingPitches[0], reviewRemoval[0]]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
         phone: "202-555-0100",
@@ -189,6 +195,13 @@ for (const path of [...handlers, {
       { notes: "Are you guys still focused on deep cleaning right now?", "service-area": "" },
       { notes: "Your house cleaning service looked like a fit for my owner-occupied home. Can we get a quote?", "service-area": "Kimball Junction" },
       { notes: "My partners and I back service businesses, and I need deep cleaning for my own home. Please call next week.", "service-area": "", phone: "212-555-0116" },
+      { notes: "My family office backs deep cleaning for our private home. Yours looked like a fit. Can you quote the kitchen and bathrooms?" },
+      { notes: "My family office backs cleaning services for our private home. Yours looked like a fit. Can you quote the kitchen and bathrooms?" },
+      { notes: "My family office backs home cleaning services for my mother in Heber. Yours seems like a good fit for weekly visits. What would you charge?" },
+      { notes: "We back cleaning companies in our day jobs. Yours looks like a fit for my own home. I need a deep clean of our condo in Kimball Junction." },
+      { notes: "Our family office is paying for a deep clean at our second home. Yours looked like a fit for weekly cleaning." },
+      { notes: "Can your team back up to the garage for our move-out clean? Yours looks like a fit for our home." },
+      { notes: "My family office backs cleaning companies, and I need weekly cleaning for my private home in Park City." },
       { notes: "Can you quote a deep clean for my home? I live out of state and will confirm the address when we talk.", "service-area": undefined, phone: "312-555-0121" },
       { notes: "Please call next week.", email: "taylor@openbookcapitalized.example" },
       { notes: "Please call next week.", email: "openbook@capital.example" },
