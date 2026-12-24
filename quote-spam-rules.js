@@ -46,9 +46,11 @@ function isUnsolicitedCleaningPartnershipPitch(message) {
     /\bnot a pitch\b/.test(text) && asksForRightPerson;
   const privateGroupPitch =
     /\bprivate group\b/.test(text) && /\bbacking (?:of )?businesses like yours\b/.test(text) && asksForRightPerson;
-  const serviceBusinessPitch =
-    /\b(?:my partners? (?:and )?i|we) (?:back|are backing) service businesses\b/.test(text) &&
-    /\byours (?:looked|looks|seemed|seems) like a (?:good )?fit\b/.test(text);
+  const pitchesAFit = /\byours (?:looked|looks|seemed|seems) like a (?:good )?fit\b/.test(text);
+  // A cleaning service by itself can be a household expense, so require the fit clause right after it.
+  const pitchesBacking =
+    /\b(?:(?:my|our) family office (?:backs|is backing)|(?:my partners? (?:and )?i|we) (?:back|are backing)) (?:service businesses|(?:(?:deep|house|home|residential) )?cleaning (?:companies|businesses|services|firms)|(?:deep|house|home|residential) cleaning(?= (?:and )?yours\b))\b/.test(text);
+  const serviceBusinessPitch = pitchesBacking && pitchesAFit;
   return familyOfficePitch || privateGroupPitch || serviceBusinessPitch;
 }
 
