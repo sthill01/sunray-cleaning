@@ -453,8 +453,8 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn(f"<strong>{field}</strong>", condo)
         for detail in ("two bedrooms and two bathrooms", "preferred Thursday", "shower glass and floors", "elevator access"):
             self.assertIn(detail, condo)
-        self.assertIn('href="../../services/deep-cleaning/">what deep cleaning covers</a>', condo)
-        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>request a one-time deep-clean quote</a>', condo)
+        self.assertIn('<p>See <a href="../../services/deep-cleaning/">what deep cleaning covers</a>.</p>', condo)
+        self.assertIn('<p><a class="button button-yellow" href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Request a one-time deep-clean quote</a></p>', condo)
         self.assertEqual(2, page.count("data-quote-deep-clean"))
         self.assertNotIn('Choose <strong>Deep clean</strong> in <strong>Service type</strong>', hero + condo)
         self.assertNotIn("data-quote-both-prices", condo)
