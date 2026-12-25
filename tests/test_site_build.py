@@ -9,6 +9,7 @@ import sys
 import unittest
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -265,12 +266,13 @@ class SiteBuildTests(unittest.TestCase):
         sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
 
         for page in (park_city, kimball):
-            self.assertIn("Recurring and deep cleaning for Silver Summit and Kimball Junction.", page)
             self.assertIn("Silver Summit", page)
             self.assertIn("Kimball Junction", page)
             self.assertIn("services/recurring-cleaning/", page)
             self.assertIn("services/deep-cleaning/", page)
-            self.assertIn("does not promise an open crew slot", page)
+        self.assertIn("Recurring and deep cleaning for Silver Summit and Kimball Junction.", kimball)
+        self.assertIn("does not promise an open crew slot", kimball)
+        self.assertNotIn("does not promise an open crew slot", park_city)
 
         self.assertNotIn("/service-location/silver-summit/", sitemap)
         self.assertFalse((OUTPUT / "service-location" / "silver-summit" / "index.html").exists())
@@ -305,6 +307,57 @@ class SiteBuildTests(unittest.TestCase):
                 if anchor:
                     self.assertIn(f'id="{anchor}"', page)
                     self.assertIn('action="/api/quote"', page)
+
+    def test_park_city_hero_quote_paths_and_local_guidance(self):
+        route = "/service-location/park-city/"
+        source = (ROOT / "service-location" / "park-city-gpt.html").read_text(encoding="utf-8")
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        title = "Park City, UT House Cleaning | Recurring &amp; Deep Cleans | Sun Ray"
+        description = "Get a quote for house cleaning in Silver Summit or Kimball Junction, Park City, UT. Choose weekly, biweekly or monthly visits, a one-time deep clean, or both."
+        for markup in (source, page):
+            self.assertIn(f"<title>{title}</title>", markup)
+            self.assertIn(f'<meta property="og:title" content="{title}">', markup)
+            self.assertIn(f'<meta name="description" content="{description}">', markup)
+            self.assertIn(f'<meta property="og:description" content="{description}">', markup)
+        hero = re.search(r'<section class="page-hero park-city-hero">.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn("<h1>House cleaning in Park City, Utah</h1>", hero)
+        self.assertIn("homes and condos in Silver Summit and Kimball Junction", hero)
+        self.assertIn("Ask for separate prices for the first visit and regular cleaning.", hero)
+        for intent, label in (
+            ("recurring", "Recurring cleaning quote"),
+            ("deep-clean", "Deep cleaning quote"),
+            ("both-prices", "Request both prices"),
+        ):
+            self.assertIn(f'href="../../contact/#quote-form" data-open-quote data-quote-{intent}>{label}</a>', hero)
+        self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', hero)
+        self.assertIn('href="tel:+18016042189"', page)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', page)
+        self.assertIn('<option>Recurring cleaning</option><option>Deep clean</option>', page)
+        script = re.search(r'<script src="([^"]*quote-modal\.js[^"]*)"', page).group(1)
+        script_url = urlsplit(urljoin(route, script))
+        self.assertEqual(script_url.path, "/quote-modal.js")
+        self.assertEqual(script_url.query, "v=park-city-quote-intents-1")
+        self.assertEqual(
+            (OUTPUT / script_url.path.lstrip("/")).read_bytes(),
+            (ROOT / "quote-modal-gpt.js").read_bytes(),
+        )
+        self.assertEqual(page.count('id="park-city-route-priority-title"'), 1)
+        self.assertLess(page.index('id="park-city-route-priority-title"'), page.index("Park City neighborhood pages"))
+        self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', page)
+        self.assertIn('href="../../service-location/kimball-junction/#condo-deep-clean"', page)
+        self.assertIn('id="condo-deep-clean"', (OUTPUT / "service-location/kimball-junction/index.html").read_text(encoding="utf-8"))
+        self.assertNotIn(">Park City route</a>", page)
+        self.assertNotIn("AI-search crawlers", page)
+        self.assertIn("The first deep clean is optional.", page)
+        self.assertRegex(hero, r'<img[^>]+width="1650" height="2200" fetchpriority="high">')
+        self.assertNotIn('loading="lazy"', hero)
+        main = re.search(r"<main>.*?</main>", page, re.DOTALL).group(0)
+        below_hero = main[main.index("</section>"):]
+        for image in re.findall(r'<img\b[^>]+>', below_hero):
+            self.assertRegex(image, r'\bwidth="[1-9]\d*"')
+            self.assertRegex(image, r'\bheight="[1-9]\d*"')
+            self.assertIn('loading="lazy"', image)
+            self.assertIn('decoding="async"', image)
 
     def test_residential_service_pages_explain_one_quote_for_both_visits(self):
         park_city = (OUTPUT / "service-location" / "park-city" / "index.html").read_text(encoding="utf-8")
@@ -379,21 +432,22 @@ class SiteBuildTests(unittest.TestCase):
                 page = (OUTPUT / "service-location" / slug / "index.html").read_text(encoding="utf-8")
                 self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/service-location/{slug}/">', page)
                 self.assertIn('<meta name="robots" content="index, follow">', page)
-                hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+                hero = re.search(r'<section class="page-hero(?: park-city-hero)?">.*?</section>', page, re.DOTALL).group(0)
                 if slug == "kimball-junction":
                     self.assertIn("One-time deep cleaning for Kimball Junction condos and homes.", hero)
                     self.assertIn("recurring house cleaning", hero)
                     self.assertIn("without committing to regular visits", hero)
                     self.assertIn("primary residences and private second homes", hero)
-                else:
+                elif slug == "heber-city":
                     self.assertIn('recurring house cleaning and one-time deep cleaning', hero)
                     self.assertIn('owner-occupied second homes', hero)
-                self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
+                if slug != "park-city":
+                    self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
                 self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
                 description = re.search(r'<meta name="description" content="([^"]+)"', page).group(1)
                 if slug == "kimball-junction":
                     self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", description)
-                else:
+                elif slug == "heber-city":
                     self.assertIn('prices in one quote', description)
                 if slug == "heber-city":
                     self.assertIn("Heber City", description)
@@ -428,8 +482,12 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', answer)
                     self.assertIn("shower buildup and kitchen baseboards", answer)
                     self.assertIn("kitchen counters, bathroom sinks and floors twice a month", answer)
-                self.assertEqual(1, page.count("data-quote-both-prices"))
-                script_version = "kimball-deep-clean-1" if slug == "kimball-junction" else "both-cleaning-prices-1"
+                self.assertEqual(2 if slug == "park-city" else 1, page.count("data-quote-both-prices"))
+                script_version = {
+                    "kimball-junction": "kimball-deep-clean-1",
+                    "park-city": "park-city-quote-intents-1",
+                    "heber-city": "both-cleaning-prices-1",
+                }[slug]
                 self.assertIn(f'src="/quote-modal.js?v={script_version}"', page)
                 self.assertIn('action="/api/quote"', page)
                 schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))

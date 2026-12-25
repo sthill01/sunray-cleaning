@@ -61,6 +61,14 @@ TRUSTINDEX_FORM_TRUSTMARK_SCRIPT = "https://cdn.trustindex.io/loader-cert.js?6d9
 STYLE_ASSET_VERSION = "20260721-footer-badge-fix"
 INTENT_FOCUSED_ROUTES = frozenset({"/", "/services/deep-cleaning/", "/services/recurring-cleaning/"})
 RESPONSIVE_IMAGE_WIDTHS = (384, 672, 960)
+PARK_CITY_GALLERY_IMAGE_DIMENSIONS = {
+    "sun-ray-team-deep-cleaning-kitchen-park-city-01.jpg": (1800, 1012),
+    "sun-ray-cleaning-team-modern-kitchen-island-02.jpg": (1800, 1350),
+    "sun-ray-elegant-living-room-after-cleaning-05.jpg": (1800, 1350),
+    "sun-ray-living-room-fireplace-after-cleaning-09.jpg": (1800, 1350),
+    "sun-ray-bright-white-kitchen-after-cleaning-10.jpg": (1800, 1350),
+    "sun-ray-clean-cooktop-white-kitchen-detail-15.jpg": (1800, 1350),
+}
 RESPONSIVE_IMAGE_DIMENSIONS = {
     "sun-ray-elegant-living-room-cleaning-summit-wasatch-01-hero-16x9.jpg": (1920, 1080),
     "summit-county-deep-cleaning-shower-detail-sun-ray.jpg": (1650, 2200),
@@ -377,10 +385,6 @@ PAGE_META_OVERRIDES = {
     "/service-location/old-town-park-city/": {
         "title": "Old Town Park City Condo and Historic Home Cleaning | Sun Ray",
         "description": "Residential, recurring, one-time deep, and private second-home cleaning for Old Town Park City condos and historic homes near Main Street.",
-    },
-    "/service-location/park-city/": {
-        "title": "House Cleaning Park City | Recurring and Deep Cleaning | Sun Ray",
-        "description": "Recurring house cleaning and one-time deep cleaning for Silver Summit, Kimball Junction and Park City homes. Request first-clean and recurring prices in one quote.",
     },
     "/service-location/snyderville/": {
         "description": "Snyderville recurring house cleaning, one-time deep cleaning, move cleaning, and private second-home care near Kimball Junction, Silver Creek, and Park City.",
@@ -1328,7 +1332,7 @@ def build_service_policy_notice(route: str) -> str:
 
 
 def build_park_city_route_priority(route: str) -> str:
-    if route not in {"/service-location/park-city/", "/service-location/kimball-junction/"}:
+    if route != "/service-location/kimball-junction/":
         return ""
     recurring = html.escape(route_to_clean_rel(route, "/services/recurring-cleaning/"))
     deep = html.escape(route_to_clean_rel(route, "/services/deep-cleaning/"))
@@ -2098,6 +2102,13 @@ def build_gallery_section(route: str) -> str:
         asset = str(item.get("asset", ""))
         asset_src = asset_rel(route, asset)
         alt = html.escape(str(item.get("alt", "Sun Ray Cleaning Services job photo")))
+        image_attrs = ""
+        if route == "/service-location/park-city/":
+            image_attrs = ' decoding="async"'
+            dimensions = PARK_CITY_GALLERY_IMAGE_DIMENSIONS.get(posixpath.basename(asset))
+            if dimensions:
+                width, height = dimensions
+                image_attrs += f' width="{width}" height="{height}"'
         caption = html.escape(str(item.get("caption", "Recent Sun Ray Cleaning job photo.")))
         raw_location = str(item.get("location", "Northern Utah"))
         raw_service = str(item.get("service", "Residential cleaning"))
@@ -2122,7 +2133,7 @@ def build_gallery_section(route: str) -> str:
         )
         cards += f"""
         <figure class="job-photo-card" {card_attrs}>
-          <img src="{html.escape(asset_src)}" alt="{alt}" loading="lazy">
+          <img src="{html.escape(asset_src)}" alt="{alt}" loading="lazy"{image_attrs}>
           <figcaption>
             <strong>{caption}</strong>
             <span>{room} - {service} - {location}</span>
@@ -2563,10 +2574,11 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
                 value += f"?v={STYLE_ASSET_VERSION}"
             elif route == "/service-location/kimball-junction/":
                 value += "?v=kimball-deep-clean-1"
+            elif route == "/service-location/park-city/":
+                value += "?v=park-city-quote-intents-1"
             elif route in {
                 "/services/recurring-cleaning/",
                 "/services/deep-cleaning/",
-                "/service-location/park-city/",
                 "/service-location/heber-city/",
             }:
                 value += "?v=both-cleaning-prices-1"

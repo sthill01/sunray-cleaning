@@ -32,7 +32,7 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     },
     querySelector(selector) {
       if (selector === "[data-quote-modal]") return modal;
-      if (selector === "[data-quote-both-prices]" || selector === "[data-quote-deep-clean]") {
+      if (/^\[data-quote-(both-prices|deep-clean|recurring)\]$/.test(selector)) {
         return triggers.find((trigger) => trigger.hasAttribute(selector.slice(1, -1))) || null;
       }
       return null;
@@ -107,7 +107,7 @@ function quoteForm() {
 
 const bothPricesNotes = "Please quote the first deep clean and the price per recurring visit separately.";
 
-function quoteIntentPage(initialService = "", initialNotes = "") {
+function quoteIntentPage(initialService = "", initialNotes = "", recurringOnly = false) {
   const form = quoteForm();
   function field(name, value) {
     const fieldListeners = {};
@@ -134,6 +134,7 @@ function quoteIntentPage(initialService = "", initialNotes = "") {
   }
   const both = trigger("data-quote-both-prices");
   const deep = trigger("data-quote-deep-clean");
+  const recurring = trigger("data-quote-recurring");
   const ordinary = trigger();
   const classes = new Set();
   const modal = {
@@ -142,9 +143,10 @@ function quoteIntentPage(initialService = "", initialNotes = "") {
     setAttribute() {},
     addEventListener() {},
   };
-  const page = runPage({ url: "https://www.sunray-cleaning.com/service-location/kimball-junction/", forms: [form], modal, triggers: [both, deep, ordinary] });
+  const triggers = recurringOnly ? [recurring, ordinary] : [both, deep, recurring, ordinary];
+  const page = runPage({ url: "https://www.sunray-cleaning.com/service-location/park-city/", forms: [form], modal, triggers });
   return {
-    service, notes, homeSize, both, deep, ordinary,
+    service, notes, homeSize, both, deep, recurring, ordinary,
     close() { page.keydown({ key: "Escape" }); },
     reset() {
       form.listeners.reset();
@@ -153,6 +155,49 @@ function quoteIntentPage(initialService = "", initialNotes = "") {
     values() { return [service.value, notes.value]; },
   };
 }
+
+test("all four quote intents replace only automatic defaults on every transition", () => {
+  const page = quoteIntentPage();
+  page.homeSize.value = "Two bedrooms";
+  const intents = [
+    [page.ordinary, ["", ""]],
+    [page.recurring, ["Recurring cleaning", ""]],
+    [page.deep, ["Deep clean", ""]],
+    [page.both, ["Recurring cleaning", bothPricesNotes]],
+  ];
+  for (const [from, start] of intents) {
+    for (const [to, finish] of intents) {
+      from.click();
+      assert.deepEqual(page.values(), start);
+      page.close();
+      to.click();
+      assert.deepEqual(page.values(), finish);
+      assert.equal(page.homeSize.value, "Two bedrooms");
+      page.close();
+      page.reset();
+    }
+  }
+});
+
+test("recurring-only links initialize the guards and respect edits and reset", () => {
+  const page = quoteIntentPage("", "", true);
+  page.recurring.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", ""]);
+  page.notes.edit("Kitchen and bathrooms.");
+  page.close();
+  page.recurring.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", "Kitchen and bathrooms."]);
+  page.service.edit("");
+  page.close();
+  page.ordinary.click();
+  assert.deepEqual(page.values(), ["", "Kitchen and bathrooms."]);
+  page.close();
+  page.recurring.click();
+  assert.deepEqual(page.values(), ["", "Kitchen and bathrooms."]);
+  page.reset();
+  page.recurring.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", ""]);
+});
 
 test("both-prices link fills only blank untouched fields and clears its defaults on ordinary opening", () => {
   const page = quoteIntentPage();

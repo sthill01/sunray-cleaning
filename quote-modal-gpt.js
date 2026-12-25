@@ -101,6 +101,7 @@
     return {
       open: function (trigger) {
         var intent = "";
+        if (trigger && trigger.hasAttribute("data-quote-recurring")) intent = "recurring";
         if (trigger && trigger.hasAttribute("data-quote-both-prices")) intent = "both";
         if (trigger && trigger.hasAttribute("data-quote-deep-clean")) intent = "deep";
         if (intent !== activeIntent) {
@@ -725,7 +726,9 @@
 
     if (!modal) return;
 
-    if (document.querySelector("[data-quote-both-prices]") || document.querySelector("[data-quote-deep-clean]")) {
+    if (document.querySelector("[data-quote-both-prices]") ||
+        document.querySelector("[data-quote-deep-clean]") ||
+        document.querySelector("[data-quote-recurring]")) {
       quoteIntent = setupQuoteIntent(modal.querySelector(".quote-form"));
     }
 
