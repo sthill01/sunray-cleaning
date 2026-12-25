@@ -1629,7 +1629,6 @@ def image_encoding_format(asset_path: str) -> str:
 REVIEW_DISPLAY_ORDER = [
     "manual-sharron-error-2026-05-01",
     "manual-jill-moorcroft-2026-05-01",
-    "manual-robyn-bergesen-2026-05-01",
     "manual-rachel-dzurilla-2026-05-01",
     "manual-andrew-harrington-2026-04-08",
     "manual-chelsea-terentiev-2026-04-08",
@@ -1639,7 +1638,11 @@ REVIEW_DISPLAY_ORDER = [
 
 
 def ordered_featured_reviews() -> list[dict[str, object]]:
-    featured = [review for review in REVIEWS.get("featuredReviews", []) if review.get("text")]
+    featured = [
+        review
+        for review in REVIEWS.get("featuredReviews", [])
+        if review.get("text") and review.get("reviewId") != "manual-robyn-bergesen-2026-05-01"
+    ]
     order = {review_id: index for index, review_id in enumerate(REVIEW_DISPLAY_ORDER)}
     return sorted(featured, key=lambda review: order.get(str(review.get("reviewId", "")), 999))
 
@@ -2209,14 +2212,6 @@ def build_structured_data(content: str, route: str) -> str:
             "url": absolute_url("/"),
             "telephone": PHONE,
             "description": "Recurring house cleaning, one-time deep cleaning, private second-home cleaning, and move cleaning for Park City, Heber City, Midway, Summit County, and Wasatch County homes.",
-            "aggregateRating": {
-                "@type": "AggregateRating",
-                "ratingValue": float(REVIEWS.get("ratingValue", 5.0)),
-                "reviewCount": int(REVIEWS.get("reviewCount", 50)),
-                "bestRating": int(REVIEWS.get("bestRating", 5)),
-                "worstRating": int(REVIEWS.get("worstRating", 1)),
-                "itemReviewed": {"@id": organization_id},
-            },
             "areaServed": [{"@type": "Place", "name": area} for area in CORE_AREAS],
             "knowsAbout": CORE_TOPICS,
             "openingHoursSpecification": [
@@ -2432,35 +2427,6 @@ def build_structured_data(content: str, route: str) -> str:
                     ),
                 ],
             }
-        )
-    featured_reviews = ordered_featured_reviews()
-    if featured_reviews:
-        graph.extend(
-            {
-                "@type": "Review",
-                "@id": page_url + f"#google-review-{index}",
-                "itemReviewed": {"@id": organization_id},
-                "author": {
-                    "@type": "Person",
-                    "name": str(review.get("author", "Google reviewer")),
-                    **(
-                        {"image": str(review.get("profilePhotoUrl"))}
-                        if review.get("profilePhotoUrl") and not review.get("isAnonymous")
-                        else {}
-                    ),
-                },
-                "reviewRating": {
-                    "@type": "Rating",
-                    "ratingValue": review.get("rating", 5),
-                    "bestRating": REVIEWS.get("bestRating", 5),
-                    "worstRating": REVIEWS.get("worstRating", 1),
-                },
-                "reviewBody": str(review.get("text", "")),
-                "datePublished": str(review.get("createTime", "")),
-                "url": REVIEWS.get("profileUrl", ""),
-            }
-            for index, review in enumerate(featured_reviews[:6], start=1)
-            if review.get("text")
         )
     if faqs:
         graph.append(

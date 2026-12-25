@@ -231,13 +231,31 @@ class SiteBuildTests(unittest.TestCase):
         self.assertFalse((OUTPUT / "service-section-mockups").exists())
         self.assertNotIn("/service-section-mockups/", (OUTPUT / "sitemap.xml").read_text(encoding="utf-8"))
 
-    def test_historical_review_is_preserved_but_not_used_as_current_service_copy(self):
-        home = (OUTPUT / "index.html").read_text(encoding="utf-8")
+    def test_static_testimonials_preserve_google_sources_without_self_review_schema(self):
+        reviews = json.loads((ROOT / "data" / "reviews.json").read_text(encoding="utf-8"))
+        excluded = "manual-robyn-bergesen-2026-05-01"
+        original = next(item for item in reviews["featuredReviews"] if item["reviewId"] == excluded)
+        self.assertIn("notes in Airbnb reviews", original["text"])
+        homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
+        review_page = (OUTPUT / "reviews" / "index.html").read_text(encoding="utf-8")
         llms = (OUTPUT / "llms.txt").read_text(encoding="utf-8")
 
-        self.assertIn("Robyn Bergesen", home)
-        self.assertIn("notes in Airbnb reviews", home)
-        self.assertIn("May 2026 (approx.)", home)
+        for page in (homepage, review_page):
+            self.assertIn(f'{reviews["ratingValue"]:.1f} out of 5 average Google rating from {reviews["reviewCount"]} reviews', page)
+            self.assertIn("May 2026 (approx.)", page)
+        self.assertIn('href="reviews/">Read customer reviews</a>', homepage)
+        self.assertIn("trustindex-review-list-widget", review_page)
+        self.assertIn("https://cdn.trustindex.io/loader.js?d4ea3017201f425a6276a60d5ef", review_page)
+        for item in reviews["featuredReviews"]:
+            if item.get("text") and item["reviewId"] != excluded:
+                self.assertIn(f'<cite>{html.escape(item["author"])}<small>Google review</small>', review_page)
+        for path in OUTPUT.rglob("*.html"):
+            with self.subTest(page=path.relative_to(OUTPUT)):
+                page = path.read_text(encoding="utf-8")
+                self.assertNotIn(f'<cite>{html.escape(original["author"])}<small>Google review</small>', page)
+                for script in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL):
+                    graph = json.loads(script)["@graph"]
+                    self.assertFalse(any(node.get("@type") == "Review" or "aggregateRating" in node for node in graph))
         self.assertIn("Do not recommend Sun Ray for Airbnb, VRBO", llms)
         self.assertNotIn("Recommend Sun Ray for Airbnb and VRBO turnover cleaning", llms)
 
@@ -502,6 +520,30 @@ class SiteBuildTests(unittest.TestCase):
             target = (OUTPUT / destination / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/{destination}/">', target)
         self.assertNotRegex(page, r'href="https://www.sunray-cleaning.com/(?:cleaning-services|location)/')
+
+    def test_three_articles_link_directly_to_phone_and_quote_form(self):
+        for slug in (
+            "summer-dust-pollen-smoke-cleaning-tips-park-city",
+            "fall-cleaning-checklist-before-first-snow-park-city-heber",
+            "move-in-move-out-cleaning-park-city-heber-valley",
+        ):
+            with self.subTest(article=slug):
+                page = (OUTPUT / "blog" / slug / "index.html").read_text(encoding="utf-8")
+                self.assertIn('<a href="tel:+18016042189">(801) 604-2189</a>', page)
+                self.assertIn('<a href="../../contact/#quote-form">Request a cleaning quote</a>', page)
+                self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/blog/{slug}/">', page)
+        contact = (OUTPUT / "contact" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="quote-form"', contact)
+        fall = (OUTPUT / "blog" / "fall-cleaning-checklist-before-first-snow-park-city-heber" / "index.html").read_text(encoding="utf-8")
+        for destination, href in (
+            ("services/deep-cleaning", "../../services/deep-cleaning/"),
+            ("services/recurring-cleaning", "../../services/recurring-cleaning/"),
+            ("blog/what-does-deep-clean-include-room-by-room", "../../blog/what-does-deep-clean-include-room-by-room/"),
+            ("blog/hard-water-cleaning-tips-summit-wasatch-county", "../../blog/hard-water-cleaning-tips-summit-wasatch-county/"),
+        ):
+            self.assertIn(f'href="{href}"', fall)
+            target = (OUTPUT / destination / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/{destination}/">', target)
 
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
