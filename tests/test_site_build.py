@@ -351,6 +351,8 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("The first deep clean is optional.", page)
         self.assertRegex(hero, r'<img[^>]+width="1650" height="2200" fetchpriority="high">')
         self.assertNotIn('loading="lazy"', hero)
+        local_style = re.search(r'<style>(.*?)</style>', page, re.DOTALL).group(1)
+        self.assertRegex(local_style, r'main \.neighborhood-card img,\s*main \.job-photo-card img\s*\{\s*height: auto;\s*\}')
         main = re.search(r"<main>.*?</main>", page, re.DOTALL).group(0)
         below_hero = main[main.index("</section>"):]
         for image in re.findall(r'<img\b[^>]+>', below_hero):
