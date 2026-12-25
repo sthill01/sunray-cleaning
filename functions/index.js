@@ -10,20 +10,21 @@ const DISCOVERY_LINKS = [
 
 const HOME_MARKDOWN = `# Sun Ray Cleaning Services
 
-Sun Ray Cleaning Services is a female-owned residential cleaning company serving Park City, Heber City, Midway, Summit County, Wasatch County, and nearby Utah mountain communities.
+Sun Ray Cleaning Services offers weekly, biweekly, and monthly recurring residential cleaning and one-time deep cleaning for homes and condos in Silver Summit and Kimball Junction. The female-owned company serves Park City, Heber City, Midway, Summit County, Wasatch County, and nearby Utah mountain communities.
 
 ## Services
 
-- Residential house cleaning
-- Airbnb and VRBO turnover cleaning
-- Deep cleaning
-- Weekly, biweekly, and monthly recurring cleaning
-- Move-in and move-out cleaning
+- [Recurring house cleaning](https://www.sunray-cleaning.com/services/recurring-cleaning/)
+- [One-time deep cleaning](https://www.sunray-cleaning.com/services/deep-cleaning/)
+- Residential move-in and move-out cleaning
+- Private second-home cleaning
 - Eco-friendly and pet-safe cleaning options
+
+Pricing is quote-only and specific to the property. If you want an optional first deep clean followed by recurring visits, [request separate first-clean and per-visit prices](https://www.sunray-cleaning.com/services/recurring-cleaning/#combined-cleaning-prices) in one quote.
 
 ## Service Areas
 
-- Park City, including Old Town, Deer Valley, Canyons Village, Park Meadows, Prospector, Pinebrook, Jeremy Ranch, Promontory, and Kimball Junction
+- Park City, including [Silver Summit](https://www.sunray-cleaning.com/service-location/park-city/#combined-cleaning-prices), [Kimball Junction](https://www.sunray-cleaning.com/service-location/kimball-junction/), Old Town, Deer Valley, Canyons Village, Park Meadows, Prospector, Pinebrook, Jeremy Ranch, and Promontory
 - Heber City and Heber Valley, including Red Ledges, Jordanelle, Timber Lakes, Old Town Heber, and Center Creek
 - Midway, Kamas, Oakley, Coalville, Daniel, Summit County, and Wasatch County mountain-home communities
 
