@@ -486,6 +486,23 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIsNone(re.search(r"\$\s*\d|\b\d+(?:\.\d+)?\s*(?:USD|dollars)\b", content, re.IGNORECASE))
                 self.assertIsNone(re.search(r'"(?:priceRange|priceCurrency|lowPrice|highPrice)"\s*:', content))
 
+    def test_summer_dust_article_links_to_canonical_services_and_areas(self):
+        route = "blog/summer-dust-pollen-smoke-cleaning-tips-park-city"
+        page = (OUTPUT / route / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/{route}/">', page)
+        self.assertNotRegex(page, r'<meta name="robots" content="[^"]*noindex')
+        for destination, label in (
+            ("services/deep-cleaning", "deep cleaning"),
+            ("services/recurring-cleaning", "recurring cleaning"),
+            ("service-location/park-city", "Park City"),
+            ("service-location/heber-city", "Heber City"),
+            ("service-location/midway", "Midway"),
+        ):
+            self.assertIn(f'href="../../{destination}/">{label}</a>', page)
+            target = (OUTPUT / destination / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/{destination}/">', target)
+        self.assertNotRegex(page, r'href="https://www.sunray-cleaning.com/(?:cleaning-services|location)/')
+
     def test_winter_entryway_guide_is_indexable_listed_and_source_backed(self):
         route = "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/"
         page = (OUTPUT / "blog" / "winter-entryway-floor-care-ice-melt-park-city-heber" / "index.html").read_text(encoding="utf-8")
