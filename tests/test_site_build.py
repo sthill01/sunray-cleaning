@@ -270,6 +270,29 @@ class SiteBuildTests(unittest.TestCase):
         self.assertFalse((OUTPUT / "service-section-mockups").exists())
         self.assertNotIn("/service-section-mockups/", (OUTPUT / "sitemap.xml").read_text(encoding="utf-8"))
 
+    def test_google_review_aggregate_matches_the_data_on_public_routes(self):
+        reviews = json.loads((ROOT / "data" / "reviews.json").read_text(encoding="utf-8"))
+        count = reviews["reviewCount"]
+        rating = f'{reviews["ratingValue"]:.1f}'
+        llms = (OUTPUT / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn(f"- Google Business Profile rating: {rating} out of 5\n", llms)
+        self.assertIn(f"- Google review count: {count}+ reviews\n", llms)
+        sitemap = ET.parse(OUTPUT / "sitemap.xml")
+        for entry in sitemap.findall("{*}url"):
+            route = urlsplit(entry.findtext("{*}loc")).path
+            page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+            with self.subTest(route=route):
+                ribbon = re.search(r'<div class="utility-review-badge"(.*?)</div>', page, re.DOTALL)
+                if route in {"/", "/reviews/"}:
+                    self.assertIsNotNone(ribbon)
+                if ribbon:
+                    self.assertIn(f'aria-label="Google {rating} rating from {count} reviews"', ribbon.group())
+                    self.assertIn(f"<strong>{rating}</strong>", ribbon.group())
+                    self.assertIn(f"<strong>{count} reviews</strong>", ribbon.group())
+                for summary in re.findall(r'<div class="review-summary-band"(.*?)</small>', page, re.DOTALL):
+                    self.assertIn(f'aria-label="{rating} out of 5 average Google rating from {count} reviews"', summary)
+                    self.assertIn(f"<small>({count} Google reviews)", summary)
+
     def test_static_testimonials_preserve_google_sources_without_self_review_schema(self):
         reviews = json.loads((ROOT / "data" / "reviews.json").read_text(encoding="utf-8"))
         excluded = "manual-robyn-bergesen-2026-05-01"

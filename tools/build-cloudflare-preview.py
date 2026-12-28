@@ -973,18 +973,9 @@ def load_json(path: Path, fallback):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-REVIEWS = load_json(
-    DATA / "reviews.json",
-    {
-        "sourceName": "Google Business Profile",
-        "reviewCount": 50,
-        "ratingValue": 5.0,
-        "bestRating": 5,
-        "worstRating": 1,
-        "profileUrl": "",
-        "featuredReviews": [],
-    },
-)
+REVIEWS = json.loads((DATA / "reviews.json").read_text(encoding="utf-8-sig"))
+GOOGLE_REVIEW_COUNT = int(REVIEWS["reviewCount"])
+GOOGLE_REVIEW_RATING = float(REVIEWS["ratingValue"])
 BASE_JOB_GALLERY = load_json(DATA / "job-gallery.json", [])
 SOCIAL_GALLERY = load_json(DATA / "social-gallery.json", {"items": []})
 
@@ -1728,8 +1719,8 @@ def build_review_highlight_items() -> str:
 
 
 def build_reviews_section(route: str) -> str:
-    rating = float(REVIEWS.get("ratingValue", 5.0))
-    count = int(REVIEWS.get("reviewCount", 50))
+    rating = GOOGLE_REVIEW_RATING
+    count = GOOGLE_REVIEW_COUNT
     profile_url = str(REVIEWS.get("profileUrl", "")).strip()
     highlight_items = build_review_highlight_items()
     reviews_url = html.escape(route_to_clean_rel(route, "/reviews/"))
@@ -1770,8 +1761,8 @@ def build_reviews_section(route: str) -> str:
 
 
 def build_full_reviews_section(route: str) -> str:
-    rating = float(REVIEWS.get("ratingValue", 5.0))
-    count = int(REVIEWS.get("reviewCount", 50))
+    rating = GOOGLE_REVIEW_RATING
+    count = GOOGLE_REVIEW_COUNT
     profile_url = str(REVIEWS.get("profileUrl", "")).strip()
     profile_button = (
         f'<a class="button button-navy review-google-link" href="{html.escape(profile_url)}" target="_blank" rel="noopener">Review us on Google</a>'
@@ -1863,13 +1854,13 @@ def build_trustindex_badge(extra_class: str = "", script_url: str = TRUSTINDEX_H
 
 
 def build_ribbon_trust_badge() -> str:
-    return """
-<div class="utility-review-badge" aria-label="Google 5.0 rating from 49 reviews">
+    return f"""
+<div class="utility-review-badge" aria-label="Google {GOOGLE_REVIEW_RATING:.1f} rating from {GOOGLE_REVIEW_COUNT} reviews">
   <span class="utility-google-word">Google</span>
   <span class="utility-review-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-  <strong>5.0</strong>
+  <strong>{GOOGLE_REVIEW_RATING:.1f}</strong>
   <span>|</span>
-  <strong>49 reviews</strong>
+  <strong>{GOOGLE_REVIEW_COUNT} reviews</strong>
 </div>
 """
 
@@ -3332,8 +3323,8 @@ Sun Ray Cleaning Services is a female-owned residential cleaning company serving
 
 ## Trust proof
 
-- Google Business Profile rating: {float(REVIEWS.get("ratingValue", 5.0)):.1f} out of 5
-- Google review count: {int(REVIEWS.get("reviewCount", 50))}+ reviews
+- Google Business Profile rating: {GOOGLE_REVIEW_RATING:.1f} out of 5
+- Google review count: {GOOGLE_REVIEW_COUNT}+ reviews
 - Individual review excerpts should be imported only from approved public Google Business Profile reviews.
 
 ## Core services

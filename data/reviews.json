@@ -1,12 +1,12 @@
 {
   "sourceName": "Google Business Profile",
-  "reviewCount": 49,
+  "reviewCount": 51,
   "ratingValue": 5.0,
   "bestRating": 5,
   "worstRating": 1,
   "profileUrl": "",
-  "lastVerified": "2026-05-06",
-  "displayNote": "Manual transcription from Google Business Profile owner-dashboard and testimonials-widget screenshots while official Business Profile API access is pending. Dates are approximate because the screenshots show relative review ages.",
+  "lastVerified": "2026-12-28",
+  "displayNote": "The displayed aggregate rating and review count were checked against Google's public listing and authenticated Business Profile Reviews panel on December 28, 2026. Featured reviews remain the earlier manual transcriptions from owner-dashboard and testimonials-widget screenshots. Featured dates are approximate because those screenshots show relative review ages.",
   "summaryHighlights": [
     "Highly praised for thorough and detailed cleaning.",
     "Known for excellent customer service and responsiveness.",
