@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+import argparse
 import html
 import hashlib
 import json
@@ -59,6 +60,11 @@ TRUSTINDEX_RIBBON_BADGE_SCRIPT = "https://cdn.trustindex.io/loader.js?dad74f2761
 TRUSTINDEX_REVIEWS_LIST_SCRIPT = "https://cdn.trustindex.io/loader.js?d4ea3017201f425a6276a60d5ef"
 TRUSTINDEX_FORM_TRUSTMARK_SCRIPT = "https://cdn.trustindex.io/loader-cert.js?6d94b5a7228542333c86bb33560"
 STYLE_ASSET_VERSION = "20260721-footer-badge-fix"
+SITEMAP_LASTMOD_SNAPSHOTS = {
+    route: (entry["date"], digest)
+    for entry in json.loads((DATA / "sitemap-lastmod.json").read_text(encoding="utf-8"))
+    for route, digest in entry["snapshots"].items()
+}
 INTENT_FOCUSED_ROUTES = frozenset({"/", "/services/deep-cleaning/", "/services/recurring-cleaning/"})
 RESPONSIVE_IMAGE_WIDTHS = (384, 672, 960)
 PARK_CITY_GALLERY_IMAGE_DIMENSIONS = {
@@ -3103,7 +3109,42 @@ For integration questions, use the public contact page: [{AGENT_DISCOVERY_BASE_U
     )
 
 
-def write_platform_files(routes: list[str]) -> None:
+def sitemap_page_digest(content: str, base_url: str, robots_meta: str) -> str:
+    # Ignore the deployment hostname and indexability toggle only.
+    normalized = content.replace(base_url, "{site-base}").replace(PRODUCTION_BASE_URL, "{site-base}").replace(
+        f'<meta name="robots" content="{robots_meta}">', '<meta name="robots" content="{robots}">'
+    )
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def verified_sitemap_lastmod(route: str, content: str) -> str:
+    snapshot = SITEMAP_LASTMOD_SNAPSHOTS.get(route)
+    if snapshot and sitemap_page_digest(content, BASE_URL, ROBOTS_META) == snapshot[1]:
+        return snapshot[0]
+    return ""
+
+
+def print_sitemap_candidates(routes: list[str]) -> None:
+    """After the production build, run --sitemap-candidates /route/ [/another/].
+
+    Move only reviewed routes into the verified release-date group in
+    data/sitemap-lastmod.json, with release evidence and the printed hashes.
+    """
+    if "X-Robots-Tag: noindex" in (OUT / "_headers").read_text(encoding="utf-8"):
+        raise SystemExit("Run the production build before collecting sitemap candidates.")
+    public_routes = set(build_route_map().values()) - set(LEGACY_REDIRECTS) - INTERNAL_ONLY_ROUTES
+    candidates = {}
+    for route in routes:
+        if route not in public_routes:
+            raise SystemExit(f"Not a public sitemap route: {route}")
+        page = output_path_for(route).read_text(encoding="utf-8")
+        if f'<link rel="canonical" href="{PRODUCTION_BASE_URL + route}">' not in page:
+            raise SystemExit("Run the production build before collecting sitemap candidates.")
+        candidates[route] = sitemap_page_digest(page, PRODUCTION_BASE_URL, "index, follow")
+    print(json.dumps(candidates, indent=2, sort_keys=True))
+
+
+def write_platform_files(routes: list[str], lastmods: dict[str, str]) -> None:
     public_routes = sorted(
         route
         for route in set(routes)
@@ -3243,7 +3284,6 @@ Sitemap: {BASE_URL}/sitemap.xml
 """,
         encoding="utf-8",
     )
-    today = date.today().isoformat()
     def sitemap_values(route: str) -> tuple[str, str]:
         if route == "/":
             return "weekly", "1.0"
@@ -3253,10 +3293,15 @@ Sitemap: {BASE_URL}/sitemap.xml
             return "monthly", "0.75"
         return "monthly", "0.8"
 
-    urls = "\n".join(
-        f"  <url><loc>{html.escape(BASE_URL + route)}</loc><lastmod>{today}</lastmod><changefreq>{sitemap_values(route)[0]}</changefreq><priority>{sitemap_values(route)[1]}</priority></url>"
-        for route in public_routes
-    )
+    def sitemap_entry(route: str) -> str:
+        changefreq, priority = sitemap_values(route)
+        lastmod = f"<lastmod>{lastmods[route]}</lastmod>" if route in lastmods else ""
+        return (
+            f"  <url><loc>{html.escape(BASE_URL + route)}</loc>{lastmod}"
+            f"<changefreq>{changefreq}</changefreq><priority>{priority}</priority></url>"
+        )
+
+    urls = "\n".join(sitemap_entry(route) for route in public_routes)
     (OUT / "sitemap.xml").write_text(
         f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -3366,6 +3411,7 @@ def build() -> None:
 
     route_map = build_route_map()
     built_routes = 0
+    lastmods = {}
     for source_rel, route in route_map.items():
         if route in RETIRED_TURNOVER_REDIRECTS or route in INTERNAL_ONLY_ROUTES:
             continue
@@ -3373,15 +3419,24 @@ def build() -> None:
         content = source.read_text(encoding="utf-8-sig")
         content = rewrite_links(content, source, route, route_map)
         content = inject_seo_enhancements(content, route, route_map)
+        lastmod = verified_sitemap_lastmod(route, content)
+        if lastmod:
+            lastmods[route] = lastmod
         target = output_path_for(route)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
         built_routes += 1
 
     copy_static_assets()
-    write_platform_files(list(route_map.values()))
+    write_platform_files(list(route_map.values()), lastmods)
     print(f"Built {built_routes} clean routes into {OUT}")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sitemap-candidates", metavar="ROUTE", nargs="+", help=print_sitemap_candidates.__doc__)
+    args = parser.parse_args()
+    if args.sitemap_candidates:
+        print_sitemap_candidates(args.sitemap_candidates)
+    else:
+        build()
