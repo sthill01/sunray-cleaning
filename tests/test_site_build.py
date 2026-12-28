@@ -422,6 +422,71 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('loading="lazy"', image)
             self.assertIn('decoding="async"', image)
 
+    def test_cleaning_comparison_guide_preserves_quote_intents_and_local_links(self):
+        route = "/blog/recurring-vs-deep-cleaning-which-service-need/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        title = "Recurring vs. Deep Cleaning: Which Service Does Your Home Need?"
+        self.assertIn(f"<title>{title} | Sun Ray Cleaning</title>", page)
+        self.assertIn(f"<h1>{title}</h1>", page)
+        self.assertIn('<span class="tag">May 2026</span>', page)
+        self.assertIn('src="/assets/sun-ray-clean-bathroom-vanity-and-tub-18.jpg"', page)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', page)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', page)
+        self.assertEqual(1, page.count("data-quote-both-prices"))
+        self.assertEqual(1, page.count('src="/quote-modal.js?v=compare-cleaning-quotes-1"'))
+        self.assertIn('<option>Recurring cleaning</option>', page)
+        self.assertRegex(page, r'<textarea name="notes"[^>]*></textarea>')
+        self.assertIn('action="/api/quote"', page)
+        article = re.search(r'<article class="post-content">(.*?)</article>', page, re.DOTALL).group(1)
+        for fragment in (
+            "/services/recurring-cleaning/", "/services/deep-cleaning/",
+            "/service-location/park-city/#combined-cleaning-prices", "/service-location/kimball-junction/",
+            "/service-location/heber-city/", "/service-location/midway/",
+        ):
+            self.assertIn(f'href="../..{fragment}"', article)
+            path, _, anchor = fragment.partition("#")
+            target = (OUTPUT / path.strip("/") / "index.html").read_text(encoding="utf-8")
+            if anchor:
+                self.assertIn(f'id="{anchor}"', target)
+        self.assertIn("I have a two-bedroom condo in Kimball Junction.", article)
+        self.assertIn("every other week afterward for those same rooms", article)
+        self.assertNotIn("FAQPage", page)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        blog_post = next(item for item in graph if item["@type"] == "BlogPosting")
+        description = re.search(r'<meta name="description" content="([^"]+)">', page).group(1)
+        self.assertEqual(html.unescape(description), blog_post["description"])
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+
+    def test_quote_only_copy_has_no_multipliers_or_blanket_offers(self):
+        def article(slug):
+            page = (OUTPUT / "blog" / slug / "index.html").read_text(encoding="utf-8")
+            return re.search(r'<article class="post-content">(.*?)</article>', page, re.DOTALL).group(1)
+
+        comparison = article("recurring-vs-deep-cleaning-which-service-need")
+        provider = article("how-to-choose-recurring-cleaning-service-park-city")
+        kamas = article("kamas-oakley-home-cleaning-eastern-summit-county")
+        construction = article("post-construction-cleaning-new-builds-heber-valley")
+        quote_sections = [
+            comparison, provider,
+            re.search(r'<h3>What location details should I share.*?</p>', kamas, re.DOTALL).group(),
+            re.search(r'<h2>What to confirm in a new-build cleaning quote</h2>.*?</p>', construction, re.DOTALL).group(),
+            re.search(r'<h3>How do I confirm timing for a Heber Valley new-build cleanup\?</h3>.*?</p>', construction, re.DOTALL).group(),
+        ]
+        forbidden_prices = (
+            r"\$\s*\d|\b(?:twice|triple|double)\s+(?:the\s+)?(?:cost|price|rate)\b|"
+            r"\b(?:two|three|four|\d+)(?:\s*(?:to|[-–])\s*(?:two|three|four|\d+))?\s+times\b|"
+            r"\b(?:same rates|no mileage|no travel fees|without penalty|discounts?|costs more than|rates are generally higher)\b"
+        )
+        for section in quote_sections:
+            visible = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", section)).split())
+            self.assertNotRegex(visible.lower(), forbidden_prices)
+        self.assertNotRegex(provider, r'(?i)24 hours|no additional cost|we send arrival|rotated into the schedule|we provide a detailed scope')
+        self.assertIn('href="../../blog/recurring-vs-deep-cleaning-which-service-need/"', provider)
+        self.assertIn("Twice monthly can mean two set visits per month", provider)
+        self.assertIn("service route, available timing and any travel costs", kamas)
+        self.assertNotRegex(construction, r'(?i)two to three days|costs more than standard residential cleaning')
+        self.assertIn("the schedule and the price before booking", construction)
+
     def test_public_quote_scripts_and_article_contact_handoffs(self):
         expected_articles = {
             "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",
