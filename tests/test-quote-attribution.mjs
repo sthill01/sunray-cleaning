@@ -47,7 +47,10 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     createElement: element,
     createTextNode: (textContent) => ({ textContent }),
   };
-  const window = { document, location, localStorage, sessionStorage, dataLayer: [] };
+  const window = {
+    document, location, localStorage, sessionStorage, dataLayer: [],
+    getComputedStyle: (control) => ({ visibility: control.visibility ?? "visible" }),
+  };
   window.window = window;
   vm.runInNewContext(source, {
     window,
@@ -74,6 +77,8 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     attribution: JSON.parse(localStorage.getItem("sunray_attribution_v2")),
     dataLayer: window.dataLayer,
     clickListenerCount: listeners.click?.length ?? 0,
+    get activeElement() { return document.activeElement; },
+    set activeElement(control) { document.activeElement = control; },
     keydown(event) { listeners.keydown.forEach((callback) => callback(event)); },
   };
 }
@@ -109,6 +114,85 @@ function quoteForm() {
 }
 
 const bothPricesNotes = "Please quote the first deep clean and the price per recurring visit separately.";
+
+test("quote dialog wraps visible controls and reopens at the first fields", () => {
+  const form = quoteForm();
+  const scroller = { scrollTop: 500 };
+  let page;
+  function control(properties = {}) {
+    return {
+      tabIndex: 0,
+      matches(selector) { return selector === ":disabled" && !!this.disabled; },
+      closest() { return this.excludedAncestor ? {} : null; },
+      getClientRects() { return this.displayNone ? [] : [{}]; },
+      focus() { page.activeElement = this; },
+      ...properties,
+    };
+  }
+  const open = control({
+    hasAttribute() { return false; },
+    addEventListener(_name, listener) { this.listener = listener; },
+    click() { this.listener({ currentTarget: this, preventDefault() {} }); },
+  });
+  const close = control();
+  const firstName = control();
+  const keyboardExcluded = control({ tabIndex: -1 });
+  const honeypot = control({ tabIndex: -1, excludedAncestor: true });
+  const submit = control();
+  const textInstead = control();
+  const hiddenInputs = [
+    control({ type: "hidden" }),
+    control({ displayNone: true }),
+    control({ visibility: "hidden" }),
+    control({ excludedAncestor: true }),
+  ];
+  const classes = new Set();
+  const modal = {
+    classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
+    querySelector(selector) {
+      return { ".quote-modal": scroller, "[data-close-quote]": close }[selector] || null;
+    },
+    querySelectorAll() {
+      return [close, firstName, form.fields.get("how-heard"), submit, textInstead, keyboardExcluded, honeypot, ...hiddenInputs];
+    },
+    setAttribute() {},
+    addEventListener() {},
+  };
+  page = runPage({ url: "https://www.sunray-cleaning.com/contact/", forms: [form], modal, triggers: [open] });
+  const sourceSelect = Object.assign(form.fields.get("how-heard"), control());
+  function tab(shiftKey = false) {
+    let trapped = false;
+    page.keydown({ key: "Tab", shiftKey, preventDefault() { trapped = true; } });
+    return trapped;
+  }
+
+  page.activeElement = open;
+  open.click();
+  assert.equal(scroller.scrollTop, 0);
+  assert.equal(page.activeElement, close);
+  assert.ok(tab(true));
+  assert.equal(page.activeElement, textInstead);
+  assert.ok(tab());
+  assert.equal(page.activeElement, close);
+  page.activeElement = firstName;
+  assert.equal(tab(), false);
+
+  submit.disabled = true;
+  textInstead.displayNone = true;
+  page.activeElement = close;
+  assert.ok(tab(true));
+  assert.equal(page.activeElement, sourceSelect);
+  assert.ok(tab());
+  assert.equal(page.activeElement, close);
+
+  scroller.scrollTop = 480;
+  page.keydown({ key: "Escape" });
+  assert.equal(page.activeElement, open);
+  assert.ok(!classes.has("is-open"));
+  open.click();
+  assert.equal(scroller.scrollTop, 0);
+  assert.equal(page.activeElement, close);
+});
 
 function quoteIntentPage(initialService = "", initialNotes = "", recurringOnly = false) {
   const form = quoteForm();

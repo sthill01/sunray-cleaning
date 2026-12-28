@@ -123,9 +123,15 @@
   }
 
   function getFocusable(container) {
-    return Array.prototype.slice.call(
-      container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
-    );
+    var controls = container.querySelectorAll("a[href], button, input, select, textarea, [tabindex]");
+    return Array.prototype.filter.call(controls, function (control) {
+      return control.tabIndex >= 0 &&
+        control.type !== "hidden" &&
+        !control.matches(":disabled") &&
+        !control.closest('[hidden], [inert], [aria-hidden="true"]') &&
+        control.getClientRects().length > 0 &&
+        window.getComputedStyle(control).visibility === "visible";
+    });
   }
 
   function openModal(event) {
@@ -136,8 +142,10 @@
     modal.classList.add("is-open");
     modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
-    var firstField = modal.querySelector("input, select, textarea, button");
-    if (firstField) firstField.focus();
+    var dialog = modal.querySelector(".quote-modal");
+    if (dialog) dialog.scrollTop = 0;
+    var closeButton = modal.querySelector("[data-close-quote]");
+    if (closeButton) closeButton.focus();
   }
 
   function closeModal() {
@@ -152,14 +160,13 @@
     if (!modal || !modal.classList.contains("is-open") || event.key !== "Tab") return;
     var focusable = getFocusable(modal);
     if (!focusable.length) return;
-    var first = focusable[0];
-    var last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
+    var current = focusable.indexOf(document.activeElement);
+    if (event.shiftKey && current <= 0) {
       event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
+      focusable[focusable.length - 1].focus();
+    } else if (!event.shiftKey && (current === -1 || current === focusable.length - 1)) {
       event.preventDefault();
-      first.focus();
+      focusable[0].focus();
     }
   }
 

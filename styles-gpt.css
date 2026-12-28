@@ -2668,9 +2668,60 @@ p {
   .seo-answer-grid,
   .review-proof-grid,
   .review-wall-grid,
-  .job-photo-grid,
-  .quote-modal-inner {
+  .job-photo-grid {
     grid-template-columns: 1fr;
+  }
+
+  .modal-backdrop {
+    padding: 8px;
+  }
+
+  .quote-modal {
+    max-height: min(100%, 820px);
+    overscroll-behavior: contain;
+  }
+
+  .quote-modal-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quote-modal-copy {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding: 12px 66px 12px 14px;
+  }
+
+  .quote-modal-copy > :not(h2) {
+    display: none;
+  }
+
+  .quote-modal-copy h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 3vw, 1.65rem);
+    line-height: 1.15;
+  }
+
+  .quote-modal-form {
+    min-width: 0;
+    padding: clamp(12px, 3vw, 24px);
+  }
+
+  .quote-modal .field,
+  .quote-modal .field :is(input, select, textarea) {
+    min-width: 0;
+  }
+
+  .quote-modal .field :is(input, select, textarea) {
+    font-size: max(16px, 1rem);
+    padding-inline: 8px;
+  }
+
+  .modal-close {
+    top: 8px;
+    right: 10px;
+    width: 44px;
+    height: 44px;
   }
 
   .service-image-strip {
@@ -3034,13 +3085,8 @@ p {
     padding: 22px;
   }
 
-  .modal-backdrop {
-    padding: 12px;
-  }
-
-  .quote-modal-copy,
-  .quote-modal-form {
-    padding: 26px 20px;
+  .quote-modal .field-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
