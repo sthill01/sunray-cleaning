@@ -16,6 +16,7 @@ from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "cloudflare-preview"
+QUOTE_SCRIPT_URL = "/quote-modal.js?v=google-ai-source-1"
 
 
 class SiteBuildTests(unittest.TestCase):
@@ -397,7 +398,7 @@ class SiteBuildTests(unittest.TestCase):
         script = re.search(r'<script src="([^"]*quote-modal\.js[^"]*)"', page).group(1)
         script_url = urlsplit(urljoin(route, script))
         self.assertEqual(script_url.path, "/quote-modal.js")
-        self.assertEqual(script_url.query, "v=park-city-quote-intents-1")
+        self.assertEqual(script_url.query, urlsplit(QUOTE_SCRIPT_URL).query)
         self.assertEqual(
             (OUTPUT / script_url.path.lstrip("/")).read_bytes(),
             (ROOT / "quote-modal-gpt.js").read_bytes(),
@@ -433,7 +434,6 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', page)
         self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', page)
         self.assertEqual(1, page.count("data-quote-both-prices"))
-        self.assertEqual(1, page.count('src="/quote-modal.js?v=compare-cleaning-quotes-1"'))
         self.assertIn('<option>Recurring cleaning</option>', page)
         self.assertRegex(page, r'<textarea name="notes"[^>]*></textarea>')
         self.assertIn('action="/api/quote"', page)
@@ -500,7 +500,6 @@ class SiteBuildTests(unittest.TestCase):
             '<a class="button button-outline" href="../../blog/recurring-vs-deep-cleaning-which-service-need/">Compare quotes</a>',
             '<a class="button button-yellow" href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring quote</a>',
         ])
-        self.assertEqual(1, page.count('src="/quote-modal.js?v=compare-cleaning-quotes-1"'))
         self.assertEqual(1, page.count("data-quote-recurring"))
         self.assertNotIn("data-quote-both-prices", page)
 
@@ -526,10 +525,10 @@ class SiteBuildTests(unittest.TestCase):
             with self.subTest(route=route):
                 scripts = re.findall(r'<script\b[^>]*\bsrc="[^"]*quote-modal\.js(?:\?[^"]*)?"[^>]*>', page)
                 self.assertEqual(1, len(scripts))
-                self.assertIn('src="/quote-modal.js', scripts[0])
+                self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', scripts[0])
                 if "data-quote-attribution-only" in scripts[0]:
                     actual_articles.add(route)
-                    self.assertEqual('<script defer src="/quote-modal.js?v=quote-journey-1" data-quote-attribution-only>', scripts[0])
+                    self.assertEqual(f'<script defer src="{QUOTE_SCRIPT_URL}" data-quote-attribution-only>', scripts[0])
                     if route in {"/blog/kamas-oakley-recurring-kitchen-cleaning/", "/blog/wasatch-county-move-in-cleaning-summer-relocations/"}:
                         self.assertEqual(1, page.count('class="nav-toggle"'))
                     self.assertNotRegex(page, r'\bonclick\s*=|querySelector(?:All)?\(["\x27]\.nav-toggle')
@@ -559,7 +558,6 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', page)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', page)
                 self.assertEqual(1, page.count("data-quote-both-prices"))
-                self.assertIn('src="/quote-modal.js?v=quote-journey-1"', page)
                 hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
                 end = re.search(r'<section class="section section-navy cta-band">.*?</section>', page, re.DOTALL).group(0)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', end)
@@ -627,7 +625,6 @@ class SiteBuildTests(unittest.TestCase):
             self.assertEqual(1, page.count('<form class="quote-form"'))
             self.assertNotRegex(faq, r'Airbnb|VRBO|turnover|\$\s*\d')
 
-        self.assertIn('src="/quote-modal.js?v=home-quote-intents-1"', homepage)
         self.assertIn('action="/api/quote"', homepage)
         self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
         self.assertEqual(1, homepage.count('name="business-profile-verification"'))
@@ -708,12 +705,6 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("shower buildup and kitchen baseboards", answer)
                     self.assertIn("kitchen counters, bathroom sinks and floors twice a month", answer)
                 self.assertEqual(2 if slug == "park-city" else 1, page.count("data-quote-both-prices"))
-                script_version = {
-                    "kimball-junction": "kimball-deep-clean-1",
-                    "park-city": "park-city-quote-intents-1",
-                    "heber-city": "both-cleaning-prices-1",
-                }[slug]
-                self.assertIn(f'src="/quote-modal.js?v={script_version}"', page)
                 self.assertIn('action="/api/quote"', page)
                 schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))
                 faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
