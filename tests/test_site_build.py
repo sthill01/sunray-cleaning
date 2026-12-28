@@ -16,8 +16,8 @@ from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "cloudflare-preview"
-QUOTE_SCRIPT_URL = "/quote-modal.js?v=google-ai-source-1"
-STYLE_URL = "/styles.css?v=mobile-quote-access-1"
+QUOTE_SCRIPT_URL = "/quote-modal.js?v=visible-quote-fields-1"
+STYLE_URL = "/styles.css?v=visible-quote-fields-1"
 
 
 class SiteBuildTests(unittest.TestCase):
@@ -515,6 +515,29 @@ class SiteBuildTests(unittest.TestCase):
         ])
         self.assertEqual(1, page.count("data-quote-recurring"))
         self.assertNotIn("data-quote-both-prices", page)
+
+    def test_stacked_quote_dialog_keeps_its_title_and_full_size_controls(self):
+        styles = (OUTPUT / "styles.css").read_text(encoding="utf-8")
+        desktop, stacked = styles.split("@media (max-width: 1080px)", 1)
+        self.assertRegex(desktop, r'\.quote-modal-inner\s*\{[^}]*grid-template-columns: 0\.82fr 1fr;')
+        self.assertRegex(stacked, r'\.quote-modal-inner\s*\{\s*grid-template-columns: minmax\(0, 1fr\);')
+        self.assertRegex(stacked, r'\.quote-modal-copy\s*\{[^}]*padding: 12px 66px 12px 14px;')
+        self.assertRegex(stacked, r'\.quote-modal-copy > :not\(h2\)\s*\{\s*display: none;')
+        self.assertRegex(stacked, r'\.modal-close\s*\{[^}]*width: 44px;\s*height: 44px;')
+        self.assertRegex(stacked, r'\.quote-modal \.field :is\(input, select, textarea\)\s*\{\s*font-size: max\(16px, 1rem\);')
+        self.assertRegex(stacked, r'\.quote-modal \.field-grid\s*\{\s*grid-template-columns: minmax\(0, 1fr\);')
+
+        for route in ("contact", "service-location/park-city", "service-location/kimball-junction"):
+            page = (OUTPUT / route / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'href="{STYLE_URL}"', page)
+            modal = page.split('<div class="modal-backdrop" data-quote-modal', 1)[1]
+            with self.subTest(route=route):
+                self.assertIn('aria-labelledby="quote-modal-title"', modal)
+                self.assertIn('<h2 id="quote-modal-title">', modal)
+                self.assertIn('data-close-quote aria-label="Close quote form"', modal)
+                self.assertIn("First name<input", modal)
+                self.assertIn("Phone<input", modal)
+                self.assertLess(modal.index("First name<input"), modal.index("Phone<input"))
 
     def test_mobile_quote_access_preserves_both_header_layouts(self):
         contact = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")

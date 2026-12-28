@@ -59,8 +59,8 @@ TRUSTINDEX_HERO_BADGE_SCRIPT = "https://cdn.trustindex.io/loader.js?6cd0f19720d6
 TRUSTINDEX_RIBBON_BADGE_SCRIPT = "https://cdn.trustindex.io/loader.js?dad74f2761b80044eb16aaf0876"
 TRUSTINDEX_REVIEWS_LIST_SCRIPT = "https://cdn.trustindex.io/loader.js?d4ea3017201f425a6276a60d5ef"
 TRUSTINDEX_FORM_TRUSTMARK_SCRIPT = "https://cdn.trustindex.io/loader-cert.js?6d94b5a7228542333c86bb33560"
-STYLE_ASSET_VERSION = "mobile-quote-access-1"
-QUOTE_MODAL_ASSET_VERSION = "google-ai-source-1"
+STYLE_ASSET_VERSION = "visible-quote-fields-1"
+QUOTE_MODAL_ASSET_VERSION = "visible-quote-fields-1"
 ARTICLE_QUOTE_REFERRAL_ROUTES = {
     "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",
     "/blog/fall-cleaning-checklist-before-first-snow-park-city-heber/",
