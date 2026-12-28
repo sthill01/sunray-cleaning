@@ -2802,6 +2802,10 @@ def copy_static_assets() -> None:
     shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True, copy_function=copy_file)
     copy_file(ROOT / "styles-gpt.css", OUT / "styles.css")
     copy_file(ROOT / "quote-modal-gpt.js", OUT / "quote-modal.js")
+    indexnow_marker = (DATA / "indexnow-key.txt").read_bytes()
+    if not re.fullmatch(rb"[0-9a-f]{32}", indexnow_marker):
+        raise ValueError("IndexNow marker must be exactly 32 lowercase hex bytes.")
+    (OUT / f"{indexnow_marker.decode('ascii')}.txt").write_bytes(indexnow_marker)
 
 
 def clean_output() -> None:

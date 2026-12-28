@@ -45,6 +45,18 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("That page is not available.", not_found)
         self.assertNotIn("/404", sitemap)
 
+    def test_indexnow_root_marker_is_exact_and_unlinked(self):
+        marker = (ROOT / "data" / "indexnow-key.txt").read_bytes()
+        self.assertRegex(marker, rb"\A[0-9a-f]{32}\Z")
+        filename = marker.decode("ascii") + ".txt"
+        root_markers = sorted(p.name for p in OUTPUT.glob("*.txt") if re.fullmatch(r"[0-9a-f]{32}\.txt", p.name))
+        self.assertEqual(root_markers, [filename])
+        self.assertEqual((OUTPUT / filename).read_bytes(), marker)
+        for path in OUTPUT.rglob("*"):
+            if path.is_file() and path != OUTPUT / filename and path.suffix in {".html", ".xml", ".txt", ".json", ".md"}:
+                with self.subTest(output=path.relative_to(OUTPUT)):
+                    self.assertTrue(marker not in path.read_bytes(), "Another public file references the IndexNow marker")
+
     def test_sitemap_dates_are_limited_to_verified_page_snapshots(self):
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         sitemap = ET.parse(OUTPUT / "sitemap.xml")
