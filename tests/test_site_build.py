@@ -307,6 +307,50 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn(f'aria-label="{rating} out of 5 average Google rating from {count} reviews"', summary)
                     self.assertIn(f"<small>({count} Google reviews)", summary)
 
+    def test_business_and_service_graphs_include_verified_park_city_neighborhoods(self):
+        organization_id = "https://www.sunray-cleaning.com/#organization"
+        listing = "https://www.google.com/maps?cid=3259659054206848844"
+        neighborhoods = {"Silver Summit UT", "Kimball Junction UT"}
+        services = set()
+        for entry in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url"):
+            route = urlsplit(entry.findtext("{*}loc")).path
+            page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+            graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+            with self.subTest(route=route):
+                organization, = [node for node in graph if node.get("@id") == organization_id]
+                self.assertEqual("LocalBusiness", organization["@type"])
+                self.assertEqual([listing], organization["sameAs"])
+                self.assertNotIn("HouseCleaningService", page)
+                areas = [place["name"] for place in organization["areaServed"]]
+                self.assertEqual(len(areas), len(set(areas)))
+                self.assertTrue(neighborhoods <= set(areas))
+                for service in (node for node in graph if node.get("@type") == "Service"):
+                    services.add(route)
+                    self.assertEqual({"@id": organization_id}, service["provider"])
+                    self.assertEqual(organization["areaServed"], service["areaServed"])
+        self.assertTrue({"/services/recurring-cleaning/", "/services/deep-cleaning/"} <= services)
+
+    def test_reviews_offer_the_original_listing_and_local_cleaning_links(self):
+        page = (OUTPUT / "reviews/index.html").read_text(encoding="utf-8")
+        link = 'href="https://www.google.com/maps?cid=3259659054206848844">Reviews on Google Maps</a>'
+        self.assertLess(page.index(link), page.index('class="trustindex-widget-shell trustindex-review-list-widget"'))
+        self.assertEqual(1, page.count(link))
+        self.assertNotIn("Review us on Google", page)
+        for target, fragment, label in (
+            ("services/recurring-cleaning/", "", "recurring cleaning"),
+            ("service-location/park-city/", "#combined-cleaning-prices", "Silver Summit"),
+            ("service-location/kimball-junction/", "", "Kimball Junction"),
+        ):
+            self.assertIn(f'href="../{target}{fragment}">{label}</a>', page)
+            destination = (OUTPUT / target / "index.html").read_text(encoding="utf-8")
+            if fragment:
+                self.assertIn(f'id="{fragment[1:]}"', destination)
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page)
+        self.assertRegex(page, r'<div class="section-head center">\s*<p class="eyebrow">Customer testimonials</p>\s*<h2 id="reviews-list-title">.*?</h2>\s*<p>[^<]*</p>\s*<p>For regular visits, explore')
+        self.assertIn('style="min-height: 0; margin-top: 0;" data-trustindex-widget', page)
+        self.assertEqual(1, page.count('data-review-fallback>'))
+        self.assertNotIn('data-review-fallback hidden', page)
+
     def test_static_testimonials_preserve_google_sources_without_self_review_schema(self):
         reviews = json.loads((ROOT / "data" / "reviews.json").read_text(encoding="utf-8"))
         excluded = "manual-robyn-bergesen-2026-05-01"

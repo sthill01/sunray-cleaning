@@ -39,6 +39,7 @@ ALLOW_INDEXING = (
 ROBOTS_META = "index, follow" if ALLOW_INDEXING else "noindex, follow"
 PHONE = "+18016042189"
 PHONE_DISPLAY = "(801) 604-2189"
+GOOGLE_MAPS_PROFILE_URL = "https://www.google.com/maps?cid=3259659054206848844"
 GTM_CONTAINER_ID = "GTM-W78H8S3C"
 GTM_HEAD = f"""<!-- Google Tag Manager -->
   <script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':
@@ -236,6 +237,8 @@ INTERNAL_ONLY_ROUTES = {
 
 CORE_AREAS = [
     "Park City UT",
+    "Silver Summit UT",
+    "Kimball Junction UT",
     "Snyderville UT",
     "Deer Valley UT",
     "Canyons Village UT",
@@ -1760,12 +1763,9 @@ def build_reviews_section(route: str) -> str:
 def build_full_reviews_section(route: str) -> str:
     rating = GOOGLE_REVIEW_RATING
     count = GOOGLE_REVIEW_COUNT
-    profile_url = str(REVIEWS.get("profileUrl", "")).strip()
-    profile_button = (
-        f'<a class="button button-navy review-google-link" href="{html.escape(profile_url)}" target="_blank" rel="noopener">Review us on Google</a>'
-        if profile_url
-        else ""
-    )
+    recurring_url = html.escape(route_to_clean_rel(route, "/services/recurring-cleaning/"))
+    silver_summit_url = html.escape(route_to_clean_rel(route, "/service-location/park-city/") + "#combined-cleaning-prices")
+    kimball_url = html.escape(route_to_clean_rel(route, "/service-location/kimball-junction/"))
     return f"""
 <section class="section section-cream review-proof reviews-list-section" aria-labelledby="reviews-list-title">
   <div class="container">
@@ -1773,6 +1773,7 @@ def build_full_reviews_section(route: str) -> str:
       <p class="eyebrow">Customer testimonials</p>
       <h2 id="reviews-list-title">Sun Ray Cleaning Google reviews.</h2>
       <p>Real customer feedback helps homeowners and private second-home owners see what it is like to work with Sun Ray before they request a quote.</p>
+      <p>For regular visits, explore <a href="{recurring_url}">recurring cleaning</a> or see local options for <a href="{silver_summit_url}">Silver Summit</a> and <a href="{kimball_url}">Kimball Junction</a>.</p>
     </div>
     <div class="review-summary-band" aria-label="{rating:.1f} out of 5 average Google rating from {count} reviews">
       <div class="rating-inline">
@@ -1780,12 +1781,12 @@ def build_full_reviews_section(route: str) -> str:
         <span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
         <small>({count} Google reviews)</small>
       </div>
-      {profile_button}
+      <a class="button button-outline review-google-link" href="{html.escape(GOOGLE_MAPS_PROFILE_URL)}">Reviews on Google Maps</a>
     </div>
-    <div class="trustindex-widget-shell trustindex-review-list-widget" data-trustindex-widget aria-label="Sun Ray Cleaning Google reviews powered by Trustindex">
+    <div class="trustindex-widget-shell trustindex-review-list-widget" style="min-height: 0; margin-top: 0;" data-trustindex-widget aria-label="Sun Ray Cleaning Google reviews powered by Trustindex">
       <script defer async src="{TRUSTINDEX_REVIEWS_LIST_SCRIPT}"></script>
     </div>
-    <div class="review-wall-grid review-fallback-static reviews-page-fallback" data-review-fallback hidden>
+    <div class="review-wall-grid review-fallback-static reviews-page-fallback" data-review-fallback>
       <article class="review-summary-card">
         <div class="review-stars" aria-label="{rating:.1f} out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
         <h3>Review highlights</h3>
@@ -1794,36 +1795,28 @@ def build_full_reviews_section(route: str) -> str:
       </article>
       <div class="review-card-stack review-card-stack-wide">{build_review_cards(None)}</div>
     </div>
-    <noscript>
-      <div class="review-wall-grid reviews-page-fallback">
-        <article class="review-summary-card">
-          <div class="review-stars" aria-label="{rating:.1f} out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-          <h3>Review highlights</h3>
-          <ul class="review-highlights">{build_review_highlight_items()}</ul>
-          <p class="review-source-note">Based on recent Google reviews.</p>
-        </article>
-        <div class="review-card-stack review-card-stack-wide">{build_review_cards(None)}</div>
-      </div>
-    </noscript>
     <script>
       (() => {{
         const section = document.currentScript.closest(".reviews-list-section");
         const widget = section?.querySelector("[data-trustindex-widget]");
         const fallback = section?.querySelector("[data-review-fallback]");
+        if (!widget || !fallback) return;
         const hasWidgetContent = () => {{
-          if (!widget) return false;
           return Array.from(widget.children).some((child) => {{
             if (child.tagName === "SCRIPT" || child.tagName === "NOSCRIPT") return false;
-            if (child.querySelector("iframe")) return true;
+            if (!child.getClientRects().length) return false;
+            const frame = child.matches("iframe") ? child : child.querySelector("iframe");
+            if (frame && frame.getBoundingClientRect().height > 0) return true;
             return child.getBoundingClientRect().height > 80 && child.textContent.trim().length > 20;
           }});
         }};
         const syncFallback = () => {{
-          if (fallback) fallback.hidden = hasWidgetContent();
+          fallback.hidden = hasWidgetContent();
         }};
-        if (widget && fallback && "MutationObserver" in window) {{
-          new MutationObserver(syncFallback).observe(widget, {{ childList: true, subtree: true }});
+        if ("MutationObserver" in window) {{
+          new MutationObserver(syncFallback).observe(widget, {{ childList: true, subtree: true, attributes: true, characterData: true }});
         }}
+        syncFallback();
         window.setTimeout(syncFallback, 2500);
         window.setTimeout(syncFallback, 5500);
         window.setTimeout(syncFallback, 11000);
@@ -2222,10 +2215,11 @@ def build_structured_data(content: str, route: str) -> str:
         page_schema_type = ["WebPage", "AboutPage"]
     graph: list[dict[str, object]] = [
         {
-            "@type": ["LocalBusiness", "HouseCleaningService"],
+            "@type": "LocalBusiness",
             "@id": organization_id,
             "name": "Sun Ray Cleaning Services",
             "url": absolute_url("/"),
+            "sameAs": [GOOGLE_MAPS_PROFILE_URL],
             "telephone": PHONE,
             "description": "Recurring house cleaning, one-time deep cleaning, private second-home cleaning, and move cleaning for Park City, Heber City, Midway, Summit County, and Wasatch County homes.",
             "areaServed": [{"@type": "Place", "name": area} for area in CORE_AREAS],
