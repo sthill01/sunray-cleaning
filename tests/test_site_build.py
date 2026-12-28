@@ -528,6 +528,50 @@ class SiteBuildTests(unittest.TestCase):
         self.assertRegex(styles, r'\.nav-links\s*\{[^}]*max-height:[^;]*100svh[^;]*;\s*overflow-y: auto;')
         self.assertRegex(styles, r'\.header-actions,\s*\.nav-row > \.button\s*\{\s*justify-self: end;')
 
+    def test_service_area_directory_prioritizes_neighborhoods_and_quote_choices(self):
+        route = "/service-areas/"
+        page = (OUTPUT / "service-areas/index.html").read_text(encoding="utf-8")
+        title = "House Cleaning Areas | Park City, Heber City &amp; Midway, UT"
+        description = "Find Sun Ray house cleaning in Park City, Heber City, Midway and Kamas, Utah. See Silver Summit and Kimball Junction coverage and request recurring or deep cleaning."
+        headline = "Find house cleaning in your area"
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+        self.assertIn('<meta name="robots" content="index, follow">', page)
+        main = re.search(r"<main>.*?</main>", page, re.DOTALL).group()
+        hero = re.search(r'<section class="page-hero">.*?</section>', main, re.DOTALL).group()
+        self.assertIn(f"<h1>{headline}</h1>", hero)
+        self.assertIn("Sun Ray Cleaning Services offers weekly, biweekly or monthly recurring house cleaning and one-time deep cleaning", hero)
+        self.assertIn('href="../service-location/park-city/#combined-cleaning-prices">Silver Summit</a>', hero)
+        self.assertIn('href="../service-location/kimball-junction/">Kimball Junction</a>', hero)
+        self.assertIn('id="combined-cleaning-prices"', (OUTPUT / "service-location/park-city/index.html").read_text(encoding="utf-8"))
+        counties = main.index('id="counties-title"')
+        for city, label in (("park-city", "Park City"), ("heber-city", "Heber City"), ("midway", "Midway"), ("kamas", "Kamas")):
+            card = f'href="../service-location/{city}/"><h3>{label}</h3>'
+            self.assertLess(main.index(card), counties)
+        for county in ("summit-county", "wasatch-county"):
+            self.assertIn(f'href="../service-location/{county}/"', main[counties:])
+        for target in ("services/recurring-cleaning", "services/deep-cleaning", "services/move-in-move-out-cleaning", "second-home-cleaning-park-city"):
+            self.assertIn(f'href="../{target}/"', main)
+        for intent, label in (("recurring", "Recurring cleaning quote"), ("deep-clean", "Deep cleaning quote")):
+            self.assertIn(f'href="../contact/#quote-form" data-open-quote data-quote-{intent}>{label}</a>', main)
+            self.assertEqual(1, page.count(f"data-quote-{intent}"))
+        self.assertIn('href="tel:+18016042189">Call Sun Ray</a>', main)
+        self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', main)
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+        self.assertNotRegex(main, r"(?i)\bhubs?\b|airbnb|vrbo|turnover|seo-answer-network")
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        web_page = next(node for node in graph if node["@type"] == "WebPage")
+        self.assertEqual((html.unescape(title), headline, description), (web_page["name"], web_page["headline"], web_page["description"]))
+        faq = next(node for node in graph if node["@type"] == "FAQPage")
+        visible = re.findall(r'<details><summary>(.*?)</summary><div class="answer">(.*?)</div></details>', main)
+        self.assertEqual(2, len(visible))
+        self.assertEqual(visible, [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]])
+        entry = next(node for node in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url") if node.findtext("{*}loc") == "https://www.sunray-cleaning.com" + route)
+        self.assertIsNone(entry.find("{*}lastmod"))
+
     def test_public_quote_scripts_and_article_contact_handoffs(self):
         expected_articles = {
             "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",

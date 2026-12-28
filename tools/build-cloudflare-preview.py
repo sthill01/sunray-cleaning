@@ -381,9 +381,6 @@ PAGE_META_OVERRIDES = {
     "/discounts/": {
         "description": "Quote-based savings for recurring house cleaning, private second-home cleaning, seasonal deep cleaning, referrals, and multi-home residential schedules.",
     },
-    "/service-areas/": {
-        "description": "Sun Ray Cleaning service-area hubs for Park City, Heber City, Midway, and nearby communities. Find recurring, deep, move, and private second-home cleaning.",
-    },
     "/specials/": {
         "description": "Sun Ray Cleaning specials for first-time cleans, recurring house cleaning, seasonal deep cleaning, and move cleaning in Park City, Heber City, and Midway.",
     },
@@ -2485,7 +2482,12 @@ def inject_seo_enhancements(content: str, route: str, route_map: dict[str, str])
             content = content.replace('<section class="section section-navy cta-band"', gallery_section + '\n<section class="section section-navy cta-band"', 1)
         else:
             content = content.replace("</main>", gallery_section + "\n</main>", 1)
-    if route not in INTENT_FOCUSED_ROUTES and "seo-answer-network" not in content and "</main>" in content:
+    if (
+        route != "/service-areas/"
+        and route not in INTENT_FOCUSED_ROUTES
+        and "seo-answer-network" not in content
+        and "</main>" in content
+    ):
         content = content.replace("</main>", build_answer_network(content, route, route_map) + "\n</main>", 1)
     if route == "/" and "data-agent-webmcp" not in content:
         content = content.replace("</body>", AGENT_WEBMCP_SCRIPT + "\n</body>", 1)
