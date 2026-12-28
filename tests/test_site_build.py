@@ -17,6 +17,7 @@ from urllib.parse import urljoin, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "cloudflare-preview"
 QUOTE_SCRIPT_URL = "/quote-modal.js?v=google-ai-source-1"
+STYLE_URL = "/styles.css?v=mobile-quote-access-1"
 
 
 class SiteBuildTests(unittest.TestCase):
@@ -89,7 +90,7 @@ class SiteBuildTests(unittest.TestCase):
 
         self.assertIn('<meta name="robots" content="index, follow">', home)
         self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/">', home)
-        self.assertIn('href="/styles.css?v=20260721-footer-badge-fix"', home)
+        self.assertIn(f'href="{STYLE_URL}"', home)
         self.assertNotIn("X-Robots-Tag: noindex", headers)
         self.assertIn("/about-us /about/ 301", redirects)
         self.assertIn("Allow: /", robots)
@@ -503,6 +504,30 @@ class SiteBuildTests(unittest.TestCase):
         self.assertEqual(1, page.count("data-quote-recurring"))
         self.assertNotIn("data-quote-both-prices", page)
 
+    def test_mobile_quote_access_preserves_both_header_layouts(self):
+        contact = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
+        article = (OUTPUT / "blog/kamas-oakley-recurring-kitchen-cleaning/index.html").read_text(encoding="utf-8")
+        for page in (contact, article):
+            self.assertIn(f'href="{STYLE_URL}"', page)
+            self.assertIn('class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false"', page)
+            self.assertIn('class="nav-links" aria-label="Main navigation"', page)
+            self.assertIn('href="tel:+18016042189"', page)
+            self.assertIn('class="utility-review-badge"', page)
+        self.assertRegex(contact, r'<div class="header-actions">.*?href="sms:\+18016042189"')
+        self.assertIn('<div class="quote-form-card" id="quote-form" tabindex="-1">', contact)
+        self.assertIn('action="/api/quote"', contact)
+        self.assertIn('</nav><a class="button button-yellow" href="../../contact/#quote-form">Get a quote</a>', article)
+        self.assertRegex(article, r'<div class="cta-actions">\s*<a class="button button-yellow" href="../../contact/#quote-form">Request a quote</a>\s*</div>')
+        self.assertIn(f'<script defer src="{QUOTE_SCRIPT_URL}" data-quote-attribution-only>', article)
+
+        styles = (OUTPUT / "styles.css").read_text(encoding="utf-8")
+        self.assertRegex(styles, r'#quote-form,\s*main :focus-visible\s*\{\s*scroll-margin-block-start: var\(--sticky-header-clearance\);')
+        self.assertRegex(styles, r'@media \(max-width: 400px\)\s*\{\s*:root\s*\{\s*--sticky-header-clearance: 138px;\s*\}\s*\.header-actions\s*\{\s*grid-column: 1 / -1;\s*justify-self: stretch;')
+        self.assertRegex(styles, r'@media \(max-width: 680px\)\s*\{\s*:root\s*\{\s*--sticky-header-clearance: 82px;')
+        self.assertRegex(styles, r'\.nav-toggle\s*\{[^}]*width: 44px;\s*height: 44px;')
+        self.assertRegex(styles, r'\.nav-links\s*\{[^}]*max-height:[^;]*100svh[^;]*;\s*overflow-y: auto;')
+        self.assertRegex(styles, r'\.header-actions,\s*\.nav-row > \.button\s*\{\s*justify-self: end;')
+
     def test_public_quote_scripts_and_article_contact_handoffs(self):
         expected_articles = {
             "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",
@@ -836,7 +861,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn(route, deep)
         self.assertIn('"@type":"BlogPosting"', page)
         self.assertIn('"name":"Recurring and deep residential cleaning"', page)
-        self.assertIn('href="/styles.css?v=20260721-footer-badge-fix"', page)
+        self.assertIn(f'href="{STYLE_URL}"', page)
         self.assertIn('href="/assets/favicon/favicon.ico"', page)
         self.assertNotIn("<img", page)
         self.assertNotIn("Prepared/unpublished", page)
