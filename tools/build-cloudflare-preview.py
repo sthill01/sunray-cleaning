@@ -2585,6 +2585,11 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
                 value += f"?v={STYLE_ASSET_VERSION}"
             elif route == "/":
                 value += "?v=home-quote-intents-1"
+            elif route in {
+                "/blog/how-to-choose-recurring-cleaning-service-park-city/",
+                "/blog/recurring-vs-deep-cleaning-which-service-need/",
+            }:
+                value += "?v=compare-cleaning-quotes-1"
             elif route == "/service-location/kimball-junction/":
                 value += "?v=kimball-deep-clean-1"
             elif route == "/service-location/park-city/":
