@@ -450,6 +450,8 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn(f'id="{anchor}"', target)
         self.assertIn("I have a two-bedroom condo in Kimball Junction.", article)
         self.assertIn("every other week afterward for those same rooms", article)
+        self.assertIn('href="../../service-location/park-city/#combined-cleaning-prices">Silver Summit</a>', article)
+        self.assertIn('href="../../service-location/kimball-junction/">Kimball Junction</a>', article)
         self.assertNotIn("FAQPage", page)
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
         blog_post = next(item for item in graph if item["@type"] == "BlogPosting")
@@ -481,11 +483,22 @@ class SiteBuildTests(unittest.TestCase):
             visible = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", section)).split())
             self.assertNotRegex(visible.lower(), forbidden_prices)
         self.assertNotRegex(provider, r'(?i)24 hours|no additional cost|we send arrival|rotated into the schedule|we provide a detailed scope')
-        self.assertIn('href="../../blog/recurring-vs-deep-cleaning-which-service-need/"', provider)
         self.assertIn("Twice monthly can mean two set visits per month", provider)
         self.assertIn("service route, available timing and any travel costs", kamas)
         self.assertNotRegex(construction, r'(?i)two to three days|costs more than standard residential cleaning')
         self.assertIn("the schedule and the price before booking", construction)
+
+    def test_provider_guide_has_standalone_comparison_and_recurring_buttons(self):
+        page = (OUTPUT / "blog/how-to-choose-recurring-cleaning-service-park-city/index.html").read_text(encoding="utf-8")
+        article = re.search(r'<article class="post-content">(.*?)</article>', page, re.DOTALL).group(1)
+        buttons = re.findall(r'<div class="cta-actions">\s*(<a[^>]+>[^<]+</a>)\s*</div>', article)
+        self.assertEqual(buttons, [
+            '<a class="button button-outline" href="../../blog/recurring-vs-deep-cleaning-which-service-need/">Compare quotes</a>',
+            '<a class="button button-yellow" href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring quote</a>',
+        ])
+        self.assertEqual(1, page.count('src="/quote-modal.js?v=compare-cleaning-quotes-1"'))
+        self.assertEqual(1, page.count("data-quote-recurring"))
+        self.assertNotIn("data-quote-both-prices", page)
 
     def test_public_quote_scripts_and_article_contact_handoffs(self):
         expected_articles = {
