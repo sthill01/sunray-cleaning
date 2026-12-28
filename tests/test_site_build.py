@@ -7,8 +7,10 @@ import runpy
 import subprocess
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import urljoin, urlsplit
 
 
@@ -40,6 +42,42 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("Page Not Found | Sun Ray Cleaning", not_found)
         self.assertIn("That page is not available.", not_found)
         self.assertNotIn("/404", sitemap)
+
+    def test_sitemap_dates_are_limited_to_verified_page_snapshots(self):
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        sitemap = ET.parse(OUTPUT / "sitemap.xml")
+        urls = sitemap.findall("sm:url", ns)
+        locations = [entry.findtext("sm:loc", namespaces=ns) for entry in urls]
+        self.assertEqual(locations, sorted(set(locations)))
+        dated_entries = {
+            urlsplit(entry.findtext("sm:loc", namespaces=ns)).path: lastmod
+            for entry in urls
+            if (lastmod := entry.findtext("sm:lastmod", namespaces=ns)) is not None
+        }
+        with patch.dict(os.environ, {
+            "SUNRAY_SITE_BASE_URL": "https://www.sunray-cleaning.com",
+            "SUNRAY_ALLOW_INDEXING": "1",
+        }):
+            builder = runpy.run_path(str(ROOT / "tools" / "build-cloudflare-preview.py"))
+        verify_lastmod = builder["verified_sitemap_lastmod"]
+        snapshots = builder["SITEMAP_LASTMOD_SNAPSHOTS"]
+        expected = {}
+        for route in snapshots:
+            page_path = OUTPUT / route.strip("/") / "index.html"
+            if page_path.is_file():
+                lastmod = verify_lastmod(route, page_path.read_text(encoding="utf-8"))
+                if lastmod:
+                    expected[route] = lastmod
+        self.assertEqual(dated_entries, expected)
+
+        route = "/example/"
+        snapshot = '<link rel="canonical" href="{site-base}/example/"><meta name="robots" content="{robots}"><main>Reviewed copy</main>'
+        page = snapshot.replace("{site-base}", "https://www.sunray-cleaning.com").replace("{robots}", "index, follow")
+        digest = hashlib.sha256(snapshot.encode("utf-8")).hexdigest()
+        with patch.dict(snapshots, {route: ("2026-01-01", digest)}, clear=True):
+            self.assertEqual(verify_lastmod(route, page), "2026-01-01")
+            self.assertEqual(verify_lastmod(route, page.replace("Reviewed copy", "New copy")), "")
+            self.assertEqual(verify_lastmod("/unreviewed/", page), "")
 
     def test_production_crawl_controls_and_canonical(self):
         home = (OUTPUT / "index.html").read_text(encoding="utf-8")
