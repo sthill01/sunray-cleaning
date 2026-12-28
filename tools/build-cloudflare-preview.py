@@ -60,6 +60,17 @@ TRUSTINDEX_RIBBON_BADGE_SCRIPT = "https://cdn.trustindex.io/loader.js?dad74f2761
 TRUSTINDEX_REVIEWS_LIST_SCRIPT = "https://cdn.trustindex.io/loader.js?d4ea3017201f425a6276a60d5ef"
 TRUSTINDEX_FORM_TRUSTMARK_SCRIPT = "https://cdn.trustindex.io/loader-cert.js?6d94b5a7228542333c86bb33560"
 STYLE_ASSET_VERSION = "20260721-footer-badge-fix"
+QUOTE_JOURNEY_SCRIPT_VERSION = "quote-journey-1"
+ARTICLE_QUOTE_REFERRAL_ROUTES = {
+    "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",
+    "/blog/fall-cleaning-checklist-before-first-snow-park-city-heber/",
+    "/blog/kamas-oakley-recurring-kitchen-cleaning/",
+    "/blog/move-in-move-out-cleaning-park-city-heber-valley/",
+    "/blog/pre-fall-cleaning-plan-park-city-heber-midway/",
+    "/blog/summer-dust-pollen-smoke-cleaning-tips-park-city/",
+    "/blog/wasatch-county-move-in-cleaning-summer-relocations/",
+    "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/",
+}
 SITEMAP_LASTMOD_SNAPSHOTS = {
     route: (entry["date"], digest)
     for entry in json.loads((DATA / "sitemap-lastmod.json").read_text(encoding="utf-8"))
@@ -2487,6 +2498,9 @@ def inject_seo_enhancements(content: str, route: str, route_map: dict[str, str])
         content = content.replace("</main>", build_answer_network(content, route, route_map) + "\n</main>", 1)
     if route == "/" and "data-agent-webmcp" not in content:
         content = content.replace("</body>", AGENT_WEBMCP_SCRIPT + "\n</body>", 1)
+    if route in ARTICLE_QUOTE_REFERRAL_ROUTES and 'src="/quote-modal.js' not in content:
+        script = f'<script defer src="/quote-modal.js?v={QUOTE_JOURNEY_SCRIPT_VERSION}" data-quote-attribution-only></script>'
+        content = content.replace("</body>", script + "\n</body>", 1)
     return content
 
 
@@ -2582,11 +2596,9 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
                 value += "?v=kimball-deep-clean-1"
             elif route == "/service-location/park-city/":
                 value += "?v=park-city-quote-intents-1"
-            elif route in {
-                "/services/recurring-cleaning/",
-                "/services/deep-cleaning/",
-                "/service-location/heber-city/",
-            }:
+            elif route in {"/services/recurring-cleaning/", "/services/deep-cleaning/"}:
+                value += f"?v={QUOTE_JOURNEY_SCRIPT_VERSION}"
+            elif route == "/service-location/heber-city/":
                 value += "?v=both-cleaning-prices-1"
         elif rel_source.startswith("assets/"):
             value = asset_rel(route, rel_source)

@@ -20,15 +20,16 @@ function storage(initial = {}) {
   };
 }
 
-function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch, modal = null, triggers = [] }) {
+function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch, modal = null, triggers = [], headers = [], attributionOnly = false }) {
   const listeners = {};
   const location = new URL(url);
   const document = {
     referrer,
+    currentScript: { hasAttribute: (name) => attributionOnly && name === "data-quote-attribution-only" },
     body: { classList: { add() {}, remove() {} } },
     activeElement: null,
     addEventListener(name, callback) {
-      listeners[name] = callback;
+      (listeners[name] ||= []).push(callback);
     },
     querySelector(selector) {
       if (selector === "[data-quote-modal]") return modal;
@@ -38,6 +39,7 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
       return null;
     },
     querySelectorAll(selector) {
+      if (selector === ".site-header") return headers;
       if (selector === ".quote-form") return forms;
       if (selector === "[data-open-quote]") return triggers;
       return [];
@@ -65,13 +67,14 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     String,
     console,
   });
-  listeners.DOMContentLoaded();
+  listeners.DOMContentLoaded.forEach((callback) => callback());
   return {
     localStorage,
     sessionStorage,
     attribution: JSON.parse(localStorage.getItem("sunray_attribution_v2")),
     dataLayer: window.dataLayer,
-    keydown(event) { listeners.keydown(event); },
+    clickListenerCount: listeners.click?.length ?? 0,
+    keydown(event) { listeners.keydown.forEach((callback) => callback(event)); },
   };
 }
 
@@ -429,6 +432,67 @@ test("internal navigation and a direct return preserve the latest known AI refer
     assert.equal(next.acquisition_source, "claude");
     assert.equal(next.latest_touch_at, first.attribution.latest_touch_at);
   }
+});
+
+test("article entry keeps the original and latest ChatGPT or Google touch through contact", () => {
+  const site = "https://www.sunray-cleaning.com";
+  const cases = [
+    ["/blog/kamas-oakley-recurring-kitchen-cleaning/?utm_source=chatgpt.com", "https://chatgpt.com/", "ai_referral", "chatgpt", "chatgpt.com"],
+    ["/blog/wasatch-county-move-in-cleaning-summer-relocations/", "https://www.google.com/", "organic_search", "google", ""],
+  ];
+  let firstEntry;
+  for (const [path, referrer, channel, source, tag] of cases) {
+    const entry = runPage({ url: site + path, referrer, attributionOnly: true });
+    firstEntry ||= entry;
+    const contact = runPage({ url: site + "/contact/#quote-form", referrer: site + path, localStorage: entry.localStorage, sessionStorage: entry.sessionStorage });
+    assert.equal(entry.clickListenerCount, 0);
+    assert.equal(contact.clickListenerCount, 1);
+    assert.deepEqual(entry.dataLayer, []);
+    for (const touch of ["first_touch", "latest_touch"]) {
+      assert.equal(contact.attribution[touch + "_landing_page"], site + path);
+      assert.equal(contact.attribution[touch + "_referrer"], referrer);
+      assert.equal(contact.attribution[touch + "_utm_source"] || "", tag);
+    }
+    assert.equal(contact.attribution.first_touch_acquisition_channel, channel);
+    assert.equal(contact.attribution.acquisition_channel, channel);
+    assert.equal(contact.attribution.acquisition_source, source);
+  }
+  const laterPath = site + cases[1][0];
+  const later = runPage({ url: laterPath, referrer: cases[1][1], localStorage: firstEntry.localStorage, attributionOnly: true });
+  const contact = runPage({ url: site + "/contact/", referrer: laterPath, localStorage: later.localStorage });
+  assert.equal(contact.attribution.first_touch_landing_page, site + cases[0][0]);
+  assert.equal(contact.attribution.first_touch_acquisition_channel, "ai_referral");
+  assert.equal(contact.attribution.latest_touch_landing_page, laterPath);
+  assert.equal(contact.attribution.acquisition_channel, "organic_search");
+});
+
+test("the article script handles mobile navigation once and leaves link navigation alone", () => {
+  const listeners = { toggle: [], nav: [] };
+  const toggle = { ...element("button"), addEventListener: (_name, cb) => listeners.toggle.push(cb) };
+  const nav = { addEventListener: (_name, cb) => listeners.nav.push(cb) };
+  const classes = new Set();
+  const header = {
+    querySelector: (selector) => selector === ".nav-toggle" ? toggle : nav,
+    classList: {
+      toggle(value) {
+        if (classes.delete(value)) return false;
+        classes.add(value);
+        return true;
+      },
+      remove(value) { classes.delete(value); },
+    },
+  };
+  const article = runPage({ url: "https://www.sunray-cleaning.com/blog/", attributionOnly: true, headers: [header] });
+  assert.equal(listeners.toggle.length, 1);
+  assert.equal(listeners.nav.length, 1);
+  listeners.toggle[0]();
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.ok(classes.has("is-menu-open"));
+  listeners.nav[0]({ target: { closest: () => ({}) } });
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(classes.size, 0);
+  assert.equal(article.clickListenerCount, 0);
+  assert.deepEqual(article.dataLayer, []);
 });
 
 test("lookalike hosts are ordinary referrals and missing evidence stays unknown", () => {
