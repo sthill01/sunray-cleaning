@@ -1,4 +1,5 @@
 (function () {
+  var attributionOnly = document.currentScript && document.currentScript.hasAttribute("data-quote-attribution-only");
   var ctaEventNames = {
     quote: "sunray_quote_cta_click",
     call: "sunray_call_cta_click",
@@ -687,7 +688,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     updateAttributionFromPage();
-    document.addEventListener("click", handleCtaClick, true);
+    if (!attributionOnly) document.addEventListener("click", handleCtaClick, true);
 
     document.querySelectorAll(".site-header").forEach(function (header) {
       var toggle = header.querySelector(".nav-toggle");
@@ -708,6 +709,7 @@
       });
     });
 
+    if (attributionOnly) return;
     modal = document.querySelector("[data-quote-modal]");
     document.querySelectorAll(".quote-form").forEach(function (form) {
       ensureLeadSourceField(form);

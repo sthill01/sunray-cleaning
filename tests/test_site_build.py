@@ -399,6 +399,44 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('loading="lazy"', image)
             self.assertIn('decoding="async"', image)
 
+    def test_public_quote_scripts_and_article_contact_handoffs(self):
+        expected_articles = {
+            "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",
+            "/blog/fall-cleaning-checklist-before-first-snow-park-city-heber/",
+            "/blog/kamas-oakley-recurring-kitchen-cleaning/",
+            "/blog/move-in-move-out-cleaning-park-city-heber-valley/",
+            "/blog/pre-fall-cleaning-plan-park-city-heber-midway/",
+            "/blog/summer-dust-pollen-smoke-cleaning-tips-park-city/",
+            "/blog/wasatch-county-move-in-cleaning-summer-relocations/",
+            "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/",
+        }
+        contact = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
+        self.assertIn('id="quote-form"', contact)
+        self.assertEqual((ROOT / "quote-modal-gpt.js").read_bytes(), (OUTPUT / "quote-modal.js").read_bytes())
+        actual_articles = set()
+        for entry in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url"):
+            loc = entry.findtext("{*}loc")
+            route = urlsplit(loc).path
+            page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+            with self.subTest(route=route):
+                scripts = re.findall(r'<script\b[^>]*\bsrc="[^"]*quote-modal\.js(?:\?[^"]*)?"[^>]*>', page)
+                self.assertEqual(1, len(scripts))
+                self.assertIn('src="/quote-modal.js', scripts[0])
+                if "data-quote-attribution-only" in scripts[0]:
+                    actual_articles.add(route)
+                    self.assertEqual('<script defer src="/quote-modal.js?v=quote-journey-1" data-quote-attribution-only>', scripts[0])
+                    if route in {"/blog/kamas-oakley-recurring-kitchen-cleaning/", "/blog/wasatch-county-move-in-cleaning-summer-relocations/"}:
+                        self.assertEqual(1, page.count('class="nav-toggle"'))
+                    self.assertNotRegex(page, r'\bonclick\s*=|querySelector(?:All)?\(["\x27]\.nav-toggle')
+                    hrefs = re.findall(r'<a\b[^>]*\bhref="([^"]+)"', page)
+                    targets = [urlsplit(urljoin(loc, href)) for href in hrefs]
+                    quote_targets = [target for target in targets if target.netloc == urlsplit(loc).netloc and target.path == "/contact/"]
+                    self.assertTrue(quote_targets)
+                    self.assertTrue(all(target.fragment in {"", "quote-form"} for target in quote_targets))
+                if route in expected_articles | {"/services/deep-cleaning/", "/services/recurring-cleaning/"}:
+                    self.assertIsNone(entry.find("{*}lastmod"))
+        self.assertEqual(expected_articles, actual_articles)
+
     def test_residential_service_pages_explain_one_quote_for_both_visits(self):
         park_city = (OUTPUT / "service-location" / "park-city" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="park-city-route-priority-title"', park_city)
@@ -416,16 +454,22 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', page)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', page)
                 self.assertEqual(1, page.count("data-quote-both-prices"))
-                self.assertIn('src="/quote-modal.js?v=both-cleaning-prices-1"', page)
+                self.assertIn('src="/quote-modal.js?v=quote-journey-1"', page)
+                hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+                end = re.search(r'<section class="section section-navy cta-band">.*?</section>', page, re.DOTALL).group(0)
+                self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', end)
                 if slug == "deep-cleaning":
+                    self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>', hero)
+                    self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Request a deep-cleaning quote</a>', page)
+                    self.assertEqual(2, page.count("data-quote-deep-clean"))
                     self.assertRegex(page, r'[Cc]hoose <strong>Recurring cleaning</strong> in <strong>Service type</strong>')
                     self.assertIn('standalone visit, choose <strong>Deep clean</strong>', page)
                     self.assertIn('twice a month, preferably in the first and third weeks', page)
                 else:
                     self.assertIn('every other week', page)
-                    hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
                     self.assertIn("Our Park City route includes Silver Summit and Kimball Junction.", hero)
-                    self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', hero)
+                    self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', hero)
+                    self.assertEqual(1, page.count("data-quote-recurring"))
                     self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
                     self.assertIn('class="combined-prices-link" href="#combined-cleaning-prices">First deep clean and ongoing prices</a>', hero)
                     self.assertRegex(page, r'\.combined-prices-link\s*\{[^}]*display: inline-flex;[^}]*min-height: 44px;[^}]*margin-top: 12px;')
