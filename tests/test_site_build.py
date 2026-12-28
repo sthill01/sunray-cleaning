@@ -495,10 +495,46 @@ class SiteBuildTests(unittest.TestCase):
                 visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
                 self.assertEqual({visible_text(question): visible_text(answer) for question, answer in visible}, expected)
                 self.assertEqual(2, page.count("<details open>"))
+    def test_homepage_answers_deep_and_recurring_quote_questions(self):
+        source = (ROOT / "index-gpt.html").read_text(encoding="utf-8")
         homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
-        self.assertNotIn("data-quote-both-prices", homepage)
-        self.assertIn('src="/quote-modal.js"', homepage)
+        for page, fallback in ((source, "contact-gpt.html"), (homepage, "contact/")):
+            title = "Home Cleaning in Park City, Heber & Midway | Sun Ray Cleaning"
+            self.assertIn(f"<title>{title}</title>", page)
+            hero = re.search(r'<section class="hero">.*?</section>', page, re.DOTALL).group()
+            self.assertIn('<h1>Park City &amp; Heber Valley <span class="accent">home cleaning.</span></h1>', hero)
+            self.assertIn("recurring house cleaning, one-time deep cleans and move-in or move-out cleaning", hero)
+            self.assertIn("Park City, including Silver Summit and Kimball Junction, plus Heber City and Midway", hero)
+            self.assertIn(f'href="{fallback}#quote-form" data-open-quote>Get a quote</a>', hero)
+            self.assertIn('href="sms:+18016042189">Text for pricing</a>', hero)
+            self.assertNotRegex(hero, r'data-quote-(?:deep-clean|both-prices)|Airbnb|Share your size')
+            faq = re.search(r'<section class="section" id="faq">.*?</section>', page, re.DOTALL).group()
+            self.assertIn("How do I book a deep cleaning in Park City?", faq)
+            self.assertIn("A quote request doesn’t reserve a date.", faq)
+            self.assertIn("Confirm the scope, price and available date with Sun Ray before booking.", faq)
+            self.assertIn("city or neighborhood, approximate home size, preferred timing, pets and priorities", faq)
+            self.assertIn("Can I start with a deep clean and then schedule recurring visits?", faq)
+            self.assertIn("quote an optional first deep clean separately from weekly, biweekly or monthly visits", faq)
+            self.assertIn(f'<a class="button button-outline" href="{fallback}#quote-form" data-open-quote data-quote-deep-clean>Get a deep-clean quote</a>', faq)
+            self.assertIn(f'<a class="button button-outline" href="{fallback}#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', faq)
+            self.assertEqual(1, page.count("data-quote-deep-clean"))
+            self.assertEqual(1, page.count("data-quote-both-prices"))
+            self.assertEqual(1, page.count('<form class="quote-form"'))
+            self.assertNotRegex(faq, r'Airbnb|VRBO|turnover|\$\s*\d')
+
+        self.assertIn('src="/quote-modal.js?v=home-quote-intents-1"', homepage)
+        self.assertIn('action="/api/quote"', homepage)
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
         self.assertEqual(1, homepage.count('name="business-profile-verification"'))
+        schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', homepage, re.DOTALL).group(1))
+        structured = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
+        visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', faq, re.DOTALL)
+        visible_pairs = [(question, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", answer)).split())) for question, answer in visible]
+        self.assertEqual(len(visible_pairs), 4)
+        self.assertEqual(visible_pairs, [(item["name"], item["acceptedAnswer"]["text"]) for item in structured["mainEntity"]])
+        sitemap = ET.parse(OUTPUT / "sitemap.xml")
+        home_entry = next(entry for entry in sitemap.findall("{*}url") if entry.findtext("{*}loc") == "https://www.sunray-cleaning.com/")
+        self.assertIsNone(home_entry.find("{*}lastmod"))
 
     def test_location_pages_offer_local_combined_quotes(self):
         cases = (
@@ -589,7 +625,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('href="service-location/park-city/#combined-cleaning-prices">Silver Summit</a>', area_section)
         self.assertIn('href="service-location/kimball-junction/#combined-cleaning-prices">Kimball Junction</a>', area_section)
         self.assertIn("first deep clean followed by regular visits", area_section)
-        self.assertNotIn("data-quote-both-prices", homepage)
+        self.assertNotIn("data-quote-both-prices", area_section)
         self.assertEqual(1, homepage.count('name="business-profile-verification"'))
 
     def test_kimball_junction_standalone_condo_deep_clean_quote(self):
