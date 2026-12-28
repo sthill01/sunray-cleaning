@@ -439,6 +439,7 @@
     [
       ["", "Choose one"],
       ["Google Search or Maps", "Google Search or Maps"],
+      ["Google AI Overview or AI Mode", "Google AI Overview or AI Mode"],
       ["Google ad", "Google ad"],
       ["ChatGPT", "ChatGPT"],
       ["ChatGPT ad", "ChatGPT ad"],

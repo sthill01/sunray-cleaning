@@ -143,6 +143,8 @@ Store stable numeric identifiers in the ID fields. `utm_term` is the advertising
 
 The quote runtime adds an optional **How did you hear about us?** question, adapted from the existing `codex/helios-self-reported-lead-source-2026-08-31` work. Its `how-heard` value is retained in quote email and webhook payloads. GTM receives it as `self_reported_source` after successful submission. A customer can report ChatGPT even when the last observed click came from Google; both observations are retained separately.
 
+**Google AI Overview or AI Mode** is a voluntary self-report. Choosing it leaves observed Google attribution and click IDs unchanged. A Google referrer alone does not select this option.
+
 Each first and latest touch now has `acquisition_channel`, `acquisition_source`, and `acquisition_evidence` fields. Use the `first_touch_` and `latest_touch_` prefixes for each touch. The unprefixed fields describe the latest known acquisition touch and are included on `sunray_lead_form_submit`. These are classifications inferred from browser evidence, not platform-verified lead or booking outcomes.
 
 | Browser evidence, in precedence order | Acquisition channel | Evidence value |

@@ -548,3 +548,47 @@ test("optional self-report submits separately from observed attribution and reac
   assert.equal(event.acquisition_channel, "paid_google");
   assert.equal(event.referrer, undefined);
 });
+
+test("Google AI self-report is optional and leaves observed Google attribution intact", async () => {
+  const googleAi = "Google AI Overview or AI Mode";
+  const cases = [
+    { query: "", answer: googleAi, channel: "organic_search", evidence: "referrer" },
+    { query: "", answer: "", channel: "organic_search", evidence: "referrer" },
+    { query: "?gclid=G1", answer: googleAi, channel: "paid_google", evidence: "google_click_id" },
+  ];
+  for (const { query, answer, channel, evidence } of cases) {
+    const form = quoteForm();
+    let submitted;
+    const page = runPage({
+      url: "https://www.sunray-cleaning.com/contact/" + query,
+      referrer: "https://www.google.com/",
+      forms: [form],
+      fetch: async (_url, request) => {
+        submitted = request.body.values;
+        return { ok: true, json: async () => ({ ok: true, trackConversion: true, leadId: "sr_google" }) };
+      },
+    });
+    const field = form.fields.get("how-heard");
+    assert.equal(field.getAttribute("required"), null);
+    assert.equal(field.value, "");
+    assert.deepEqual(Array.from(field.children, (option) => option.value), [
+      "", "Google Search or Maps", googleAi, "Google ad", "ChatGPT", "ChatGPT ad",
+      "Gemini", "Claude", "Perplexity", "Copilot", "Brave Search", "Facebook or Instagram", "Referral", "Other",
+    ]);
+    if (answer) field.value = answer;
+    form.listeners.submit({ currentTarget: form, preventDefault() {} });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(submitted["how-heard"], answer);
+    for (const prefix of ["first_touch_", "latest_touch_"]) {
+      assert.equal(submitted[prefix + "acquisition_channel"], channel);
+      assert.equal(submitted[prefix + "acquisition_source"], "google");
+      assert.equal(submitted[prefix + "acquisition_evidence"], evidence);
+      assert.equal(submitted[prefix + "gclid"], query ? "G1" : "");
+    }
+    const events = page.dataLayer.filter((item) => item.event === "sunray_lead_form_submit");
+    assert.equal(events.length, 1);
+    assert.equal(events[0].event_id, "sr_google");
+    assert.equal(events[0].self_reported_source, answer || undefined);
+    assert.equal(events[0].acquisition_channel, channel);
+  }
+});
