@@ -607,6 +607,49 @@ class SiteBuildTests(unittest.TestCase):
         self.assertRegex(styles, r'\.nav-links\s*\{[^}]*max-height:[^;]*100svh[^;]*;\s*overflow-y: auto;')
         self.assertRegex(styles, r'\.header-actions,\s*\.nav-row > \.button\s*\{\s*justify-self: end;')
 
+    def test_red_ledges_prioritizes_recurring_cleaning_and_separates_the_first_visit(self):
+        route = "/service-location/red-ledges/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        title = "Red Ledges Recurring House Cleaning | Heber City, UT | Sun Ray"
+        description = "Request weekly, biweekly or monthly house cleaning for your Red Ledges home in Heber City. Ask for a separate quote for an optional first deep clean."
+        headline = "Recurring cleaning in Red Ledges"
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+        self.assertIn('<meta name="robots" content="index, follow">', page)
+        hero = re.search(r'<section class="page-hero red-ledges-hero">.*?</section>', page, re.DOTALL).group()
+        self.assertIn(f"<h1>{headline}</h1>", hero)
+        self.assertIn("weekly, biweekly or monthly house cleaning for Red Ledges homes in Heber City", hero)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', hero)
+        self.assertEqual(1, page.count("data-quote-recurring"))
+        self.assertIn("kitchen counters, bathrooms and entry floors every other week", page)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', page)
+        self.assertEqual(1, page.count("data-quote-both-prices"))
+        self.assertIn('href="../../services/deep-cleaning/">one-time deep cleaning</a>', page)
+        self.assertIn('private second homes in Red Ledges and elsewhere in <a href="../../service-location/heber-city/">Heber City</a>', page)
+        self.assertNotIn('second-home-cleaning-park-city', page.split('<main', 1)[1].split('</main>', 1)[0])
+        self.assertIn('href="../../services/move-in-move-out-cleaning/">residential move-in and move-out cleaning</a>', page)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', page)
+        self.assertIn('href="tel:+18016042189">Call Sun Ray</a>', page)
+        self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', page)
+        self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
+        self.assertIn('action="/api/quote"', page)
+        self.assertNotRegex(page, r"(?i)\bpreview\b|guest stays|guest-ready|turnover|airbnb|vrbo|\binsured\b|alt=\"[^\"]*red ledges")
+        schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        webpage = next(item for item in schema if item["@type"] == "WebPage")
+        self.assertEqual((title, description, headline), (webpage["name"], webpage["description"], webpage["headline"]))
+        faq = next(item for item in schema if item["@type"] == "FAQPage")
+        visible = re.findall(r'<details open>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
+        self.assertEqual(len(visible), 2)
+        self.assertEqual(
+            [(q, " ".join(html.unescape(re.sub(r"<[^>]+>", "", a)).split())) for q, a in visible],
+            [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
+        )
+        entry = next(node for node in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url") if node.findtext("{*}loc") == "https://www.sunray-cleaning.com" + route)
+        self.assertIsNone(entry.find("{*}lastmod"))
+
     def test_service_area_directory_prioritizes_neighborhoods_and_quote_choices(self):
         route = "/service-areas/"
         page = (OUTPUT / "service-areas/index.html").read_text(encoding="utf-8")

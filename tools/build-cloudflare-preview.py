@@ -2477,7 +2477,7 @@ def inject_seo_enhancements(content: str, route: str, route_map: dict[str, str])
         else:
             content = content.replace("</main>", gallery_section + "\n</main>", 1)
     if (
-        route != "/service-areas/"
+        route not in {"/service-areas/", "/service-location/red-ledges/"}
         and route not in INTENT_FOCUSED_ROUTES
         and "seo-answer-network" not in content
         and "</main>" in content
