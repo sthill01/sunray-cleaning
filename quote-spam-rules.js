@@ -147,13 +147,28 @@ const HOUSEHOLD_SHORTHAND = [
   /^\d{1,2} (?:rec[aá]maras?|habitaciones?|dormitorios?) (?:y )?\d{1,2} ba[nñ]os?$/,
 ];
 
-function isHouseholdShorthand(text) {
-  const note = text.replace(/[.!?]+$/g, "").replace(/(?:,\s*|\s+)(?:please|por favor)$/, "");
-  const fragments = note.replace(/,\s*(?=starting )/g, " ").split(/[,;]|\.(?=\s)/);
-  return fragments.length <= 2 && fragments.every((fragment) => {
+function isRecognizedShortNote(text) {
+  const note = text.replace(/[.!?]+$/g, "");
+  if (DISCOVERY_NOTE.test(note)) return true;
+
+  const fragments = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
+    .replace(/,\s*(?=starting )/g, " ").split(/[,;]|\.(?=\s)/);
+  if (fragments.length > 3) return false;
+
+  let hasReferral = false;
+  let hasHouseholdDetail = false;
+  for (const fragment of fragments) {
+    if (DISCOVERY_NOTE.test(fragment.trim())) {
+      if (hasReferral) return false;
+      hasReferral = true;
+      continue;
+    }
+
     const short = fragment.replace(/[^a-záéíóúüñ0-9.]+/g, " ").trim();
-    return HOUSEHOLD_SHORTHAND.some((pattern) => pattern.test(short));
-  });
+    if (!HOUSEHOLD_SHORTHAND.some((pattern) => pattern.test(short))) return false;
+    hasHouseholdDetail = true;
+  }
+  return hasHouseholdDetail;
 }
 
 export function getHighConfidenceSpamReasons(quote) {
@@ -241,8 +256,7 @@ export function looksLikeEnglishOrSpanish(value) {
 
   if (letterWords.some((word) => /\d/.test(word) && /[a-z]/i.test(word) && word.length >= 5)) return false;
   if (letterWords.some((word) => /^[bcdfghjklmnpqrstvwxyz]{5,}$/i.test(word))) return false;
-  if (isHouseholdShorthand(text)) return true;
-  if (DISCOVERY_NOTE.test(text.replace(/[.!?]+$/g, ""))) return true;
+  if (isRecognizedShortNote(text)) return true;
 
   let languageHits = 0;
   let meaningfulHits = 0;

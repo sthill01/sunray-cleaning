@@ -179,6 +179,8 @@ for (const path of [...handlers, {
       "Every other Thurs.", "Dos perros pequeños", "No tengo mascotas",
       "Recommended by Gemini", "Referred by a friend", "Found on Google", "ChatGPT referral",
       "ChatGPT sent me", "AI search", "2 baths",
+      "Every 2 weeks. 2 dogs. No bleach.", "Referred by ChatGPT. No bleach.",
+      "2 dogs; Recommended by Gemini; no harsh chemicals.",
     ];
     for (const [index, message] of notes.entries()) {
       const field = index % 2 === 0 ? "notes" : "message";
@@ -229,11 +231,14 @@ for (const path of [...handlers, {
       [{ notes: "Every 2 weeks zx8rrx" }, "message_not_english_or_spanish"],
       [{ notes: "Every 2 weeks. 清掃希望" }, "message_not_english_or_spanish"],
       [{ notes: "Every two weeks, looked like a fit" }, "message_not_english_or_spanish"],
-      [{ notes: "Every 2 weeks. 2 dogs. No bleach." }, "message_not_english_or_spanish"],
+      [{ notes: "Every 2 weeks. 2 dogs. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Every 2 weeks. 2 dogs. No bleach. 2 baths." }, "message_not_english_or_spanish"],
       [{ notes: "No bleach, miscellaneous offer" }, "message_not_english_or_spanish"],
       [{ notes: "3BR/2.75BA" }, "message_not_english_or_spanish"],
       [{ notes: "Google Maps, looked like a fit" }, "message_not_english_or_spanish"],
-      [{ notes: "Referred by ChatGPT. No bleach." }, "message_not_english_or_spanish"],
+      [{ notes: "Referred by ChatGPT. Recommended by Gemini." }, "message_not_english_or_spanish"],
+      [{ notes: "Referred by ChatGPT. No bleach. Recommended by Gemini." }, "message_not_english_or_spanish"],
+      [{ notes: "Referred by ChatGPT. No bleach. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Google Maps sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Recommended by Gemini, unrelated offer" }, "message_not_english_or_spanish"],
       [{ notes: "ChatGPT referral package" }, "message_not_english_or_spanish"],
