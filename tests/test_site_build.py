@@ -1104,6 +1104,12 @@ class SiteBuildTests(unittest.TestCase):
         comparison = article("recurring-vs-deep-cleaning-which-service-need")
         provider = article("how-to-choose-recurring-cleaning-service-park-city")
         kamas = article("kamas-oakley-home-cleaning-eastern-summit-county")
+        self.assertIn("Does every recurring visit include descaling?", kamas)
+        self.assertIn("confirm which surfaces and tasks your quote covers", kamas)
+        self.assertNotIn("effective every time", kamas)
+        self.assertNotIn("HEPA-filtered", kamas)
+        self.assertIn("data-quote-recurring", kamas)
+        self.assertIn("data-quote-both-prices", kamas)
         construction = article("post-construction-cleaning-new-builds-heber-valley")
         quote_sections = [
             comparison, provider,
