@@ -234,7 +234,17 @@ const VISIT_TIME_NOTE = new RegExp(
   `^(?:${RECURRING_NOTE_CADENCE}(?:(?:, ?| (?:on )?)${VISIT_DAY})?|${VISIT_DAY}) ` +
   `(?:(?:from )?${VISIT_CLOCK_TIME}(?: *[-–—] *| to )${VISIT_CLOCK_TIME}|(?:before|after) ${VISIT_CLOCK_TIME})[.!?]*$`,
 );
+const OFFICE_ROOM = "(?:(?:my|our|the) )?(?:home )?office";
+const OFFICE_EXCLUSION = `(?:no (?:home )?office|(?:skip|exclude) ${OFFICE_ROOM}|leave ${OFFICE_ROOM} (?:alone|out))`;
+const REMOTE_WORK = `(?:wfh|(?:i|we) work (?:from home|remotely)|working remotely)(?: (?:on )?${SCHEDULE_WEEKDAY})?`;
 const HOME_OFFICE_NOTE = new RegExp(`^(?:${[
+  `${REMOTE_WORK}(?:(?:[.,] | [-–—] | )(?:please )?${OFFICE_EXCLUSION})?`,
+  `(?:please )?${OFFICE_EXCLUSION}`,
+  `${OFFICE_ROOM} (?:excluded|off[ -]limits|closed)`,
+  `(?:please )?(?:leave |keep )?${OFFICE_ROOM} door closed`,
+  `(?:dogs?|cats?) in ${OFFICE_ROOM}`,
+  "(?:no vacuuming|quiet) during (?:work )?(?:calls|meetings)",
+  "(?:sin oficina|no entrar a (?:la |mi )?oficina|no limpiar (?:la |mi )?oficina)",
   "(?:the |my |our )?(?:living room|guest room|bedroom) (?:is|doubles as) (?:my|our) (?:home )?office",
   `(?:i|we) work from home(?: on ${WEEKDAY}s?| every ${WEEKDAY})?`,
   `work calls? (?:from )?${WORK_CALL_TIME}(?: *[-–—] *| to )${WORK_CALL_TIME}(?:, (?:the )?(?:home )?office last)?`,

@@ -259,7 +259,44 @@ test("the recurring cleaning work-from-home example passes the shared spam filte
   }), []);
 });
 
+test("home office wording does not exempt blocked brands or sales pitches", async () => {
+  const { getHighConfidenceSpamReasons, BLOCKED_BRAND_REASON, REVIEW_REMOVAL_PITCH_REASON, PARTNERSHIP_PITCH_REASON } = await importSource("quote-spam-rules.js");
+  for (const [notes, reason] of [
+    ["WFH. Openbook Capital", BLOCKED_BRAND_REASON],
+    ["WFH Tuesdays. We can remove negative Google reviews for your business.", REVIEW_REMOVAL_PITCH_REASON],
+    [`WFH. ${annualPartnerPitch}`, PARTNERSHIP_PITCH_REASON],
+  ]) {
+    assert.ok(getHighConfidenceSpamReasons({ phone: "435-555-0142", notes }).includes(reason));
+  }
+});
+
 const homeOfficeNotes = [
+  "WFH",
+  "WFH Tuesdays",
+  "WFH, please knock",
+  "I work remotely",
+  "Working remotely",
+  "No office",
+  "Office off limits",
+  "Leave office alone",
+  "Office excluded",
+  "Exclude office",
+  "Exclude my office",
+  "No vacuuming during calls",
+  "Office closed",
+  "Office off-limits",
+  "Dogs in office",
+  "Quiet during meetings",
+  "WFH - skip office",
+  "WFH. Skip office.",
+  "I work from home, skip office",
+  "Office door closed",
+  "Please leave office door closed",
+  "No entrar a la oficina",
+  "Sin oficina",
+  "No limpiar la oficina",
+  "Trabajo desde casa",
+  "Trabajo en casa",
   "Living room is my office",
   "The living room is my office",
   "I work from home",
@@ -633,6 +670,9 @@ for (const path of [...handlers, {
       [{ notes: "Weekly 2400sqft", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Weekly 2400sqft", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Weekly 2400sqft", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "WFH Tuesdays. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ message: "Office excluded. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "WFH zx8rrx" }, "message_not_english_or_spanish"],
       [{ notes: "Office" }, "message_not_english_or_spanish"],
       [{ notes: "I work from home. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ message: "Kitchen first, office last. Wholesale inventory." }, "message_not_english_or_spanish"],
