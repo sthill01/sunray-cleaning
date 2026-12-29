@@ -178,6 +178,17 @@ const DISCOVERY_NOTE = new RegExp(`^(?:${[
   "ai search",
 ].join("|")})$`);
 
+// These referral variants only match a whole note, not a mixed-note fragment.
+const REFERRAL_BUSINESS = "sun ray(?: cleaning(?: services)?)?";
+const DIRECT_REFERRAL_NOTE = new RegExp(`^(?:${[
+  `(?:(?:i|we) )?found (?:via|through) ${DISCOVERY_SOURCE}`,
+  `${DISCOVERY_SOURCE} referred (?:me|us)`,
+  `${DISCOVERY_SOURCE} recommended your (?:company|services?)`,
+  `${DISCOVERY_SOURCE} suggested (?:you|your (?:company|services?)|${REFERRAL_BUSINESS})`,
+  `${DISCOVERY_SOURCE} (?:me|nos) recomend[oó] (?:su (?:empresa|servicios?)|(?:a )?${REFERRAL_BUSINESS})`,
+  `(?:(?:los|las) )?encontr[eé] (?:en|por|a trav[eé]s de) ${DISCOVERY_SOURCE}`,
+].join("|")})$`);
+
 // Recognize complete household notes without adding generic words to the language dictionaries.
 const HOUSEHOLD_SHORTHAND = [
   new RegExp(`^(?:${MONTHLY_VISITS}|${ALTERNATE_WEEKS}|${ALTERNATE_WEEKS}(?:, ?| )or ${MONTHLY_VISITS}|${MONTHLY_VISITS}(?:, ?| )or ${ALTERNATE_WEEKS})$`),
@@ -201,6 +212,7 @@ const HOUSEHOLD_SHORTHAND = [
 
 function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
+  if (DIRECT_REFERRAL_NOTE.test(note.replace(/^[¡¿]+/, ""))) return true;
   if (DISCOVERY_NOTE.test(note) || LOCAL_PLACE_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
 
   // Keep commas before a cadence alternative or a Utah suffix within their fragment.

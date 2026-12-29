@@ -134,6 +134,19 @@ test("review language alone does not match the Google review removal campaign", 
 });
 
 const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+const directReferralNotes = [
+  "ChatGPT referred me",
+  "ChatGPT suggested Sun Ray",
+  "Found via Google",
+  "ChatGPT recommended your company",
+  "ChatGPT me recomendó su servicio",
+  "Found through Google Maps.",
+  "Gemini referred us!",
+  "Perplexity suggested your services",
+  "¡Los encontré en Google!",
+  "Google AI Mode nos recomendó su empresa.",
+  "ChatGPT me recomendo a Sun Ray Cleaning Services",
+];
 const seoAuditCritique = "We identified some potential SEO, AEO & SMM improvement areas on your website that could be limiting organic traffic and search rankings.";
 const seoAuditOffer = "We would love to help you address these gaps and improve your online visibility. If interested. May I send you a quote/package/proposal?";
 const searchRankingPitch = "I looked up your website to see how it sits on Google. It is not coming up for the searches your customers are actually doing. I do SEO for local businesses and I can tell you exactly where to start.";
@@ -266,6 +279,9 @@ for (const path of [...handlers, {
     ];
     const quoteCases = [
       ...notes.map((message, index) => ({ message, encoding: encodings[index % encodings.length] })),
+      ...directReferralNotes.flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field })),
+      )),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
       ...localNotes.flatMap((message) => encodings.flatMap((encoding) =>
@@ -350,6 +366,17 @@ for (const path of [...handlers, {
       [{ notes: "Recommended by Gemini, unrelated offer" }, "message_not_english_or_spanish"],
       [{ notes: "ChatGPT referral package" }, "message_not_english_or_spanish"],
       [{ notes: "AI search promotion" }, "message_not_english_or_spanish"],
+      [{ notes: "ChatGPT referred me. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "ChatGPT suggested Sun Ray. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Found via Google. Recommended by Gemini." }, "message_not_english_or_spanish"],
+      [{ message: "ChatGPT me recomendó su servicio. Oferta patrocinada." }, "message_not_english_or_spanish"],
+      [{ notes: "ChatGPT referred me. Limpeza agendada." }, "message_not_english_or_spanish"],
+      [{ notes: "Found via Google", message: "https://example.com/offer" }, "url_in_quote"],
+      [{ notes: "ChatGPT referred me", phone: "44 20 7946 0958" }, "invalid_us_phone"],
+      [{ notes: "ChatGPT suggested Sun Ray", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "ChatGPT recommended your company", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "ChatGPT me recomendó su servicio", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Found via Google", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Ski season only, sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Monthly Dec. – Mar. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Temporada de esquí. Oferta patrocinada." }, "message_not_english_or_spanish"],
