@@ -408,6 +408,9 @@ class SiteBuildTests(unittest.TestCase):
                     normalized = page_path.read_text(encoding="utf-8").replace(
                         "https://www.sunray-cleaning.com", "{site-base}"
                     ).replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="{robots}">')
+                    normalized = normalized.replace(
+                        f'src="{QUOTE_SCRIPT_URL}">', 'src="/quote-modal.js?v={quote-version}">'
+                    )
                     if hashlib.sha256(normalized.encode("utf-8")).hexdigest() == digest:
                         expected[route] = reviewed_date
         self.assertEqual(dated_entries, expected)
@@ -428,6 +431,26 @@ class SiteBuildTests(unittest.TestCase):
             self.assertEqual(verify_lastmod(route, page), "2026-01-01")
             self.assertEqual(verify_lastmod(route, page.replace("Reviewed copy", "New copy")), "")
             self.assertEqual(verify_lastmod("/unreviewed/", page), "")
+
+    def test_quote_version_preserves_reviewed_dates_but_content_and_script_changes_do_not(self):
+        builder = runpy.run_path(str(ROOT / "tools" / "build-cloudflare-preview.py"))
+        verify = builder["verified_sitemap_lastmod"]
+        route = "/example/"
+        for prefix in ("<script", "<script defer"):
+            page = f'<main>Quote</main>{prefix} src="{QUOTE_SCRIPT_URL}"></script>'
+            reviewed = page.replace(QUOTE_SCRIPT_URL, "/quote-modal.js?v={quote-version}")
+            digest = hashlib.sha256(reviewed.encode()).hexdigest()
+            with patch.dict(builder["SITEMAP_LASTMOD_SNAPSHOTS"], {route: ("2026-01-01", digest)}):
+                self.assertEqual(verify(route, page), "2026-01-01")
+                with patch.dict(verify.__globals__, {"QUOTE_MODAL_ASSET_VERSION": "next-release"}):
+                    changed = page.replace(QUOTE_SCRIPT_URL, "/quote-modal.js?v=next-release")
+                    self.assertEqual(verify(route, changed), "2026-01-01")
+                    for edit in ("New quote", "Different content"):
+                        self.assertEqual(verify(route, changed.replace("Quote", edit)), "")
+                    self.assertEqual(verify(route, changed.replace("quote-modal.js", "other.js")), "")
+                    self.assertEqual(verify(route, changed.replace("next-release", "next-release&mode=test")), "")
+                    self.assertEqual(verify(route, changed.replace(" src=", " async src=")), "")
+                    self.assertEqual(verify(route, changed.split("<script")[0]), "")
 
     def test_production_crawl_controls_and_canonical(self):
         home = (OUTPUT / "index.html").read_text(encoding="utf-8")
