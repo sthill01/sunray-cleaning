@@ -2177,13 +2177,13 @@ def build_answer_network(content: str, route: str, route_map: dict[str, str]) ->
         lead = "Request weekly, biweekly or monthly cleaning for your home or condo in Silver Summit or Kimball Junction, or get a quote for a one-time deep clean."
         quote_url = html.escape(route_to_clean_rel(route, "/contact/")) + "#quote-form"
         quote_actions = f"""
-        <div class="cta-actions">
+        <div style="display:grid;gap:10px;margin-top:12px;max-width:24rem">
           <a class="button button-yellow" href="{quote_url}" data-open-quote data-quote-recurring>Recurring cleaning quote</a>
           <a class="button button-outline" href="{quote_url}" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>
         </div>"""
         quote_guidance = "Share your home size, preferred timing and rooms that need extra attention."
         contact_actions = f"""
-        <div class="cta-actions">
+        <div style="display:grid;gap:10px;margin-top:12px;max-width:24rem">
           <a class="button button-outline" href="tel:{PHONE}">Call {PHONE_DISPLAY}</a>
           <a class="button button-outline" href="sms:{PHONE}">Text Sun Ray</a>
         </div>"""

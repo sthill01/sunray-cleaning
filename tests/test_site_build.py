@@ -499,6 +499,9 @@ class SiteBuildTests(unittest.TestCase):
         ], [(urljoin(route, href), intent, label) for href, intent, label in choices])
         self.assertIn('href="tel:+18016042189">Call (801) 604-2189</a>', contact)
         self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', contact)
+        for card in (options, contact):
+            self.assertNotIn('class="cta-actions"', card)
+            self.assertIn('<div style="display:grid;gap:10px;margin-top:12px;max-width:24rem">', card)
         self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
 
     def test_cleaning_comparison_guide_preserves_quote_intents_and_local_links(self):
