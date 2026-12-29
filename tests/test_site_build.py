@@ -1733,7 +1733,9 @@ class SiteBuildTests(unittest.TestCase):
         for slug in ("recurring-cleaning", "deep-cleaning"):
             with self.subTest(service=slug):
                 page = (OUTPUT / "services" / slug / "index.html").read_text(encoding="utf-8")
-                self.assertIn('href="../../service-location/park-city/#park-city-route-priority-title">Silver Summit</a>', page)
+                anchor = "combined-cleaning-prices" if slug == "recurring-cleaning" else "park-city-route-priority-title"
+                self.assertIn(f'href="../../service-location/park-city/#{anchor}">Silver Summit</a>', page)
+                self.assertEqual(park_city.count(f'id="{anchor}"'), 1)
                 self.assertIn('href="../../service-location/kimball-junction/">Kimball Junction</a>', page)
                 self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', page)
                 both_prices = 'href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>'
