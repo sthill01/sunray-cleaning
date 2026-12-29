@@ -2036,7 +2036,7 @@ def enhance_utility_bar(content: str) -> str:
         return content
     return content.replace("</head>", """  <style>
     .utility-contact-actions { display: inline-flex; align-items: center; gap: 12px; flex: none; }
-    .utility-contact-actions a { display: inline-flex; align-items: center; min-height: 28px; text-decoration: underline; }
+    .utility-contact-actions a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
     .utility-contact-actions a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   </style>
 </head>""", 1)
