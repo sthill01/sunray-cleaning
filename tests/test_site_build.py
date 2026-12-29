@@ -104,6 +104,25 @@ class SiteBuildTests(unittest.TestCase):
         target = (OUTPUT / guide.strip("/") / "index.html").read_text(encoding="utf-8")
         self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{guide}">', target)
 
+    def test_recurring_cleaning_work_from_home_faq_matches_visible_answer(self):
+        page = (OUTPUT / "services/recurring-cleaning/index.html").read_text(encoding="utf-8")
+        question = "What if I work from home during a cleaning?"
+        matches = re.findall(rf'<details><summary>{re.escape(question)}</summary><div class="answer">(.*?)</div></details>', page, re.DOTALL)
+        self.assertEqual(1, len(matches))
+        answer = matches[0]
+        self.assertIn("<strong>Notes</strong>", answer)
+        self.assertIn("Every other week, please start in the kitchen.", answer)
+        self.assertIn("work calls in the living room from 9 to 11 a.m.", answer)
+        self.assertIn("confirm the timing and room order before booking.", answer)
+        self.assertNotIn("data-open-quote", answer)
+        paragraphs = re.findall(r"<p>(.*?)</p>", answer, re.DOTALL)
+        visible = " ".join(html.unescape(re.sub(r"<[^>]+>", "", " ".join(paragraphs))).split())
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        faq = [item for item in graph if item["@type"] == "FAQPage"]
+        self.assertEqual(1, len(faq))
+        entries = [entry["acceptedAnswer"]["text"] for entry in faq[0]["mainEntity"] if entry["name"] == question]
+        self.assertEqual([visible], entries)
+
     def test_pet_household_guide_keeps_its_route_and_quote_options(self):
         route = "/blog/eco-friendly-cleaning-park-city-heber-valley/"
         canonical = "https://www.sunray-cleaning.com" + route
