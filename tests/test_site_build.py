@@ -1225,6 +1225,17 @@ class SiteBuildTests(unittest.TestCase):
         webpage = next(node for node in graph if node.get("@id") == canonical + "#webpage")
         self.assertEqual(description, webpage["description"])
 
+    def test_contact_spanish_help_matches_the_quote_form(self):
+        page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
+        help_text = re.search(r'<details class="quote-help-es" lang="es">(.*?)</details>', page, re.DOTALL)[1]
+        form = re.search(r'<form class="quote-form".*?</form>', page, re.DOTALL)[0]
+        for label in ("Recurring cleaning", "Deep clean", "Deep + recurring cleaning", "Request my quote"):
+            self.assertIn(f">{label}</strong>", help_text)
+            self.assertIn(f">{label}</", form)
+        self.assertIn("Limpieza cada dos semanas", help_text)
+        self.assertIn("No incluya la dirección exacta ni códigos de acceso", help_text)
+        self.assertIn("La cita se confirma por separado", help_text)
+
     def test_contact_uses_one_inline_quote_form_and_fragment_links(self):
         page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
         forms = re.findall(r'<form class="quote-form"[^>]*>.*?</form>', page, re.DOTALL)

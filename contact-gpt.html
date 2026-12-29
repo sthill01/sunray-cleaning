@@ -22,6 +22,9 @@
     .contact-intro .lead { margin-bottom: 0; }
     #quote-form { min-width: 0; padding: clamp(16px, 3vw, 32px); }
     #quote-form .field :is(input, select, textarea) { min-width: 0; font-size: 1rem; }
+    .quote-help-es { margin-bottom: 10px; color: var(--navy); }
+    .quote-help-es summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .quote-help-es p { margin: 0 0 12px; line-height: 1.5; }
     #quote-form:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
     @media (max-width: 680px) {
       .contact-quote-grid .form-actions a[href^="sms:"] {
@@ -55,6 +58,14 @@
       <p class="lead">Tell us about your home and the cleaning you’d like. Request weekly, every-other-week or monthly visits, or a one-time deep clean.</p>
     </div>
     <div class="quote-form-card" id="quote-form" tabindex="-1">
+      <details class="quote-help-es" lang="es">
+        <summary>Ayuda en español</summary>
+        <p>En <strong lang="en">Service type</strong>, elija <strong lang="en">Recurring cleaning</strong> para limpieza semanal, cada dos semanas o mensual. Para una sola limpieza profunda, elija <strong lang="en">Deep clean</strong>.</p>
+        <p>Si quiere empezar con una limpieza profunda y seguir con visitas regulares, elija <strong lang="en">Deep + recurring cleaning</strong>. En <strong lang="en">Notes</strong> puede escribir en español y pedir los dos precios por separado.</p>
+        <p>Indique la ciudad o el vecindario de la vivienda, el tamaño de la casa, su nombre y teléfono. No incluya la dirección exacta ni códigos de acceso.</p>
+        <p>En <strong lang="en">When and how often?</strong> indique la frecuencia que prefiere. Por ejemplo, “Limpieza cada dos semanas”.</p>
+        <p>Pulse <strong lang="en">Request my quote</strong> para enviar la solicitud. La cita se confirma por separado.</p>
+      </details>
 <form class="quote-form" name="Sun Ray GPT Quote Request" data-name="Sun Ray GPT Quote Request" method="post" action="#">
   <div class="field-grid">
     <label class="field">Service type<select name="service-type" required><option value="">Choose one</option><option>Recurring cleaning</option><option>Deep clean</option><option>Move-in / move-out</option><option>Airbnb / VRBO turnover</option><option>Not sure yet</option></select></label>
