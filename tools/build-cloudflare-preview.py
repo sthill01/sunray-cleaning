@@ -2718,7 +2718,10 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
             '<p>How to remove winter grit and ice-melt residue from wood, stone, tile, vinyl, carpet and entryway mats.</p>'
             '<span class="learn">Read guide</span></a>'
         )
-        content = content.replace('<div class="blog-grid">', f'<div class="blog-grid">{winter_guide_card}', 1)
+        if route == "/services/deep-cleaning/":
+            content = content.replace("<!-- deep-cleaning-winter-guide -->", winter_guide_card, 1)
+        else:
+            content = content.replace('<div class="blog-grid">', f'<div class="blog-grid">{winter_guide_card}', 1)
 
     service_dropdown = (
         '<div class="nav-dropdown">'
