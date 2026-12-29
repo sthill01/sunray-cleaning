@@ -1922,7 +1922,8 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("Sun Ray quotes each deep clean individually based on the home size, current condition", deep)
         self.assertIn("Sun Ray provides a property-specific quote for deep cleaning.", deep)
         article = (OUTPUT / "blog" / "local-cleaning-services-vs-national-apps-park-city" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("compare the scope and time allowed for each cleaning quote", article)
+        self.assertIn("Compare quotes for the same rooms and visit frequency.", article)
+        self.assertIn('Sun Ray prices <a href="../../services/recurring-cleaning/">recurring cleaning</a> by quote.', article)
         self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/blog/local-cleaning-services-vs-national-apps-park-city/">', article)
         for path in (OUTPUT / "llms.txt", OUTPUT / ".well-known" / "agent-skills" / "request-cleaning-quote" / "SKILL.md"):
             self.assertIn("property-specific, quote-only pricing", path.read_text(encoding="utf-8"))
@@ -1933,6 +1934,40 @@ class SiteBuildTests(unittest.TestCase):
             with self.subTest(path=path.relative_to(OUTPUT)):
                 self.assertIsNone(re.search(r"\$\s*\d|\b\d+(?:\.\d+)?\s*(?:USD|dollars)\b", content, re.IGNORECASE))
                 self.assertIsNone(re.search(r'"(?:priceRange|priceCurrency|lowPrice|highPrice)"\s*:', content))
+
+    def test_park_city_provider_comparison_matches_article_and_blog_card(self):
+        route = "/blog/local-cleaning-services-vs-national-apps-park-city/"
+        canonical = "https://www.sunray-cleaning.com" + route
+        title = "Compare recurring cleaners in Park City"
+        description = (
+            "Compare a local service and a booking app for recurring house cleaning in Park City. "
+            "Ask who returns, who handles changes and what the quote includes."
+        )
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f"<title>{title} | Sun Ray Cleaning</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title} | Sun Ray Cleaning">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn(f"<h1>{title}</h1>", page)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', page)
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        for detail in ("Silver Summit or Kimball Junction", "room priorities to a substitute",
+                       "who can approve a change", "total per visit", "Kimball Junction condo",
+                       "Leave entry codes and other access details off the form."):
+            self.assertIn(detail, page)
+        article_graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        posting = next(node for node in article_graph if node["@type"] == "BlogPosting")
+        self.assertEqual((canonical, title, description), (posting["url"], posting["headline"], posting["description"]))
+        self.assertIn({"@type": "Service", "name": "Recurring house cleaning"}, posting["about"])
+
+        blog = (OUTPUT / "blog/index.html").read_text(encoding="utf-8")
+        card = re.search(rf'<a class="blog-card" href="[^"]*{re.escape(route)}"[^>]*>.*?</a>', blog, re.DOTALL).group(0)
+        self.assertIn(f"<h3>{title}</h3><p>{description}</p>", card)
+        blog_graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', blog, re.DOTALL).group(1))["@graph"]
+        cards = next(node for node in blog_graph if node["@type"] == "ItemList")["itemListElement"]
+        listing = next(item["item"] for item in cards if item["url"] == canonical)
+        self.assertEqual((title, description), (listing["headline"], listing["description"]))
+        self.assertNotRegex(page + blog, r"(?i)why local cleaning services beat national apps|local cleaning companies outperform national booking apps")
 
     def test_summer_dust_article_links_to_canonical_services_and_areas(self):
         route = "blog/summer-dust-pollen-smoke-cleaning-tips-park-city"

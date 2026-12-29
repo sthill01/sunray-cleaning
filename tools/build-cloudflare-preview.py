@@ -917,7 +917,7 @@ BLOG_POST_SEO = {
         "image": "/assets/photo-kitchen.jpg",
     },
     "/blog/local-cleaning-services-vs-national-apps-park-city/": {
-        "service": "Local cleaning services vs national apps",
+        "service": "Recurring house cleaning",
         "location": "Park City, Utah",
         "image": "/assets/heber-city-residential-kitchen-cleaning-sun-ray.jpg",
     },
