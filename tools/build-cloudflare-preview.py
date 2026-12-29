@@ -2564,7 +2564,7 @@ SUMMIT_QUOTE_LAYOUT = """
 
 
 def inject_seo_enhancements(content: str, route: str, route_map: dict[str, str]) -> str:
-    if route in {"/service-location/jeremy-ranch/", "/service-location/pinebrook/", "/service-location/oakley/"}:
+    if route in {"/service-location/jeremy-ranch/", "/service-location/pinebrook/", "/service-location/oakley/", "/service-location/kimball-junction/", "/services/deep-cleaning/"}:
         content = content.replace("</head>", SUMMIT_QUOTE_LAYOUT + "</head>", 1)
     canonical = f'<link rel="canonical" href="{html.escape(absolute_url(route))}">'
     llms = '<link rel="alternate" type="text/markdown" href="/llms.txt" title="Sun Ray Cleaning LLM summary">'
