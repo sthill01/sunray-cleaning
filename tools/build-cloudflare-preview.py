@@ -835,7 +835,7 @@ BLOG_POST_SEO = {
         "image": "/assets/sun-ray-clean-kitchen-sink-luxury-detail-13.jpg",
     },
     "/blog/red-ledges-home-cleaning-guide-luxury-heber-homeowners/": {
-        "service": "Luxury home cleaning",
+        "service": "Recurring house cleaning",
         "location": "Red Ledges, Heber City, Utah",
         "image": "/assets/sun-ray-luxury-bedroom-cleaning-detail-26.jpg",
     },

@@ -790,6 +790,49 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn(f'id="{anchor}"', page)
                     self.assertIn('action="/api/quote"', page)
 
+    def test_red_ledges_guide_and_related_residential_quote_guidance(self):
+        red_ledges = "red-ledges-home-cleaning-guide-luxury-heber-homeowners"
+        related = (
+            "getting-park-city-home-ready-for-summer-guests",
+            "deer-valley-luxury-home-cleaning",
+            "heber-city-move-in-move-out-cleaning",
+        )
+        for slug in (red_ledges, *related):
+            with self.subTest(slug=slug):
+                page = (OUTPUT / "blog" / slug / "index.html").read_text(encoding="utf-8")
+                schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)[1])["@graph"]
+                faq = next(node for node in schema if node["@type"] == "FAQPage")
+                visible_faq = re.findall(r'<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>', page, re.DOTALL)
+                self.assertEqual(
+                    [(html.unescape(q), html.unescape(a)) for q, a in visible_faq],
+                    [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+                )
+                article = page.split('<article class="post-content">', 1)[1].split("</article>", 1)[0]
+                self.assertNotIn("Salt Lake County", article)
+                if slug != red_ledges:
+                    self.assertIn("nearby communities in Summit and Wasatch counties.", article)
+                    if slug != "heber-city-move-in-move-out-cleaning":
+                        self.assertIn("Leave entry codes and travel dates off the quote form.", article)
+                        self.assertNotIn("timing, photos, pets, access details", article)
+                    continue
+
+                self.assertNotIn("move-in-move-out", article)
+                self.assertIn("Skip the guest wing on regular visits.", article)
+                self.assertIn("Keep entry codes, travel dates", article)
+                self.assertIn("A first deep clean is optional.", article)
+                self.assertRegex(article, r'href="[^"]*/service-location/red-ledges/"')
+                self.assertRegex(page, r'<div class="hero-actions">\s*<a [^>]*href="[^"]*/contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>')
+                self.assertRegex(article, r'href="[^"]*/contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>')
+                self.assertEqual(1, page.count("data-quote-modal"))
+                self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+                post = next(node for node in schema if node["@type"] == "BlogPosting")
+                description = re.search(r'<meta name="description" content="([^"]+)"', page)[1]
+                self.assertEqual(html.unescape(description), post["description"])
+                self.assertIn(f'<meta property="og:description" content="{description}">', page)
+                self.assertEqual(html.unescape(re.search(r"<h1>(.*?)</h1>", page)[1]), post["headline"])
+                self.assertEqual({"@type": "Service", "name": "Recurring house cleaning"}, post["about"][0])
+                self.assertTrue(post["image"].endswith("/assets/sun-ray-luxury-bedroom-cleaning-detail-26.jpg"))
+
     def test_park_city_hero_quote_paths_and_local_guidance(self):
         route = "/service-location/park-city/"
         source = (ROOT / "service-location" / "park-city-gpt.html").read_text(encoding="utf-8")
