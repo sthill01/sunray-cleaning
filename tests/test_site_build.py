@@ -962,6 +962,27 @@ class SiteBuildTests(unittest.TestCase):
         self.assertRegex(styles, r'\.nav-links\s*\{[^}]*max-height:[^;]*100svh[^;]*;\s*overflow-y: auto;')
         self.assertRegex(styles, r'\.header-actions,\s*\.nav-row > \.button\s*\{\s*justify-self: end;')
 
+    def test_public_quote_forms_ask_for_timing_and_frequency(self):
+        routes = set()
+        for path in OUTPUT.rglob("index.html"):
+            route = path.relative_to(OUTPUT).as_posix()
+            page = path.read_text(encoding="utf-8")
+            forms = re.findall(r'<form\b[^>]*action="/api/quote"[^>]*>.*?</form>', page, re.DOTALL)
+            for form in forms:
+                with self.subTest(route=route):
+                    self.assertIn(
+                        'When and how often? (optional)<input name="preferred-timing" type="text" '
+                        'placeholder="Next week or twice a month">',
+                        form,
+                    )
+                    self.assertEqual(1, form.count('name="preferred-timing"'))
+                    notes = re.search(r'<textarea name="notes" placeholder="([^"]+)">', form)
+                    self.assertIsNotNone(notes)
+                    self.assertNotRegex(notes[1], r"(?i)\baccess\b|preferred timing")
+                routes.add(route)
+        self.assertTrue({"contact/index.html", "services/recurring-cleaning/index.html",
+                         "services/deep-cleaning/index.html"}.issubset(routes))
+
     def test_contact_uses_one_inline_quote_form_and_fragment_links(self):
         page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
         forms = re.findall(r'<form class="quote-form"[^>]*>.*?</form>', page, re.DOTALL)
@@ -1615,7 +1636,7 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('<option>Deep clean</option>', html_page)
             self.assertIn('Service type<select name="service-type"', html_page)
             self.assertIn('Home size<input name="home-size"', html_page)
-            self.assertIn('Preferred timing<input name="preferred-timing"', html_page)
+            self.assertIn('When and how often? (optional)<input name="preferred-timing"', html_page)
             self.assertIn('Notes<textarea name="notes"', html_page)
 
     def test_public_cleaning_prices_are_quote_only(self):
@@ -1868,7 +1889,7 @@ class SiteBuildTests(unittest.TestCase):
         form = r'(<form class="quote-form"[^>]*>.*?</form>)'
         self.assertEqual(re.findall(form, peer, re.DOTALL), re.findall(form, page, re.DOTALL))
         self.assertEqual(1, len(re.findall(form, page, re.DOTALL)))
-        self.assertIn('<textarea name="notes" placeholder="Pets, current condition, preferred timing, product preferences...">', page)
+        self.assertIn('<textarea name="notes" placeholder="Priority rooms, pets and cleaning requests...">', page)
         self.assertIn('data-quote-modal aria-hidden="true"', page)
         self.assertIn('role="dialog" aria-modal="true" aria-labelledby="quote-modal-title"', page)
         self.assertIn('data-close-quote aria-label="Close quote form"', page)
