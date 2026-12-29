@@ -1674,6 +1674,8 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("A first deep clean is optional. Sun Ray can quote it separately from the price per recurring visit.", combined)
                     self.assertIn('to start with <strong>Deep + recurring cleaning</strong> selected and an editable request in <strong>Notes</strong>', combined)
                     self.assertEqual(1, combined.count("data-quote-both-prices"))
+                    self.assertLess(combined.index("price per recurring visit."), combined.index("data-quote-both-prices"))
+                    self.assertLess(combined.index("data-quote-both-prices"), combined.index("to start with <strong>Deep + recurring cleaning"))
                     self.assertIn(both_prices, combined)
                     seasonal = re.search(r'<summary>Can I request recurring cleaning for only certain months at my second home\?</summary><div class="answer">(.*?)</div>', combined, re.DOTALL).group(1)
                     self.assertIn("at your private second home", seasonal)
