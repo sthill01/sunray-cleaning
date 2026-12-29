@@ -1429,6 +1429,10 @@ class SiteBuildTests(unittest.TestCase):
                 if expected:
                     self.assertIn(actions + '\n<div class="utility-review-badge"', page)
                     self.assertNotRegex(page, source_bars)
+                    self.assertIn(
+                        ".utility-contact-actions a { display: inline-flex; align-items: center; min-height: 44px;",
+                        page,
+                    )
                 action_count += expected
         self.assertGreater(action_count, 0)
 
@@ -1485,8 +1489,12 @@ class SiteBuildTests(unittest.TestCase):
         heber = next(entry for entry in refresh["PAGES"] if entry["slug"] == "heber-city")
         self.assertEqual(plan[1], heber["plan_title"])
         for version in (page, refresh["page_html"](heber)):
-            self.assertIn("Monthly or biweekly cleaning in Heber City?", version)
-            self.assertIn("12 visits, twice a month means 24, and every other week means about 26", version)
+            self.assertRegex(
+                version,
+                r"(?i)(?:Weekly cleaning is about 52 visits a year, twice-monthly is 24, "
+                r"every other week is about 26, and monthly is 12|monthly cleaning means 12 visits, "
+                r"twice a month means 24, and every other week means about 26)",
+            )
             self.assertIn("data-open-quote data-quote-recurring>Request recurring quotes</a>", version)
         self.assertEqual(re.sub(r"</?strong>", "", plan[2]), heber["plan_copy"])
         for label, field in (
