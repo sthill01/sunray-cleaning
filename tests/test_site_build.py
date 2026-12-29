@@ -1010,8 +1010,7 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("without committing to regular visits", hero)
                     self.assertIn("primary residences and private second homes", hero)
                 elif slug == "heber-city":
-                    self.assertIn('recurring house cleaning and one-time deep cleaning', hero)
-                    self.assertIn('owner-occupied second homes', hero)
+                    self.assertIn('Ask for cleaning every week, every other week or once a month. You can also request a one-time deep clean.', hero)
                 if slug != "park-city":
                     self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
                 self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
@@ -1024,7 +1023,6 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("Heber City", description)
                     self.assertIn("Red Ledges and Jordanelle", description)
                     self.assertIn("<title>Heber City House Cleaning | Recurring and Deep Cleaning | Sun Ray</title>", page)
-                    self.assertIn("Request an initial deep clean separately from regular visits, with both prices in one quote.", hero)
                     main = re.search(r"<main[^>]*>.*?</main>", page, re.DOTALL).group(0)
                     self.assertIn("Choose your neighborhood for local cleaning details. If it isn’t listed, tell us where your home is when you request a quote.", main)
                     self.assertIn("private second homes before owner visits", main)
@@ -1072,6 +1070,56 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("first deep clean followed by regular visits", area_section)
         self.assertNotIn("data-quote-both-prices", area_section)
         self.assertEqual(1, homepage.count('name="business-profile-verification"'))
+
+    def test_heber_city_and_midway_heroes_offer_recurring_and_deep_quotes(self):
+        for slug in ("heber-city", "midway"):
+            with self.subTest(location=slug):
+                route = f"/service-location/{slug}/"
+                page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+                hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group()
+                choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+                self.assertEqual([
+                    ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+                    ("/contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+                ], [(urljoin(route, href), intent, label) for href, intent, label in choices])
+                self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
+                self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+                self.assertIn('href="tel:+18016042189"', page)
+                self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', page)
+                self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
+
+    def test_midway_seasonal_and_recurring_quote_answer_matches_schema(self):
+        route = "/service-location/midway/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        main = re.search(r"<main>.*?</main>", page, re.DOTALL).group()
+        self.assertIn("<title>Recurring House Cleaning in Midway, Utah | Sun Ray</title>", page)
+        self.assertIn("<h1>Recurring house cleaning in Midway, Utah</h1>", main)
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+        self.assertIn('<meta name="robots" content="index, follow">', page)
+        self.assertNotRegex(main, r'(?i)vacation|guest-ready|guest stays|guest prep|cleaning intent|these internal links|AI-search crawlers')
+        self.assertIn("Regular visits for year-round homes", main)
+        self.assertIn("private cabin near Homestead or Interlaken", main)
+        self.assertIn("Ask for visits every week, every other week or once a month.", main)
+        self.assertIn("Can I get separate quotes for a first deep clean and every-other-week visits in Midway?", main)
+        self.assertEqual(1, main.count('id="combined-cleaning-prices"'))
+        self.assertEqual(1, main.count("data-quote-both-prices"))
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', main)
+        self.assertIn("every other week from June through September", main)
+        self.assertIn("separate per-visit price for recurring cleaning", main)
+        service_cards = re.findall(r'<a class="info-card" href="(../../services/[^\"]+)">', main)
+        self.assertEqual([
+            "../../services/recurring-cleaning/",
+            "../../services/deep-cleaning/",
+            "../../services/move-in-move-out-cleaning/",
+        ], service_cards)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        faq = next(item for item in graph if item["@type"] == "FAQPage")
+        visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', main, re.DOTALL)
+        self.assertEqual(3, len(visible))
+        self.assertEqual(
+            [(q, " ".join(html.unescape(re.sub(r"<[^>]+>", "", a)).split())) for q, a in visible],
+            [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
+        )
 
     def test_kimball_junction_standalone_condo_deep_clean_quote(self):
         page = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
