@@ -50,6 +50,45 @@ class SiteBuildTests(unittest.TestCase):
         if result.returncode != 0:
             raise AssertionError(result.stderr or result.stdout)
 
+    def test_cleaning_guide_links_keep_visitors_on_their_original_host(self):
+        local_areas = {
+            "Park City": "/service-location/park-city/",
+            "Heber City": "/service-location/heber-city/",
+            "Midway": "/service-location/midway/",
+        }
+        guides = {
+            "fall-cleaning-checklist-before-first-snow-park-city-heber": local_areas,
+            "hard-water-cleaning-tips-park-city-mountain-homes": {"www.sunray-cleaning.com": "/"},
+            "pre-fall-cleaning-plan-park-city-heber-midway": {
+                **local_areas,
+                "deep cleaning": "/services/deep-cleaning/",
+                "recurring cleaning": "/services/recurring-cleaning/",
+                "request a quote online": "/contact/",
+            },
+            "winter-entryway-floor-care-ice-melt-park-city-heber": {
+                **local_areas,
+                "Kimball Junction": "/service-location/kimball-junction/",
+                "recurring cleaning": "/services/recurring-cleaning/",
+                "deep-cleaning quote": "/services/deep-cleaning/",
+                "request a residential cleaning quote": "/contact/",
+            },
+        }
+        for slug, expected in guides.items():
+            route = f"/blog/{slug}/"
+            page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+            article = re.search(r"<article\b[^>]*>(.*?)</article>", page, re.DOTALL).group(1)
+            links = re.findall(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>([^<]+)</a>', article)
+            self.assertNotRegex(page, r'<a\b[^>]*href="(?:https?:)?//(?:www\.)?sunray-cleaning\.com(?:[/#?"]|$)')
+            self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+            for label, target in expected.items():
+                with self.subTest(route=route, label=label):
+                    destinations = [href for href, text in links if text == label]
+                    self.assertTrue(destinations)
+                    self.assertTrue((OUTPUT / target.strip("/") / "index.html").is_file())
+                    for href in destinations:
+                        for origin in ("https://sunray-cleaning.com", "https://www.sunray-cleaning.com"):
+                            self.assertEqual(origin + target, urljoin(origin + route, href))
+
     def test_pet_household_guide_keeps_its_route_and_quote_options(self):
         route = "/blog/eco-friendly-cleaning-park-city-heber-valley/"
         canonical = "https://www.sunray-cleaning.com" + route
