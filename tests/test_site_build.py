@@ -1004,6 +1004,64 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertTrue(all(target.fragment in {"", "quote-form"} for target in quote_targets))
         self.assertEqual(expected_articles, actual_articles)
 
+    def test_services_directory_offers_local_recurring_and_deep_quote_choices(self):
+        page = (OUTPUT / "services/index.html").read_text(encoding="utf-8")
+        title = "Maid Service &amp; Deep Cleaning in Park City and Heber | Sun Ray"
+        description = "Request weekly, biweekly or monthly maid service in Park City or Heber City, Utah. Get a quote for a one-time deep clean or separate first and recurring visits."
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/services/">', page)
+
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+        heading = "Regular maid service and deep cleaning"
+        self.assertIn(f"<h1>{heading}</h1>", hero)
+        self.assertIn("Request weekly, every-other-week or monthly visits in Park City and Heber City, Utah.", hero)
+        actions = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("/contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+            ("/contact/#quote-form", "both-prices", "Quote deep + recurring"),
+        ], [(urljoin("/services/", href), intent, label) for href, intent, label in actions])
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page)
+        self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+
+        panels = re.findall(r'<a class="service-image-panel" href="([^"]+)".*?<span>([^<]+)</span></a>', page, re.DOTALL)
+        self.assertEqual([
+            ("/services/recurring-cleaning/", "Recurring cleaning"),
+            ("/services/deep-cleaning/", "One-time deep cleaning"),
+            ("/second-home-cleaning-park-city/", "Private second-home cleaning"),
+            ("/services/move-in-move-out-cleaning/", "Move-in and move-out cleaning"),
+        ], [(urljoin("/services/", href), label) for href, label in panels])
+        self.assertIn("a separate price for the optional first deep clean and a price per regular visit", page)
+        self.assertIn("Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.", page)
+        for label, target in (
+            ("Silver Summit", "park-city/#combined-cleaning-prices"),
+            ("Kimball Junction", "kimball-junction/"),
+        ):
+            self.assertIn(f'href="../service-location/{target}">{label}</a>', page)
+            self.assertTrue((OUTPUT / "service-location" / target.split("/")[0] / "index.html").is_file())
+        self.assertEqual(1, page.count('<form class="quote-form"'))
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+
+        schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)[1])
+        graph = schema["@graph"]
+        service = next(node for node in graph if node.get("@type") == "Service")
+        self.assertEqual(heading, service["name"])
+        self.assertEqual("https://www.sunray-cleaning.com/services/", service["url"])
+        webpage = next(node for node in graph if node.get("@type") == "WebPage")
+        self.assertEqual(html.unescape(title), webpage["name"])
+        self.assertEqual(description, webpage["description"])
+        faq = next(node for node in graph if node.get("@type") == "FAQPage")
+        visible = re.findall(r'<details><summary>([^<]+)</summary><div class="answer">([^<]+)</div>', page)
+        self.assertEqual(
+            [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+            [(html.unescape(question), html.unescape(answer)) for question, answer in visible],
+        )
+        self.assertEqual(2, len(visible))
+
     def test_residential_service_pages_explain_one_quote_for_both_visits(self):
         park_city = (OUTPUT / "service-location" / "park-city" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="park-city-route-priority-title"', park_city)
