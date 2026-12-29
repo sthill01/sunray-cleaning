@@ -164,7 +164,10 @@
     if (!modal || !modal.classList.contains("is-open") || event.key !== "Tab") return;
     var focusable = getFocusable(modal);
     if (!focusable.length) return;
-    var current = focusable.indexOf(document.activeElement);
+    var active = document.activeElement;
+    var current = focusable.indexOf(active);
+    // A focused recovery alert is just before its links in the normal tab order.
+    if (current === -1 && active && active.matches(".form-error") && modal.contains(active)) return;
     if (event.shiftKey && current <= 0) {
       event.preventDefault();
       focusable[focusable.length - 1].focus();
@@ -180,7 +183,31 @@
     if (success) success.style.display = type === "success" ? "block" : "none";
     if (error) error.style.display = type === "error" ? "block" : "none";
     if (type === "success" && success && message) success.textContent = message;
-    if (type === "error" && error && message) error.textContent = message;
+    if (error) error.textContent = type === "error" ? message : "";
+  }
+
+  function showQuoteRecovery(form) {
+    setFormState(form, "error", "We couldn't confirm receipt of your quote request. Try again, or call or text (801) 604-2189.");
+    var error = form.querySelector(".form-error");
+    if (!error) return;
+
+    var actions = document.createElement("span");
+    actions.style.display = "flex";
+    actions.style.flexWrap = "wrap";
+    actions.style.columnGap = "16px";
+    [["tel:", "Call Sun Ray"], ["sms:", "Text Sun Ray"]].forEach(function (action) {
+      var link = document.createElement("a");
+      link.setAttribute("href", action[0] + "+18016042189");
+      link.textContent = action[1];
+      link.style.display = "inline-flex";
+      link.style.alignItems = "center";
+      link.style.minHeight = "44px";
+      link.style.textDecoration = "underline";
+      actions.appendChild(link);
+    });
+    error.appendChild(actions);
+    error.setAttribute("tabindex", "-1");
+    error.focus();
   }
 
   function isValidUsPhoneNumber(value) {
@@ -642,7 +669,7 @@
     pushTrackingEvent("sunray_lead_form_submit", payload, leadId);
   }
 
-  function handleQuoteSubmit(event) {
+  async function handleQuoteSubmit(event) {
     var form = event.currentTarget;
     var action = form.getAttribute("action");
     if (!action || action === "#") return;
@@ -662,40 +689,48 @@
       submitButton.textContent = "Sending...";
     }
 
-    fetch(action, {
-      method: "POST",
-      body: new FormData(form),
-      headers: {
-        accept: "application/json",
-      },
-    })
-      .then(function (response) {
-        return response.json().then(function (payload) {
-          if (!response.ok || !payload.ok) {
-            throw new Error(payload.message || "Please call or text (801) 604-2189 so we can help right away.");
-          }
-          return payload;
-        });
-      })
-      .then(function (payload) {
-        setFormState(form, "success", payload.message || "Thanks. Your quote request was received.");
-        if (payload.trackConversion !== false) {
-          sendLeadConversionEvent(form, payload.leadId);
-        }
-        form.reset();
-        var startedAt = form.querySelector('input[name="form-started-at"]');
-        if (startedAt) startedAt.value = String(Date.now());
-        populateAttributionFields(form);
-      })
-      .catch(function (error) {
-        setFormState(form, "error", error.message || "Something went wrong. Please call or text (801) 604-2189.");
-      })
-      .finally(function () {
-        if (submitButton) {
-          submitButton.disabled = false;
-          submitButton.textContent = previousText;
-        }
+    var response;
+    var payload;
+    try {
+      response = await fetch(action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: {
+          accept: "application/json",
+        },
       });
+      payload = await response.json();
+    } catch (_) {
+      showQuoteRecovery(form);
+      return;
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = previousText;
+      }
+    }
+
+    if ((response.status === 400 || response.status === 422) && payload && payload.ok === false &&
+        typeof payload.message === "string" && payload.message.trim()) {
+      setFormState(form, "error", payload.message);
+      return;
+    }
+    if (!response.ok || !payload || payload.ok !== true ||
+        (payload.message != null && typeof payload.message !== "string") ||
+        (payload.trackConversion != null && typeof payload.trackConversion !== "boolean") ||
+        (payload.leadId != null && typeof payload.leadId !== "string")) {
+      showQuoteRecovery(form);
+      return;
+    }
+
+    setFormState(form, "success", payload.message || "Thanks. Your quote request was received.");
+    if (payload.trackConversion !== false) {
+      sendLeadConversionEvent(form, payload.leadId);
+    }
+    form.reset();
+    var startedAt = form.querySelector('input[name="form-started-at"]');
+    if (startedAt) startedAt.value = String(Date.now());
+    populateAttributionFields(form);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
