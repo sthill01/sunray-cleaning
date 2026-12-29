@@ -2113,6 +2113,8 @@ def inject_responsive_images(content: str, route: str) -> str:
             if width <= original_width
         )
         sizes = "(max-width: 960px) 100vw, 50vw" if local_photo else html.escape(RESPONSIVE_IMAGE_SIZES[filename], quote=True)
+        if route == "/services/recurring-cleaning/" and is_hero_image:
+            sizes = "(max-width: 960px) 100vw, 50vw"
         return f'<picture><source type="image/webp" srcset="{srcset}" sizes="{sizes}"><img{attrs}></picture>'
 
     return re.sub(r'<img\b([^>]*)>', replace_img, content, flags=re.IGNORECASE)
