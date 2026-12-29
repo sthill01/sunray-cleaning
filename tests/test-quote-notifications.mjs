@@ -539,6 +539,13 @@ for (const path of [...handlers, {
       "Heber City Utah once a month", "Biweekly in Kimball Junction,UT",
     ];
     const quoteCases = [
+      ...["Leave stemware alone", "Please leave glasses alone", "Open shelves only", "Shelf edges only",
+        "Entry rug first", "Rug by the door", "Skip the spare room", "Inside cabinets",
+        "Backsplash", "Tile behind stove"].flatMap((detail, index) =>
+        ["", "Weekly. ", "Every other week. ", "Monthly. "].map((prefix, offset) => ({
+          message: prefix + detail, encoding: encodings[(index + offset) % encodings.length],
+          field: offset % 2 ? "message" : "notes", serviceArea: "Kimball Junction",
+        }))),
       ...["Request both prices", "Weekly. Request both prices", "Could I get both prices?",
         "How much for both?", "Every other week. How much per visit?", "Please send both quotes",
         "Can I get separate prices?", "¿Cuánto cuesta cada visita?", "¿Me puede cotizar las dos opciones?"]
@@ -665,6 +672,9 @@ for (const path of [...handlers, {
       [{ notes: "Found via Google", message: "https://example.com/offer" }, "url_in_quote"],
       [{ notes: "ChatGPT referred me", phone: "44 20 7946 0958" }, "invalid_us_phone"],
       [{ notes: "ChatGPT suggested Sun Ray", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "Entry rug first. Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "Leave stemware alone", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Backsplash. https://example.com" }, "url_in_quote"],
       [{ notes: "Request both prices. Openbook Capital" }, "blocked_openbook_capital_brand"],
       [{ notes: "How much per visit? We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "¿Cuánto cuesta cada visita?", message: "https://example.com" }, "url_in_quote"],

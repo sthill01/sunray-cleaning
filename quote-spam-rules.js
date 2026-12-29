@@ -258,14 +258,17 @@ const ENTRY_FLOOR_DETAIL = "(?:(?:gritty|dirty) )?(?:entry(?:way)?|door) (?:rugs
 const CLEANING_DETAIL = `(?:${CABINET_DETAIL}|${ENTRY_FLOOR_DETAIL}|toe[ -]?kicks?|baseboards?|(?:open )?shelf edges?|(?:tile|kitchen) backsplash(?:es)?|(?:counter|countertop) edges?)`;
 const SPANISH_CLEANING_DETAIL = "(?:el |la |los )?(?:fregadero|estufa|z[oó]calos)";
 const SURFACE_PRIORITIES = [
-  `(?:${CABINET_DETAIL} and )?inside (?:the )?(?:cabinet (?:doors?|shelves)|shelves)`,
+  `(?:${CABINET_DETAIL} and )?inside (?:the )?(?:cabinet (?:doors?|shelves)|cabinets|shelves)`,
   `(?:the )?${ENTRY_FLOOR_DETAIL} (?:gets?|is) (?:gritty|dirty)`,
-  "(?:tile backsplash|cooking splatter) behind (?:the )?(?:stove|range)",
+  "(?:tile(?: backsplash)?|backsplash|cooking splatter) behind (?:the )?(?:stove|range)",
   "quartz (?:counters?|countertops?) and (?:the )?(?:wood|wooden) island",
   "no harsh chemicals on (?:the )?(?:stone|quartz)(?: counters?| countertops?)?",
   "(?:crumbs )?under (?:the )?(?:kitchen )?(?:island )?stools",
   "(?:shower glass and )?(?:tub|bathtub) buildup|buildup around (?:the )?(?:tub|bathtub)",
-  "skip (?:the )?glass shelves",
+  "skip (?:the )?(?:glass shelves|spare (?:bedroom|room))",
+  "backsplash|(?:open shelves|(?:open )?shelf edges?) only",
+  `${ENTRY_FLOOR_DETAIL} (?:first|only)`,
+  "(?:rug|mat) by (?:the )?door",
   "(?:sticky fingerprints )?under (?:the )?(?:kitchen )?(?:counter|countertop)(?: edges?)?",
 ];
 const VISIT_SURFACE = "(?:shower (?:glass|doors?)|tile floors?)";
@@ -279,7 +282,7 @@ const CLEANING_PRIORITY = `(?:please )?(?:${[
   `(?:(?:clean|wipe|dust|vacuum|focus on) (?:the )?)?${CLEANING_DETAIL}(?: and (?:${CLEANING_DETAIL}|shelves|sitting room))?`,
   "(?:the )?(?:top|middle|bottom) shelf(?:,? (?:just )?(?:above|below) (?:the )?(?:kettle|sink))?",
   `${ENGLISH_COUNT} inch(?:es)? (?:to the )?(?:left|right) of (?:the )?sink`,
-  "leave (?:the )?glasses in place",
+  "leave (?:the )?(?:glasses|stemware) (?:alone|in place)",
   ...SURFACE_PRIORITIES,
   VISIT_PRIORITY,
   `${SPANISH_CLEANING_DETAIL}(?: y ${SPANISH_CLEANING_DETAIL})?`,
