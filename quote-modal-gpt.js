@@ -486,14 +486,17 @@
     if (!grid) return;
     var label = document.createElement("label");
     label.className = "field full";
-    label.appendChild(document.createTextNode("How did you hear about us? optional"));
+    label.appendChild(document.createTextNode("Where did you first hear about Sun Ray? (optional)"));
     var select = document.createElement("select");
     select.setAttribute("name", "how-heard");
     [
       ["", "Choose one"],
-      ["Google Search or Maps", "Google Search or Maps"],
+      ["Google Search", "Google Search"],
+      ["Google Maps", "Google Maps"],
       ["Google AI Overview or AI Mode", "Google AI Overview or AI Mode"],
+      ["Ask Maps (Google AI)", "Ask Maps (Google AI)"],
       ["Google ad", "Google ad"],
+      ["Google (not sure which)", "Google (not sure which)"],
       ["ChatGPT", "ChatGPT"],
       ["ChatGPT ad", "ChatGPT ad"],
       ["Gemini", "Gemini"],
