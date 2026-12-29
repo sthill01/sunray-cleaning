@@ -704,6 +704,17 @@ class SiteBuildTests(unittest.TestCase):
             if target.fragment:
                 self.assertIn(f'id="{target.fragment}"', page)
 
+    def test_summit_neighborhoods_offer_service_specific_quotes(self):
+        for slug, topic in (("jeremy-ranch", "downstairs bedrooms"), ("pinebrook", "upstairs bathroom"), ("oakley", "mudroom")):
+            page = (OUTPUT / "service-location" / slug / "index.html").read_text(encoding="utf-8")
+            hero = page.split("<h1>", 1)[1].split("</section>", 1)[0]
+            self.assertTrue(hero.startswith("Recurring house cleaning in " + slug.replace("-", " ").title()))
+            self.assertLess(hero.index("data-quote-recurring"), hero.index("data-quote-deep-clean"))
+            self.assertGreaterEqual(hero.count("../../contact/#quote-form"), 2)
+            self.assertIn(topic, page)
+            self.assertNotIn("neighborhood service-area page", page)
+            self.assertNotIn("AI-search crawlers", page)
+
     def test_internal_service_mockup_is_not_published(self):
         self.assertFalse((OUTPUT / "service-section-mockups").exists())
         self.assertNotIn("/service-section-mockups/", (OUTPUT / "sitemap.xml").read_text(encoding="utf-8"))
