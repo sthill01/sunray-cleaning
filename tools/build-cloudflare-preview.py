@@ -898,7 +898,7 @@ BLOG_POST_SEO = {
     "/blog/how-to-choose-recurring-cleaning-service-park-city/": {
         "service": "Recurring house cleaning service selection",
         "location": "Park City, Utah",
-        "image": "/assets/photo-about-owner.jpg",
+        "image": "/assets/job-gallery-2026-05/sun-ray-white-kitchen-after-cleaning-32.jpg",
     },
     "/blog/jordanelle-deer-creek-cabin-cleaning-weekend-owners/": {
         "service": "Cabin and second-home cleaning",
@@ -975,6 +975,21 @@ GOOGLE_REVIEW_COUNT = int(REVIEWS["reviewCount"])
 GOOGLE_REVIEW_RATING = float(REVIEWS["ratingValue"])
 BASE_JOB_GALLERY = load_json(DATA / "job-gallery.json", [])
 SOCIAL_GALLERY = load_json(DATA / "social-gallery.json", {"items": []})
+HELD_GALLERY_FRAMES = (
+    "sun-ray-stovetop-detail-cleaning-action-18",
+    "sun-ray-team-kitchen-stovetop-cleaning-19",
+    "sun-ray-stovetop-detail-cleaning-closeup-26",
+)
+HELD_PHOTO_ASSETS = frozenset({
+    "assets/photo-about-owner.jpg",
+    "assets/sun-ray-team-kitchen-cleaning-action-27.jpg",
+    "assets/sunray-elegant/sun-ray-team-kitchen-cleaning-action-27.jpg",
+    "assets/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+    "assets/sunray-elegant/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+    *(f"assets/job-gallery-2026-05/{frame}.jpg" for frame in HELD_GALLERY_FRAMES),
+    *(f"assets/social-ready-2026-05/{shape}/{frame}-{shape}.jpg"
+      for frame in HELD_GALLERY_FRAMES for shape in ("portrait", "square")),
+})
 
 
 def approved_social_gallery_items() -> list[dict[str, object]]:
@@ -1015,7 +1030,10 @@ def public_gallery_items(items: list[dict[str, object]]) -> list[dict[str, objec
     return public_items
 
 
-JOB_GALLERY = public_gallery_items(BASE_JOB_GALLERY + approved_social_gallery_items())
+GALLERY_CANDIDATES = public_gallery_items(BASE_JOB_GALLERY + approved_social_gallery_items())
+# Keep existing gallery image IDs for the photos that remain published.
+GALLERY_POSITIONS = {str(item["asset"]): index for index, item in enumerate(GALLERY_CANDIDATES, start=1)}
+JOB_GALLERY = [item for item in GALLERY_CANDIDATES if item["asset"] not in HELD_PHOTO_ASSETS]
 
 
 def clean_route_for(source: Path) -> str:
@@ -2226,6 +2244,10 @@ def build_structured_data(content: str, route: str) -> str:
     organization_id = absolute_url("/#organization")
     page_id = page_url + "#webpage"
     gallery_items = selected_gallery_items(route) if "</main>" in content and "local-photo-gallery" not in content else []
+    indexed_gallery_items = (
+        [(GALLERY_POSITIONS[str(item["asset"])], item) for item in gallery_items]
+        if route == "/gallery/" else list(enumerate(gallery_items, start=1))
+    )
     page_schema_type: object = ["CollectionPage", "ImageGallery"] if route == "/gallery/" else "WebPage"
     if route == "/ai-cleaning-recommendations/":
         page_schema_type = ["WebPage", "AboutPage"]
@@ -2273,7 +2295,7 @@ def build_structured_data(content: str, route: str) -> str:
             **(
                 {
                     "primaryImageOfPage": {"@type": "ImageObject", "url": absolute_url("/" + str(gallery_items[0]["asset"]).lstrip("/"))},
-                    "image": [{"@id": page_url + f"#job-photo-{index}"} for index, _ in enumerate(gallery_items, start=1)],
+                    "image": [{"@id": page_url + f"#job-photo-{index}"} for index, _ in indexed_gallery_items],
                 }
                 if gallery_items
                 else {}
@@ -2324,7 +2346,7 @@ def build_structured_data(content: str, route: str) -> str:
                 ],
             }
         )
-    for index, item in enumerate(gallery_items, start=1):
+    for index, item in indexed_gallery_items:
         asset_url = absolute_url("/" + str(item.get("asset", "")).lstrip("/"))
         source_url = str(item.get("sourceUrl", "")).strip()
         published_at = str(item.get("publishedAt", "")).strip()
@@ -2813,7 +2835,13 @@ def copy_static_assets() -> None:
             raise
         return str(dst_path)
 
-    shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True, copy_function=copy_file)
+    def ignore_held_photos(directory: str, names: list[str]) -> set[str]:
+        relative = Path(directory).relative_to(ROOT)
+        return {name for name in names if (relative / name).as_posix() in HELD_PHOTO_ASSETS}
+
+    if any((OUT / asset).exists() for asset in HELD_PHOTO_ASSETS):
+        raise RuntimeError("A held photo remains in the build directory. Clean the output before publishing.")
+    shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True, copy_function=copy_file, ignore=ignore_held_photos)
     copy_file(ROOT / "styles-gpt.css", OUT / "styles.css")
     copy_file(ROOT / "quote-modal-gpt.js", OUT / "quote-modal.js")
     indexnow_marker = (DATA / "indexnow-key.txt").read_bytes()

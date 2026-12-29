@@ -656,6 +656,13 @@ class SiteBuildTests(unittest.TestCase):
 
     def test_provider_guide_has_standalone_comparison_and_recurring_buttons(self):
         page = (OUTPUT / "blog/how-to-choose-recurring-cleaning-service-park-city/index.html").read_text(encoding="utf-8")
+        photo = "/assets/job-gallery-2026-05/sun-ray-white-kitchen-after-cleaning-32.jpg"
+        index = (OUTPUT / "blog/index.html").read_text(encoding="utf-8")
+        for markup, image_class in ((page, "post-hero-image"), (index, "blog-card-image")):
+            self.assertIn(f'<img class="{image_class}" src="{photo}" alt="White kitchen with an island"', markup)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        posting = next(item for item in graph if item["@type"] == "BlogPosting")
+        self.assertEqual("https://www.sunray-cleaning.com" + photo, posting["image"])
         article = re.search(r'<article class="post-content">(.*?)</article>', page, re.DOTALL).group(1)
         buttons = re.findall(r'<div class="cta-actions">\s*(<a[^>]+>[^<]+</a>)\s*</div>', article)
         self.assertEqual(buttons, [
@@ -1292,7 +1299,32 @@ class SiteBuildTests(unittest.TestCase):
 
         self.assertEqual([], offenders)
 
-    def test_public_gallery_preserves_original_photo_metadata_across_pages(self):
+    def test_public_gallery_preserves_original_metadata_and_holds_uncleared_photo_variants(self):
+        held_frames = (
+            "sun-ray-stovetop-detail-cleaning-action-18",
+            "sun-ray-team-kitchen-stovetop-cleaning-19",
+            "sun-ray-stovetop-detail-cleaning-closeup-26",
+        )
+        held_gallery = {f"assets/job-gallery-2026-05/{frame}.jpg" for frame in held_frames}
+        held_assets = held_gallery | {
+            "assets/photo-about-owner.jpg",
+            "assets/sun-ray-team-kitchen-cleaning-action-27.jpg",
+            "assets/sunray-elegant/sun-ray-team-kitchen-cleaning-action-27.jpg",
+            "assets/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+            "assets/sunray-elegant/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+            *(f"assets/social-ready-2026-05/{shape}/{frame}-{shape}.jpg"
+              for frame in held_frames for shape in ("portrait", "square")),
+        }
+        for asset in held_assets:
+            self.assertTrue((ROOT / asset).is_file(), asset)
+            self.assertFalse((OUTPUT / asset).exists(), asset)
+        held_names = {Path(asset).name for asset in held_assets}
+        for path in OUTPUT.rglob("*"):
+            if path.is_file() and path.suffix in {".html", ".json", ".xml", ".txt", ".css", ".js", ".md"}:
+                content = path.read_bytes()
+                for name in held_names:
+                    self.assertNotIn(name.encode(), content, str(path.relative_to(OUTPUT)))
+
         source_rows = json.loads((ROOT / "data" / "job-gallery.json").read_text(encoding="utf-8"))
         social_rows = json.loads((ROOT / "data" / "social-gallery.json").read_text(encoding="utf-8"))["items"]
         source_rows += [row for row in social_rows if row.get("approved")]
@@ -1306,6 +1338,9 @@ class SiteBuildTests(unittest.TestCase):
             elif row.get("approved") is not False and all(row.get(field) for field in ("asset", "location", "room", "service", "caption", "alt")):
                 originals.setdefault(row["asset"], row)
         retired_assets -= originals.keys()
+        self.assertTrue(held_gallery <= originals.keys())
+        gallery_positions = {asset: index for index, asset in enumerate(originals, start=1) if asset not in held_assets}
+        originals = {asset: row for asset, row in originals.items() if asset not in held_assets}
         self.assertTrue(retired_assets)
         self.assertTrue(originals)
         for asset in originals:
@@ -1359,7 +1394,11 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertEqual(row.get("keywords", []), item["keywords"])
                     self.assertIn({"@type": "Service", "name": row["service"]}, item["about"])
                 if path == OUTPUT / "gallery" / "index.html":
-                    self.assertEqual(set(originals), set(cards))
+                    self.assertEqual(list(originals), list(cards))
+                    self.assertEqual(
+                        [f"https://www.sunray-cleaning.com/gallery/#job-photo-{index}" for index in gallery_positions.values()],
+                        [photo["@id"] for photo in photos],
+                    )
                     self.assertIn(f'<strong data-gallery-count>{len(cards)}</strong>', page)
                     counts = {
                         "service": Counter(slug(row["service"]) for row in cards.values()),
