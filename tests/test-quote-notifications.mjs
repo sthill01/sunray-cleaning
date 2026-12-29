@@ -182,32 +182,57 @@ for (const path of [...handlers, {
       "Every 2 weeks. 2 dogs. No bleach.", "Referred by ChatGPT. No bleach.",
       "2 dogs; Recommended by Gemini; no harsh chemicals.",
     ];
-    for (const [index, message] of notes.entries()) {
+    const visitFrequencyNotes = [
+      "Two visits each month", "Two visits per month", "Two cleanings a month", "2x/mo",
+      "Every two weeks or twice a month", "Two visits a month, 2 dogs.",
+      "Dos veces al mes", "Dos visitas al mes", "Dos limpiezas al mes", "Dos veces por mes",
+      "Dos veces al mes. Sin mascotas.", "I found you through ChatGPT. Dos veces al mes.",
+      "One visit a month", "Once per month", "Twice monthly", "1x/mo.",
+      "Every other week or twice monthly", "Twice a month or every two weeks",
+      "Una visita por mes", "1 limpieza al mes", "Cada dos semanas o dos veces al mes",
+      "Every 14 days", "Once every 14 days", "Dos veces al mes o quincenal", "Every two weeks, or twice a month",
+      "Fortnightly", "Biweekly or twice a month", "Twice monthly or fortnightly",
+      "Cada catorce días", "Cada 14 días, o dos visitas al mes",
+      "Every 14 days, or twice a month. 2 dogs. No bleach.",
+      "Could you quote two visits each month for the kitchen floors and bathrooms? I’d prefer the 5th and 19th if those dates work.",
+    ];
+    const encodings = ["urlencoded", "multipart", "json"];
+    const quoteCases = [
+      ...notes.map((message, index) => ({ message, encoding: encodings[index % encodings.length] })),
+      ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
+    ];
+    for (const [index, { message, encoding, visitFrequency }] of quoteCases.entries()) {
       const field = index % 2 === 0 ? "notes" : "message";
       const payload = {
         "first-name": "Alex Example",
         phone: "415-555-0122",
         email: "alex@example.com",
-        "service-area": "Kimball Junction",
+        "service-area": visitFrequency ? "Heber City" : "Kimball Junction",
         "service-type": "Recurring cleaning",
         "how-heard": "ChatGPT",
         acquisition_channel: "organic_google",
         acquisition_source: "google",
         first_touch_acquisition_channel: "ai_referral",
         first_touch_acquisition_source: "chatgpt",
+        ...(visitFrequency ? { "preferred-timing": "5th and 19th of each month" } : {}),
         [field]: message,
       };
-      const request = index % 3 === 0 ? new Request("https://www.sunray-cleaning.com/api/quote", {
-        method: "POST",
-        headers: { accept: "application/json" },
-        body: new URLSearchParams(payload),
-      }) : makeRequest(payload);
+      let request = makeRequest(payload);
+      if (encoding !== "json") {
+        const fields = encoding === "urlencoded" ? new URLSearchParams() : new FormData();
+        for (const [name, value] of Object.entries(payload)) fields.append(name, value);
+        request = new Request("https://www.sunray-cleaning.com/api/quote", {
+          method: "POST",
+          headers: { accept: "application/json" },
+          body: fields,
+        });
+      }
 
       calls.length = 0;
       const response = await path.run(handler, request, env);
-      assert.equal(response.status, 200, message);
+      assert.equal(response.status, 200, `${encoding}: ${message}`);
       const result = await response.json();
-      assert.equal(result.trackConversion, true, message);
+      assert.equal(result.trackConversion, true, `${encoding}: ${message}`);
       assert.equal(result.sheetRecorded, true, message);
       assert.deepEqual(calls.map(({ url }) => url), [
         "https://api.resend.com/emails",
@@ -224,6 +249,10 @@ for (const path of [...handlers, {
       assert.equal(lead.acquisition_source, "google");
       assert.equal(lead.first_touch_acquisition_channel, "ai_referral");
       assert.equal(lead.first_touch_acquisition_source, "chatgpt");
+      if (visitFrequency) {
+        assert.equal(lead["service-area"], "Heber City");
+        assert.equal(lead["preferred-timing"], "5th and 19th of each month");
+      }
     }
 
     const blocked = [
@@ -243,6 +272,13 @@ for (const path of [...handlers, {
       [{ notes: "Recommended by Gemini, unrelated offer" }, "message_not_english_or_spanish"],
       [{ notes: "ChatGPT referral package" }, "message_not_english_or_spanish"],
       [{ notes: "AI search promotion" }, "message_not_english_or_spanish"],
+      [{ notes: "Two visits each month, sponsored placement" }, "message_not_english_or_spanish"],
+      [{ notes: "Dos veces al mes. Oferta patrocinada." }, "message_not_english_or_spanish"],
+      [{ notes: "2x/mo. 2 dogs. No bleach. Unscented products." }, "message_not_english_or_spanish"],
+      [{ notes: "Every 14 days, or sponsored placement" }, "message_not_english_or_spanish"],
+      [{ notes: "Once every 14 days. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "Dos veces al mes, o publicidad pagada." }, "message_not_english_or_spanish"],
+      [{ notes: "Every two weeks, or twice a month. 2 dogs. No bleach. 2 baths." }, "message_not_english_or_spanish"],
       [{ notes: "Found you on Google", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Google Maps", message: "We provide lead generation and digital marketing.", "service-area": "Boston" }, "non_local_marketing"],
       [{ notes: "2 dogs", phone: "44 20 7946 0958" }, "invalid_us_phone"],

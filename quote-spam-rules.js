@@ -112,6 +112,10 @@ const SHORT_WEEKDAY = "(?:mon|tues?|wed|thurs?|fri|sat|sun)";
 const SPANISH_WEEKDAY = "(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)";
 const MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
 const ENGLISH_COUNT = "(?:[1-9]|1[0-2]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
+const MONTHLY_VISITS = "(?:(?:once|twice|(?:one|1) (?:visit|cleaning|time)|(?:two|2) (?:visits|cleanings|times)) (?:(?:a|each|per) month|monthly)|[12]x ?(?:mo|month))";
+const ALTERNATE_WEEKS = "(?:(?:once )?every (?:other week|(?:two|2) weeks|(?:fourteen|14) days|fortnight)|fortnightly|bi ?weekly)";
+const SPANISH_MONTHLY_VISITS = "(?:(?:una|1) (?:vez|visita|limpieza)|(?:dos|2) (?:veces|visitas|limpiezas)) (?:al|por) mes";
+const SPANISH_ALTERNATE_WEEKS = "(?:cada (?:(?:dos|2) semanas|(?:catorce|14) d[ií]as)|quincenal)";
 const PET_COUNT = "(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)";
 const PET_DESCRIPTION = "(?:(?:indoor|outdoor|small|medium|large) )?(?:dogs?|cats?)";
 const SPANISH_PET_COUNT = "(?:[1-9]|un[ao]?|dos|tres|cuatro|cinco|seis)";
@@ -130,10 +134,10 @@ const DISCOVERY_NOTE = new RegExp(`^(?:${[
 
 // Recognize complete household notes without adding generic words to the language dictionaries.
 const HOUSEHOLD_SHORTHAND = [
-  /^bi weekly$/,
+  new RegExp(`^(?:${MONTHLY_VISITS}|${ALTERNATE_WEEKS}|${ALTERNATE_WEEKS}(?:, ?| )or ${MONTHLY_VISITS}|${MONTHLY_VISITS}(?:, ?| )or ${ALTERNATE_WEEKS})$`),
+  new RegExp(`^(?:${SPANISH_MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_ALTERNATE_WEEKS}(?:, ?| )o ${SPANISH_MONTHLY_VISITS}|${SPANISH_MONTHLY_VISITS}(?:, ?| )o ${SPANISH_ALTERNATE_WEEKS})$`),
   new RegExp(`^(?:once )?every (?:${ENGLISH_COUNT} (?:days?|weeks?|wks?|months?)|fortnight|other (?:week|${WEEKDAY}|${SHORT_WEEKDAY}))(?: starting (?:in )?${MONTH})?$`),
   new RegExp(`^${WEEKDAY}s?(?: (?:(?:or|and) )?${WEEKDAY}s?){1,2}$`),
-  /^quincenal$/,
   /^(?:una vez )?cada (?:[1-9]|[12][0-9]|30|un[ao]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince) (?:d[ií]as?|semanas?|mes(?:es)?)$/,
   new RegExp(`^${SPANISH_WEEKDAY}s?(?: (?:(?:o|y) )?${SPANISH_WEEKDAY}s?){1,2}$`),
   /^(?:no (?:pets|dogs|cats)|sin mascotas|no tengo mascotas)$/,
@@ -151,8 +155,9 @@ function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
   if (DISCOVERY_NOTE.test(note)) return true;
 
+  // Keep a comma before an alternative inside its fragment so only the cadence patterns can accept it.
   const fragments = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
-    .replace(/,\s*(?=starting )/g, " ").split(/[,;]|\.(?=\s)/);
+    .replace(/,\s*(?=starting )/g, " ").split(/,(?!\s*(?:or|o) )|;|\.(?=\s)/);
   if (fragments.length > 3) return false;
 
   let hasReferral = false;
@@ -164,7 +169,7 @@ function isRecognizedShortNote(text) {
       continue;
     }
 
-    const short = fragment.replace(/[^a-záéíóúüñ0-9.]+/g, " ").trim();
+    const short = fragment.replace(/[^a-záéíóúüñ0-9.,]+/g, " ").trim();
     if (!HOUSEHOLD_SHORTHAND.some((pattern) => pattern.test(short))) return false;
     hasHouseholdDetail = true;
   }
