@@ -10,6 +10,7 @@ import tomllib
 import unittest
 import xml.etree.ElementTree as ET
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urljoin, urlsplit
@@ -80,9 +81,40 @@ class SiteBuildTests(unittest.TestCase):
             for entry in urls
             if (lastmod := entry.findtext("sm:lastmod", namespaces=ns)) is not None
         }
-        snapshot_groups = json.loads((ROOT / "data" / "sitemap-lastmod.json").read_text(encoding="utf-8"))
-        snapshot_routes = [route for group in snapshot_groups for route in group["snapshots"]]
-        self.assertEqual(len(snapshot_routes), len(set(snapshot_routes)))
+        def unique_keys(pairs):
+            result = {}
+            for key, value in pairs:
+                self.assertNotIn(key, result, f"Duplicate sitemap manifest key: {key}")
+                result[key] = value
+            return result
+
+        snapshot_groups = json.loads(
+            (ROOT / "data" / "sitemap-lastmod.json").read_text(encoding="utf-8"),
+            object_pairs_hook=unique_keys,
+        )
+        expected = {}
+        snapshot_dates = set()
+        snapshot_routes = set()
+        for group in snapshot_groups:
+            reviewed_date = group["date"]
+            self.assertEqual(date.fromisoformat(reviewed_date).isoformat(), reviewed_date)
+            self.assertNotIn(reviewed_date, snapshot_dates)
+            snapshot_dates.add(reviewed_date)
+            self.assertIsInstance(group["evidence"], str)
+            self.assertTrue(group["evidence"].strip(), f"Missing sitemap evidence for {reviewed_date}")
+            for route, digest in group["snapshots"].items():
+                self.assertNotIn(route, snapshot_routes)
+                snapshot_routes.add(route)
+                self.assertRegex(digest, r"\A[0-9a-f]{64}\Z")
+                page_path = OUTPUT / route.strip("/") / "index.html"
+                if page_path.is_file():
+                    normalized = page_path.read_text(encoding="utf-8").replace(
+                        "https://www.sunray-cleaning.com", "{site-base}"
+                    ).replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="{robots}">')
+                    if hashlib.sha256(normalized.encode("utf-8")).hexdigest() == digest:
+                        expected[route] = reviewed_date
+        self.assertEqual(dated_entries, expected)
+
         with patch.dict(os.environ, {
             "SUNRAY_SITE_BASE_URL": "https://www.sunray-cleaning.com",
             "SUNRAY_ALLOW_INDEXING": "1",
@@ -90,14 +122,6 @@ class SiteBuildTests(unittest.TestCase):
             builder = runpy.run_path(str(ROOT / "tools" / "build-cloudflare-preview.py"))
         verify_lastmod = builder["verified_sitemap_lastmod"]
         snapshots = builder["SITEMAP_LASTMOD_SNAPSHOTS"]
-        expected = {}
-        for route in snapshots:
-            page_path = OUTPUT / route.strip("/") / "index.html"
-            if page_path.is_file():
-                lastmod = verify_lastmod(route, page_path.read_text(encoding="utf-8"))
-                if lastmod:
-                    expected[route] = lastmod
-        self.assertEqual(dated_entries, expected)
 
         route = "/example/"
         snapshot = '<link rel="canonical" href="{site-base}/example/"><meta name="robots" content="{robots}"><main>Reviewed copy</main>'
