@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="../styles-gpt.css">
   <style>
     .pet-guide-hero h1 { font-size: clamp(2rem, 5vw, 3.75rem); }
+    .pet-guide-hero .hero-actions + [class^="hero-review-"] {
+      position: static;
+      display: flex;
+      margin-top: 12px;
+    }
     @media (max-width: 680px) {
       .pet-guide-hero .hero-actions .button { max-width: min(100%, 240px); }
     }

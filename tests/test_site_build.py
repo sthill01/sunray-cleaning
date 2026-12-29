@@ -105,6 +105,9 @@ class SiteBuildTests(unittest.TestCase):
         self.assertEqual(visible_faqs, [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]])
 
         hero = body.split("</section>", 1)[0]
+        self.assertIn('.pet-guide-hero .hero-actions + [class^="hero-review-"] {\n      position: static;', head)
+        self.assertEqual(1, body.count('<div class="hero-review-badge"'))
+        self.assertRegex(hero, r'Request both prices</a>\s*</div>\s*<div class="hero-review-badge"')
         links = re.findall(r'<a\b[^>]*href="([^"]+)" data-open-quote data-quote-(recurring|both-prices)>([^<]+)</a>', hero)
         self.assertEqual(
             [("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
