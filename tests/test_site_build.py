@@ -1120,6 +1120,30 @@ class SiteBuildTests(unittest.TestCase):
                 action_count += expected
         self.assertGreater(action_count, 0)
 
+    def test_heber_city_explains_how_to_quote_selected_rooms(self):
+        page = (OUTPUT / "service-location/heber-city/index.html").read_text(encoding="utf-8")
+        plan = re.search(
+            r'<p class="eyebrow">Local cleaning plan</p>\s*<h2>([^<]+)</h2>\s*<p>(.*?)</p>',
+            page, re.DOTALL,
+        )
+        self.assertIsNotNone(plan)
+        self.assertEqual("How do I get a recurring quote for just a few rooms?", plan[1])
+        self.assertIn("for the whole house, such as 3 bedrooms and 2 bathrooms", plan[2])
+        self.assertIn("Every other week, please clean the kitchen and downstairs bathroom", plan[2])
+        self.assertIn("Quote the guest room separately when needed and skip the other bedrooms", plan[2])
+        self.assertIn("Confirm the rooms and price before booking", plan[2])
+        refresh = runpy.run_path(str(ROOT / "tools" / "refresh-location-pages.py"))
+        heber = next(entry for entry in refresh["PAGES"] if entry["slug"] == "heber-city")
+        self.assertEqual(plan[1], heber["plan_title"])
+        self.assertEqual(re.sub(r"</?strong>", "", plan[2]), heber["plan_copy"])
+        for label, field in (
+            ("Home size", "home-size"),
+            ("Notes", "notes"),
+        ):
+            with self.subTest(field=field):
+                self.assertIn(f"<strong>{label}</strong>", plan[2])
+                self.assertRegex(page, rf'<label[^>]*>{re.escape(label)}\s*<(?:input|select|textarea) name="{field}"')
+
     def test_snyderville_offers_recurring_and_one_time_deep_cleaning_quotes(self):
         route = "/service-location/snyderville/"
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
