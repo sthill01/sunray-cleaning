@@ -890,8 +890,30 @@ class SiteBuildTests(unittest.TestCase):
             '<a class="button button-outline" href="../../blog/recurring-vs-deep-cleaning-which-service-need/">Compare quotes</a>',
             '<a class="button button-yellow" href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring quote</a>',
         ])
-        self.assertEqual(1, page.count("data-quote-recurring"))
+        hero = re.search(r'<div class="hero-actions">(.*?)</div>', page, re.DOTALL).group(1)
+        self.assertEqual(re.findall(r"<a[^>]+>[^<]+</a>", hero), [
+            '<a class="button button-yellow" href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring quote</a>',
+            '<a class="button button-outline" href="../../blog/">Back to blog</a>',
+        ])
+        self.assertEqual(2, page.count("data-quote-recurring"))
         self.assertNotIn("data-quote-both-prices", page)
+
+    def test_article_fallback_review_badges_clear_hero_actions(self):
+        badge = r'<div class="hero-review-badge"[^>]*>'
+        fallback = re.compile(r'<div class="hero-actions">(?:(?!</div>).)*</div>\s*(' + badge + ')', re.DOTALL)
+        inline_rule = 'style="position: static; display: flex; margin-top: 12px;"'
+        exceptions = {"blog/index.html", "blog/eco-friendly-cleaning-park-city-heber-valley/index.html"}
+        styled_routes = []
+        for path in OUTPUT.rglob("index.html"):
+            relative = path.relative_to(OUTPUT).as_posix()
+            page = path.read_text(encoding="utf-8")
+            match = fallback.search(page) if relative.startswith("blog/") and relative not in exceptions else None
+            with self.subTest(route=relative):
+                styled_badges = [tag for tag in re.findall(badge, page) if inline_rule in tag]
+                self.assertEqual([match[1]] if match else [], styled_badges)
+                if match:
+                    styled_routes.append(relative)
+        self.assertIn("blog/how-to-choose-recurring-cleaning-service-park-city/index.html", styled_routes)
 
     def test_stacked_quote_dialog_keeps_its_title_and_full_size_controls(self):
         styles = (OUTPUT / "styles.css").read_text(encoding="utf-8")

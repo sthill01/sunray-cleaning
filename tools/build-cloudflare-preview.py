@@ -1955,7 +1955,7 @@ def trustindex_fallback_script() -> str:
 """
 
 
-def inject_hero_review_badge(content: str) -> str:
+def inject_hero_review_badge(content: str, route: str) -> str:
     if "hero-review-badge" in content or "hero-trustindex-badge" in content:
         return content
     badge = build_hero_review_badge()
@@ -1973,6 +1973,13 @@ def inject_hero_review_badge(content: str) -> str:
         media_count += count
     if media_count:
         return content
+    if route.startswith("/blog/") and route != "/blog/" and 'class="page-hero pet-guide-hero"' not in content:
+        # Article badges without a hero image belong below the quote actions.
+        badge = badge.replace(
+            'class="hero-review-badge"',
+            'class="hero-review-badge" style="position: static; display: flex; margin-top: 12px;"',
+            1,
+        )
     content, _count = re.subn(
         r'(<div class="hero-actions">.*?</div>)',
         lambda match: match.group(1) + badge,
@@ -2049,7 +2056,7 @@ def inject_trustindex_enhancements(content: str, route: str) -> str:
     if route == "/reviews/":
         content = content.replace('<div data-sunray-full-reviews></div>', build_full_reviews_section(route))
     content = enhance_utility_bar(content)
-    content = inject_hero_review_badge(content)
+    content = inject_hero_review_badge(content, route)
     content = inject_prominent_trust_section(content, route)
     content = inject_quote_form_trustmarks(content)
     content = inject_footer_trust_badge(content)
