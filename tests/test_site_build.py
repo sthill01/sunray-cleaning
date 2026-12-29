@@ -1005,10 +1005,10 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('<meta name="robots" content="index, follow">', page)
                 hero = re.search(r'<section class="page-hero(?: park-city-hero)?">.*?</section>', page, re.DOTALL).group(0)
                 if slug == "kimball-junction":
-                    self.assertIn("One-time deep cleaning for Kimball Junction condos and homes.", hero)
-                    self.assertIn("recurring house cleaning", hero)
+                    self.assertIn("<h1>Recurring cleaning in Kimball Junction</h1>", hero)
+                    self.assertIn("Weekly, every other week or monthly visits for condos and homes", hero)
                     self.assertIn("without committing to regular visits", hero)
-                    self.assertIn("primary residences and private second homes", hero)
+                    self.assertIn("including private second homes", hero)
                 elif slug == "heber-city":
                     self.assertIn('Ask for cleaning every week, every other week or once a month. You can also request a one-time deep clean.', hero)
                 if slug != "park-city":
@@ -1126,7 +1126,14 @@ class SiteBuildTests(unittest.TestCase):
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
         self.assertIn('<title>Kimball Junction Condo Deep Cleaning and Recurring | Sun Ray</title>', page)
         self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", page)
-        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Request a deep clean</a>', hero)
+        choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("../../contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("../../contact/#quote-form", "deep-clean", "One-time deep clean quote"),
+        ], choices)
+        self.assertEqual(1, page.count("data-quote-recurring"))
+        self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+        self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
         self.assertIn('Tell us which rooms need extra attention.', hero)
         self.assertNotIn("data-quote-both-prices", hero)
         self.assertIn('class="combined-prices-link" href="#combined-cleaning-prices"', hero)
