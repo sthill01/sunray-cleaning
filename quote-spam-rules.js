@@ -150,6 +150,17 @@ const SHORT_MESSAGE_ALLOWLIST = new Set([
 const WEEKDAY = "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)";
 const SHORT_WEEKDAY = "(?:mon|tues?|wed|thurs?|fri|sat|sun)";
 const SPANISH_WEEKDAY = "(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)";
+const SCHEDULE_WEEKDAY = String.raw`(?:${WEEKDAY}s?|${SHORT_WEEKDAY}\.?)`;
+const WEEK_ORDINALS = ["(?:first|1st)", "(?:second|2nd)", "(?:third|3rd)", "(?:fourth|4th)", "(?:fifth|5th)"];
+const WEEK_ORDINAL_PAIRS = WEEK_ORDINALS.flatMap((first, index) =>
+  WEEK_ORDINALS.slice(index + 1).map((second) => `${first} (?:and|&) ${second}`),
+).join("|");
+const WEEKDAY_PREFERENCE_NOTE = new RegExp(`^(?:${[
+  `(?:the )?(?:${WEEK_ORDINAL_PAIRS}) (?:weeks?|${SCHEDULE_WEEKDAY})(?: of (?:the|each) month)?(?: only)?`,
+  `${SCHEDULE_WEEKDAY} (?:or|and|&) ${SCHEDULE_WEEKDAY}(?: only| preferred)?`,
+  `${SCHEDULE_WEEKDAY} (?:only|preferred)`,
+  `(?:only|prefer) ${SCHEDULE_WEEKDAY}`,
+].join("|")})(?:,? please)?$`);
 const MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
 const ENGLISH_COUNT = "(?:[1-9]|1[0-2]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
 const MONTHLY_VISITS = "(?:(?:once|twice|(?:one|1) (?:visit|cleaning|time)|(?:two|2) (?:visits|cleanings|times)) (?:(?:a|each|per) month|monthly)|[12]x ?(?:mo|month))";
@@ -260,6 +271,7 @@ const HOUSEHOLD_SHORTHAND = [
 
 function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
+  if (WEEKDAY_PREFERENCE_NOTE.test(note)) return true;
   if (DISCOUNT_QUESTION_NOTE.test(note)) return true;
   if (CLEANING_PRIORITY_NOTE.test(note)) return true;
   if (DIRECT_REFERRAL_NOTE.test(note.replace(/^[¡¿]+/, ""))) return true;

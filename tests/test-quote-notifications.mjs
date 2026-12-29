@@ -134,6 +134,23 @@ test("review language alone does not match the Google review removal campaign", 
 });
 
 const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+const weekdayPreferenceNotes = [
+  "First and third weeks",
+  "1st and 3rd Tuesdays",
+  "2nd and 4th weeks",
+  "Tuesdays only",
+  "Wednesdays preferred",
+  "Mon or Fri",
+  "The second and fourth Thursday of each month.",
+  "1st & 3rd Tues.",
+  "Mon. or Fri.",
+  "Prefer Wednesdays.",
+  "Only Tuesdays!",
+  "Tuesday or Thursday preferred",
+  "Mon or Fri please",
+  "1st & 3rd Tuesdays please",
+  "1st & 3rd weeks only",
+];
 const discountQuestions = [
   "Is there a recurring discount?",
   "Recurring discount?",
@@ -396,6 +413,9 @@ for (const path of [...handlers, {
       ...discountQuestions.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field, serviceArea: "Heber City" })),
       )),
+      ...weekdayPreferenceNotes.flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field })),
+      )),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
       ...localNotes.flatMap((message) => encodings.flatMap((encoding) =>
@@ -542,6 +562,20 @@ for (const path of [...handlers, {
       [{ notes: "Any discounts?", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
       [{ notes: "Any discounts for recurring?", message: annualPartnerPitch }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Is there a recurring discount?", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "1 / 3" }, "message_not_english_or_spanish"],
+      [{ message: "1nd and 3th Tuesdays" }, "message_not_english_or_spanish"],
+      [{ notes: "1st and first Tuesdays" }, "message_not_english_or_spanish"],
+      [{ notes: "1st and 3rd Tuesdays, sponsored placement" }, "message_not_english_or_spanish"],
+      [{ message: "Mon or Fri. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ message: "Mon or Fri please, sponsored placement" }, "message_not_english_or_spanish"],
+      [{ notes: "1st & 3rd weeks only, wholesale inventory" }, "message_not_english_or_spanish"],
+      [{ notes: "Wednesdays preferred 猫" }, "message_not_english_or_spanish"],
+      [{ notes: "Tuesdays only https://example.com/offer" }, "url_in_quote"],
+      [{ notes: "Mon or Fri", phone: "44 20 7946 0958" }, "invalid_us_phone"],
+      [{ notes: "First and third weeks", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "2nd and 4th weeks", message: annualPartnerPitch }, "unsolicited_cleaning_partnership_pitch"],
+      [{ notes: "Tuesdays only", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Wednesdays preferred", message: searchRankingPitch }, marketingPitchReason],
       [{ notes: "Ski season only, sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Monthly Dec. – Mar. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Temporada de esquí. Oferta patrocinada." }, "message_not_english_or_spanish"],
