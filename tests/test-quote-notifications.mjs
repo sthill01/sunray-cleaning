@@ -197,24 +197,39 @@ for (const path of [...handlers, {
       "Could you quote two visits each month for the kitchen floors and bathrooms? I’d prefer the 5th and 19th if those dates work.",
     ];
     const encodings = ["urlencoded", "multipart", "json"];
+    const seasonalNotes = [
+      "Ski season only", "Ski season", "Winter only", "Summer only", "Winter months only",
+      "Every other week during ski season", "Monthly during ski season", "Ski season. Every 2 weeks.",
+      "December through March", "Dec to March", "Every other week Dec through March",
+      "Monthly June through August", "Monthly, June through August", "Owner arrival",
+      "Silver Summit", "Kimball Junction", "Ski season only, every other week.",
+      "December to April, every other week", "Only during ski season",
+      "Every other week in winter", "Silver Summit. Ski season only.", "Kimball Junction, monthly from December to March",
+      "Biweekly, Dec. – Mar.", "Weekly from November to February", "Owner-arrival!",
+      "Solo durante la temporada de esquí.", "En invierno", "Verano", "Mensual de dic. a marzo",
+      "Cada dos semanas durante el invierno.", "De diciembre hasta marzo, mensual",
+      "Could you quote a first deep clean for shower glass in my Silver Summit home, then every-other-week visits during ski season? Please price the first clean separately and focus on entryway floors and bathrooms on regular visits.",
+    ];
     const quoteCases = [
       ...notes.map((message, index) => ({ message, encoding: encodings[index % encodings.length] })),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
+      ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
     ];
-    for (const [index, { message, encoding, visitFrequency }] of quoteCases.entries()) {
-      const field = index % 2 === 0 ? "notes" : "message";
+    for (const [index, { message, encoding, visitFrequency, seasonal }] of quoteCases.entries()) {
+      const field = seasonal || index % 2 === 0 ? "notes" : "message";
       const payload = {
         "first-name": "Alex Example",
         phone: "415-555-0122",
         email: "alex@example.com",
-        "service-area": visitFrequency ? "Heber City" : "Kimball Junction",
-        "service-type": "Recurring cleaning",
+        "service-area": seasonal ? "Silver Summit" : visitFrequency ? "Heber City" : "Kimball Junction",
+        "service-type": seasonal && /^owner[ -]arrival/i.test(message) ? "Private second-home cleaning" : "Recurring cleaning",
         "how-heard": "ChatGPT",
         acquisition_channel: "organic_google",
         acquisition_source: "google",
         first_touch_acquisition_channel: "ai_referral",
         first_touch_acquisition_source: "chatgpt",
         ...(visitFrequency ? { "preferred-timing": "5th and 19th of each month" } : {}),
+        ...(seasonal ? { "preferred-timing": "Winter months" } : {}),
         [field]: message,
       };
       let request = makeRequest(payload);
@@ -253,6 +268,11 @@ for (const path of [...handlers, {
         assert.equal(lead["service-area"], "Heber City");
         assert.equal(lead["preferred-timing"], "5th and 19th of each month");
       }
+      if (seasonal) {
+        assert.equal(lead["service-area"], "Silver Summit");
+        assert.equal(lead["preferred-timing"], "Winter months");
+        assert.equal(lead["service-type"], payload["service-type"]);
+      }
     }
 
     const blocked = [
@@ -272,6 +292,15 @@ for (const path of [...handlers, {
       [{ notes: "Recommended by Gemini, unrelated offer" }, "message_not_english_or_spanish"],
       [{ notes: "ChatGPT referral package" }, "message_not_english_or_spanish"],
       [{ notes: "AI search promotion" }, "message_not_english_or_spanish"],
+      [{ notes: "Ski season only, sponsored placement" }, "message_not_english_or_spanish"],
+      [{ notes: "Monthly Dec. – Mar. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "Temporada de esquí. Oferta patrocinada." }, "message_not_english_or_spanish"],
+      [{ notes: "Silver Summit promotional offer" }, "message_not_english_or_spanish"],
+      [{ notes: "Kimball Junction. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Silver Summit. Kimball Junction. Ski season only." }, "message_not_english_or_spanish"],
+      [{ notes: "Owner arrival package promotion" }, "message_not_english_or_spanish"],
+      [{ notes: "Winter only. Dec to March. 2 dogs. No bleach." }, "message_not_english_or_spanish"],
+      [{ notes: "Winter only", message: "https://example.com/offer" }, "url_in_quote"],
       [{ notes: "Two visits each month, sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Dos veces al mes. Oferta patrocinada." }, "message_not_english_or_spanish"],
       [{ notes: "2x/mo. 2 dogs. No bleach. Unscented products." }, "message_not_english_or_spanish"],
@@ -334,6 +363,12 @@ for (const path of [...handlers, {
       { notes: "We back cleaning companies. Yours looks like a good fit. Could we talk next week?", "service-area": "", phone: "303-555-0120" },
       { notes: "Please call next week.", message: "Our FAMILY OFFICE is backing residential-cleaning businesses; yours seemed like a fit." },
     ];
+    const decisionMakerPitches = [
+      { notes: "Silver Summit. We back service businesses. Who is the right person to talk to?" },
+      { notes: "Ski season only", message: "My family office is looking for a cleaning business to partner with. Who is the right person to talk to?" },
+      { message: "My partners and I are backing service businesses. Who’s the best contact to speak with about this?" },
+      { notes: "Kimball Junction", message: "Our family office is looking to partner with a residential cleaning company. Who should we speak to about a partnership?" },
+    ];
     const branded = [
       { notes: "We can provide private capital to front next month's marketing. Please call next week.\nTaylor Example — Openbook Capital (202-555-0110)" },
       { notes: "We need a deep clean for our home in Midway. Please call next week.\nOpenbook Capital" },
@@ -365,6 +400,7 @@ for (const path of [...handlers, {
     const fixtures = [
       ...unsigned.map((fields) => [fields, "unsolicited_cleaning_partnership_pitch"]),
       ...backingPitches.map((fields) => [fields, "unsolicited_cleaning_partnership_pitch"]),
+      ...decisionMakerPitches.flatMap((fields) => Array.from({ length: 3 }, () => [fields, "unsolicited_cleaning_partnership_pitch"])),
       ...branded.map((fields) => [fields, "blocked_openbook_capital_brand"]),
       ...reviewRemoval.map((fields) => [fields, "unsolicited_google_review_removal_pitch"]),
     ];
@@ -392,7 +428,7 @@ for (const path of [...handlers, {
       assert.equal(response.status, 200);
       const result = await response.json();
       assert.equal(result.ok, true);
-      assert.equal(result.trackConversion, false);
+      assert.equal(result.trackConversion, false, fields.message || fields.notes || reason);
       assert.deepEqual(calls.map((call) => call.url), ["https://sheets.example/spam"]);
       const audit = JSON.parse(calls[0].init.body);
       assert.equal(audit.filteredAsSpam, true);
@@ -412,6 +448,10 @@ for (const path of [...handlers, {
 
     for (const fields of [
       { notes: "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?", phone: "435-555-0110" },
+      { notes: "Who is the right person to talk to about weekly cleaning?" },
+      { notes: "I work for a family office, we need a cleaner for a private home." },
+      { notes: "We back service businesses in our day jobs. Who is the right person to talk to about weekly cleaning for our condo?" },
+      { notes: "We back service businesses. Who is the right person to talk to about weekly cleaning for my private home?" },
       { notes: "I live out of state and need a deep clean for my second home in Midway. Please call next week." },
       { notes: "Please call next week about a deep clean for my home in Park City. I am visiting the state capital.", "service-area": "Park City" },
       { notes: "My family office is looking for one cleaning company to partner with for weekly cleaning at our Park City home. Not a pitch.\nOpenbook Capitalized" },

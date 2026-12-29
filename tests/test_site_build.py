@@ -1470,6 +1470,65 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("https://www.sunray-cleaning.com/second-home-cleaning-park-city/", sitemap)
         self.assertIn("Second-home cleaning Park City", llms)
 
+    def test_second_home_quotes_follow_the_private_cleaning_choices(self):
+        route = "/second-home-cleaning-park-city/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        title = "Park City Second-Home Cleaning | Recurring &amp; Deep | Sun Ray"
+        description = "Request recurring cleaning for the months you use your private Park City second home, a one-time deep clean, or a cleaning visit before you return."
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+        options = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("/contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+        ], [(urljoin(route, href), intent, label) for href, intent, label in options])
+        self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', hero)
+        combined = re.search(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-both-prices>Request both prices</a>', page)
+        self.assertEqual("/contact/#quote-form", urljoin(route, combined[1]))
+        self.assertEqual(1, page.count("data-quote-both-prices"))
+        arrival = re.search(r'<a [^>]*href="([^"]+)" data-open-quote>Owner-arrival quote</a>', page)
+        self.assertEqual("/contact/#quote-form", urljoin(route, arrival[1]))
+        self.assertIn("Choose <strong>Private second-home cleaning</strong> in <strong>Service type</strong>", page)
+        self.assertIn("Ask Sun Ray to confirm the cleaning dates and repeat schedule", page)
+        self.assertIn("every-other-week visits during ski season", page)
+        self.assertIn("an optional first deep clean and a per-visit price", page)
+        self.assertIn("Leave access codes, travel plans and vacancy details off the form.", page)
+        self.assertIn('href="tel:+18016042189">Call (801) 604-2189</a>', page)
+        for label, slug in (("Silver Summit", "park-city"), ("Kimball Junction", "kimball-junction")):
+            self.assertIn(f'href="../service-location/{slug}/">{label}</a>', page)
+            self.assertTrue((OUTPUT / "service-location" / slug / "index.html").is_file())
+
+        peer = (OUTPUT / "ai-cleaning-recommendations/index.html").read_text(encoding="utf-8")
+        form_pattern = r'(<form class="quote-form"[^>]*>.*?</form>)'
+        forms = re.findall(form_pattern, page, re.DOTALL)
+        self.assertEqual(1, len(forms))
+        self.assertEqual(re.findall(form_pattern, peer, re.DOTALL), [
+            forms[0].replace(
+                "Leave access codes and travel details off this form. Sun Ray can discuss access directly during follow-up.",
+                "Prefer to talk now? Call or text (801) 604-2189.",
+            )
+        ])
+        self.assertIn("<option>Private second-home cleaning</option>", forms[0])
+        self.assertIn('data-quote-modal aria-hidden="true"', page)
+        self.assertIn('role="dialog" aria-modal="true" aria-labelledby="quote-modal-title"', page)
+        self.assertIn('class="quote-trustmark"', page)
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+
+        schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)[1])
+        faq = next(node for node in schema["@graph"] if node.get("@type") == "FAQPage")
+        visible = re.findall(r'<details><summary>([^<]+)</summary><div class="answer">([^<]+)</div>', page)
+        self.assertEqual(
+            [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+            [(html.unescape(question), html.unescape(answer)) for question, answer in visible],
+        )
+        main = page.split("<main>", 1)[1].split("</main>", 1)[0]
+        self.assertNotRegex(main.lower(), r"guest-ready|rental turnover|owner arrival date|arrival timing|departure date|firm access window")
+
     def test_ai_recommendation_hub_is_restored_and_connected(self):
         page = (OUTPUT / "ai-cleaning-recommendations" / "index.html").read_text(encoding="utf-8")
         home = (OUTPUT / "index.html").read_text(encoding="utf-8")
