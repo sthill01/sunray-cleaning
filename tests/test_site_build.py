@@ -1270,6 +1270,47 @@ class SiteBuildTests(unittest.TestCase):
                          re.search(r"<style>.*?</style>", generated, re.DOTALL)[0])
         self.assertIn(f'{question}<div class="answer">{answer}</div>', generated)
 
+    def test_promontory_prioritizes_recurring_quotes_and_explains_room_scope(self):
+        route = "/service-location/promontory/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        title = "Promontory Recurring House Cleaning | Park City, UT | Sun Ray"
+        description = (
+            "Request weekly or every-other-week house cleaning in Promontory, Park City, Utah. "
+            "Tell Sun Ray which rooms need regular or occasional attention, or ask for a one-time deep clean."
+        )
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+        hero = re.search(r'<section class="page-hero promontory-hero">.*?</section>', page, re.DOTALL).group(0)
+        choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("../../contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("../../contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+        ], choices)
+        self.assertLess(hero.index("Deep cleaning quote"), hero.index('<p class="lead">'))
+        self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+        main = re.search(r"<main>.*?</main>", page, re.DOTALL).group(0)
+        for guidance in (
+            '<a href="../../services/recurring-cleaning/">recurring house cleaning</a>',
+            "Every other week, please clean the kitchen and main bathroom.",
+            "quote cleaning the guest bedroom once a month",
+            "confirm the rooms, any occasional tasks and the timing before booking",
+            "Leave entry codes and access instructions off the form.",
+            "Pricing is by quote.",
+        ):
+            self.assertIn(guidance, main)
+        self.assertNotRegex(main, r"(?i)airbnb|vrbo|turnover|webflow|preview")
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        webpage = next(node for node in graph if node["@type"] == "WebPage")
+        self.assertEqual((title, description), (webpage["name"], webpage["description"]))
+        faq = next(node for node in graph if node["@type"] == "FAQPage")
+        visible = re.findall(r'<details><summary>(.*?)</summary><div class="answer">(.*?)</div></details>', main)
+        self.assertEqual(3, len(visible))
+        self.assertEqual(visible, [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+
     def test_red_ledges_prioritizes_recurring_cleaning_and_separates_the_first_visit(self):
         route = "/service-location/red-ledges/"
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
