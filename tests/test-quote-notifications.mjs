@@ -134,6 +134,16 @@ test("review language alone does not match the Google review removal campaign", 
 });
 
 const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+const discountQuestions = [
+  "Is there a recurring discount?",
+  "Recurring discount?",
+  "Any recurring discounts?",
+  "Any discounts?",
+  "Any discounts for recurring?",
+  "Cada dos semanas, hay descuento?",
+  "Cada dos semanas, ¿hay algún descuento?",
+  "Is there a discount for long-term recurring cleaning?",
+];
 const annualPartnerPitch = "My family office is looking for one house cleaning service to partner with this year. Who is the right person to talk to about it?";
 const cleaningPriorityNotes = [
   "Middle shelf, just above the kettle",
@@ -383,6 +393,9 @@ for (const path of [...handlers, {
       ...cleaningPriorityNotes.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field, serviceArea: "Heber City" })),
       )),
+      ...discountQuestions.flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field, serviceArea: "Heber City" })),
+      )),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
       ...localNotes.flatMap((message) => encodings.flatMap((encoding) =>
@@ -521,6 +534,14 @@ for (const path of [...handlers, {
       [{ notes: "Baseboards every other week", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Fregadero y estufa", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Counter edges", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "Discount wholesale inventory" }, "message_not_english_or_spanish"],
+      [{ message: "Any recurring discounts? Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "Cada dos semanas, hay descuento? Oferta patrocinada." }, "message_not_english_or_spanish"],
+      [{ notes: "Any discounts? https://example.com/offer" }, "url_in_quote"],
+      [{ notes: "Recurring discount?", phone: "44 20 7946 0958" }, "invalid_us_phone"],
+      [{ notes: "Any discounts?", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "Any discounts for recurring?", message: annualPartnerPitch }, "unsolicited_cleaning_partnership_pitch"],
+      [{ notes: "Is there a recurring discount?", message: searchRankingPitch }, marketingPitchReason],
       [{ notes: "Ski season only, sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Monthly Dec. – Mar. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Temporada de esquí. Oferta patrocinada." }, "message_not_english_or_spanish"],

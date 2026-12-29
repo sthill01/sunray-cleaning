@@ -231,6 +231,11 @@ const PRIORITY_SEPARATOR = String.raw`(?: | *[,;:] *|\. )`;
 const CLEANING_PRIORITY_NOTE = new RegExp(
   `^(?:${PRIORITY_CADENCE}${PRIORITY_SEPARATOR}${CLEANING_PRIORITY}|${CLEANING_PRIORITY}(?:${PRIORITY_SEPARATOR}${PRIORITY_CADENCE})?)$`,
 );
+const DISCOUNT_QUESTION_NOTE = new RegExp(`^¿?(?:${[
+  "(?:(?:is there a|are there any|any) )?recurring discounts?",
+  "(?:is there a discount|are there any discounts|any discounts?)(?: for (?:long[- ]term )?recurring(?: cleaning)?)?",
+  `(?:(?:semanal|mensual|cada semana|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_MONTHLY_VISITS})(?:, ?| )¿?)?hay (?:alg[uú]n )?descuento`,
+].join("|")})$`);
 
 // Recognize complete household notes without adding generic words to the language dictionaries.
 const HOUSEHOLD_SHORTHAND = [
@@ -255,6 +260,7 @@ const HOUSEHOLD_SHORTHAND = [
 
 function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
+  if (DISCOUNT_QUESTION_NOTE.test(note)) return true;
   if (CLEANING_PRIORITY_NOTE.test(note)) return true;
   if (DIRECT_REFERRAL_NOTE.test(note.replace(/^[¡¿]+/, ""))) return true;
   if (DISCOVERY_NOTE.test(note) || LOCAL_PLACE_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
