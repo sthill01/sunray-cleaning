@@ -1905,6 +1905,11 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
                 if slug == "park-city":
                     self.assertIn("Silver Summit", expected["What Park City neighborhoods does Sun Ray serve?"])
+                    office_question = "Can I leave my home office out of a biweekly cleaning quote in Kimball Junction?"
+                    self.assertIn("size of your whole home", expected[office_question])
+                    self.assertIn("Skip my home office", expected[office_question])
+                    office_answer = next(a for q, a in visible if q == office_question)
+                    self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>', office_answer)
                 if slug == "heber-city":
                     self.assertIn("move-in and move-out cleaning", expected["Can I book move-out cleaning in Heber City?"])
                     self.assertEqual(

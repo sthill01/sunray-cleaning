@@ -81,8 +81,8 @@ PAGES = [
         ],
         "faqs": [
             (
-                "Does Sun Ray Cleaning handle Park City vacation rental turnovers?",
-                "Yes. Sun Ray Cleaning provides Airbnb and VRBO turnover cleaning for Park City homes, condos, and rental properties, including guest-ready detail work and timing around arrivals.",
+                "Can I leave my home office out of a biweekly cleaning quote in Kimball Junction?",
+                "Yes. Enter the size of your whole home, then use Notes to list the rooms you want cleaned and any rooms to skip. For example, “Please clean the kitchen, bathrooms and floors every other week. Skip my home office and keep the door closed.” Mention any times you need quiet for calls. Confirm the rooms, visit time and price with Sun Ray before booking.",
             ),
             (
                 "Can Park City second-home owners schedule cleaning before they arrive?",
