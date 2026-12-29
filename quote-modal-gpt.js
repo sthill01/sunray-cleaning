@@ -1,4 +1,5 @@
 (function () {
+  var guideContacts = document.currentScript && document.currentScript.hasAttribute("data-guide-contacts");
   var attributionOnly = document.currentScript && document.currentScript.hasAttribute("data-quote-attribution-only");
   var ctaEventNames = {
     quote: "sunray_quote_cta_click",
@@ -635,6 +636,22 @@
     });
   }
 
+  function handleGuideContact(event) {
+    if (!event.target || typeof event.target.closest !== "function") return;
+    var link = event.target.closest('a[href="tel:+18016042189"], a[href="sms:+18016042189"]');
+    if (!link) return;
+    var href = link.getAttribute("href");
+    var type = href.indexOf("tel:") === 0 ? "call" : "text";
+    pushTrackingEvent(ctaEventNames[type], {
+      cta_type: type,
+      cta_text: type === "call" ? "Call Sun Ray" : "Text Sun Ray",
+      cta_url: href,
+      cta_section: getSectionLabel(link) || "article",
+      page_location: window.location.origin + window.location.pathname,
+      page_title: document.title,
+    });
+  }
+
   function handleCtaClick(event) {
     if (!event.target || typeof event.target.closest !== "function") return;
 
@@ -736,6 +753,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     updateAttributionFromPage();
     if (!attributionOnly) document.addEventListener("click", handleCtaClick, true);
+    else if (guideContacts) document.addEventListener("click", handleGuideContact, true);
 
     document.querySelectorAll(".site-header").forEach(function (header) {
       var toggle = header.querySelector(".nav-toggle");
