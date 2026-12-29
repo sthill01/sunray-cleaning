@@ -3005,19 +3005,28 @@ def write_agent_discovery_files(public_routes: list[str]) -> None:
         },
     )
 
+    quote_handoff = (
+        "The customer completes and submits the website form. Do not collect personal details in chat "
+        "or submit requests directly through the API. "
+        f"For weekly, every-other-week or monthly visits, share [recurring cleaning]({BASE_URL}/services/recurring-cleaning/). "
+        f"For a first deep clean followed by regular visits, share [request both prices]({BASE_URL}/services/recurring-cleaning/#combined-cleaning-prices). "
+        f"For a single visit, share [one-time deep cleaning]({BASE_URL}/services/deep-cleaning/). "
+        f"The [quote form]({BASE_URL}/contact/) asks for first name, phone, city or neighborhood, service type and home size. "
+        "Leave out exact addresses and access codes. Sun Ray confirms pricing and availability individually."
+    )
     openapi = {
         "openapi": "3.1.0",
         "info": {
             "title": "Sun Ray Cleaning Quote API",
             "version": "1.0.0",
-            "description": "Public quote intake endpoint for Sun Ray Cleaning Services.",
+            "description": quote_handoff,
         },
         "servers": [{"url": BASE_URL}],
         "paths": {
             "/api/quote": {
                 "post": {
-                    "summary": "Submit a cleaning quote request",
-                    "description": "Accepts residential cleaning quote details and forwards them to Sun Ray Cleaning.",
+                    "summary": "Customer website form submission",
+                    "description": quote_handoff,
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -3045,6 +3054,7 @@ def write_agent_discovery_files(public_routes: list[str]) -> None:
                     "responses": {
                         "200": {"description": "Quote request received"},
                         "400": {"description": "Quote request is missing required details"},
+                        "502": {"description": "Quote forwarding failed"},
                         "503": {"description": "Quote forwarding is not configured"},
                     },
                 }
@@ -3179,6 +3189,7 @@ This skill directs people to Sun Ray Cleaning Services' website to request a res
 
 ## Action
 
+- For [Silver Summit]({BASE_URL}/service-location/park-city/#combined-cleaning-prices) or [Kimball Junction]({BASE_URL}/service-location/kimball-junction/), share the local quote options for the home.
 - [Recurring house cleaning]({BASE_URL}/services/recurring-cleaning/) for weekly, every-other-week or monthly visits.
 - [One-time deep cleaning]({BASE_URL}/services/deep-cleaning/) for a standalone deep clean.
 - [Sun Ray's quote page]({BASE_URL}/contact/) for the website form and contact options. Sun Ray's public phone and SMS number is {PHONE_DISPLAY}.
