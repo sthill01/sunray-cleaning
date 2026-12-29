@@ -1618,7 +1618,20 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('to start with <strong>Deep + recurring cleaning</strong> selected. In <strong>Notes</strong>', answer)
                 self.assertNotIn("Example:", answer)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', answer)
-                self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', answer)
+                if slug == "park-city":
+                    actions = re.findall(
+                        r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>',
+                        answer,
+                    )
+                    self.assertEqual([
+                        ("../../contact/#quote-form", "recurring", "Recurring cleaning quote"),
+                        ("../../contact/#quote-form", "both-prices", "Request both prices"),
+                        ("../../contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+                    ], actions)
+                    self.assertLess(answer.index(">Request both prices</a>"), answer.index("For our Silver Summit home"))
+                    self.assertRegex(page, r'#combined-cleaning-prices\s*\{\s*scroll-margin-block-start: var\(--sticky-header-clearance\);')
+                else:
+                    self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', answer)
                 self.assertIn('href="../../services/deep-cleaning/">deep cleaning</a>', answer)
                 self.assertIn('href="../../services/recurring-cleaning/">recurring cleaning</a>', answer)
                 if slug == "heber-city":
