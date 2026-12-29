@@ -219,6 +219,7 @@ class SiteBuildTests(unittest.TestCase):
             "Choose one",
             "Recurring cleaning",
             "Deep clean",
+            "Deep + recurring cleaning",
             "Private second-home cleaning",
             "Move-in / move-out",
             "Not sure yet",
@@ -231,6 +232,7 @@ class SiteBuildTests(unittest.TestCase):
                 content,
                 flags=re.IGNORECASE | re.DOTALL,
             ):
+                self.assertIn("<option>Deep + recurring cleaning</option>", select)
                 options = tuple(
                     html.unescape(re.sub(r"<[^>]+>", "", option)).strip()
                     for option in re.findall(r"<option[^>]*>.*?</option>", select, flags=re.IGNORECASE | re.DOTALL)
@@ -238,7 +240,9 @@ class SiteBuildTests(unittest.TestCase):
                 selectors.append((path.relative_to(OUTPUT).as_posix(), options))
 
         self.assertGreater(len(selectors), 75)
-        self.assertTrue(all(options == expected_options for _path, options in selectors), selectors[:5])
+        for path, options in selectors:
+            with self.subTest(page=path):
+                self.assertEqual(expected_options, options)
 
     def test_generated_public_surfaces_have_no_active_turnover_offer(self):
         active_offer = re.compile(

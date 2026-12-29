@@ -1253,10 +1253,13 @@ def apply_residential_service_policy(content: str, route: str) -> str:
         flags=re.IGNORECASE,
     )
     content = re.sub(
-        r"(<option(?:\s+[^>]*)?>\s*Deep clean\s*</option>)",
-        lambda match: match.group(1) + "<option>Private second-home cleaning</option>",
+        r'(<select\b[^>]*\bname="service-type"[^>]*>(?:(?!</select>).)*?'
+        r"<option(?:\s+[^>]*)?>\s*Deep clean\s*</option>)",
+        lambda match: match.group(1) + (
+            "<option>Deep + recurring cleaning</option><option>Private second-home cleaning</option>"
+        ),
         content,
-        flags=re.IGNORECASE,
+        flags=re.IGNORECASE | re.DOTALL,
     )
     for old, new in SERVICE_POLICY_COPY_REPLACEMENTS:
         content = re.sub(re.escape(old), lambda _match, value=new: value, content, flags=re.IGNORECASE)

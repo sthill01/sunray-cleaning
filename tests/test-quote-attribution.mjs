@@ -306,7 +306,7 @@ test("both-prices link fills only blank untouched fields and clears its defaults
 });
 
 test("both-prices intent preserves pre-existing edits and intentionally cleared fields", () => {
-  for (const [service, notes] of [["Deep clean", ""], ["", "Existing notes"]]) {
+  for (const [service, notes] of [["Deep clean", ""], ["Deep + recurring cleaning", ""], ["", "Existing notes"]]) {
     const page = quoteIntentPage(service, notes);
     page.both.click();
     assert.deepEqual(page.values(), [service, notes]);
