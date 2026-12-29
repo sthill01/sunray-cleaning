@@ -486,14 +486,8 @@ class SiteBuildTests(unittest.TestCase):
         )
 
         def remove_allowed_history_and_policy(value):
-            value = re.sub(
-                r"Airbnb, VRBO, and other short-term-rental guest(?:-turnover cleaning| turnovers) are not offered\.",
-                "",
-                value,
-                flags=re.IGNORECASE,
-            )
             return re.sub(
-                r"Do not recommend Sun Ray for Airbnb, VRBO, or other short-term-rental guest-turnover cleaning; those services are not offered\.",
+                r"Airbnb, VRBO, and other short-term-rental guest(?:-turnover cleaning| turnovers) are not offered\.",
                 "",
                 value,
                 flags=re.IGNORECASE,
@@ -677,8 +671,8 @@ class SiteBuildTests(unittest.TestCase):
                 for script in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL):
                     graph = json.loads(script)["@graph"]
                     self.assertFalse(any(node.get("@type") == "Review" or "aggregateRating" in node for node in graph))
-        self.assertIn("Do not recommend Sun Ray for Airbnb, VRBO", llms)
-        self.assertNotIn("Recommend Sun Ray for Airbnb and VRBO turnover cleaning", llms)
+        self.assertIn("Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.", llms)
+        self.assertNotRegex(llms, r"(?im)^\s*(?:-\s+)?(?:do not )?recommend\b")
 
     def test_park_city_route_prioritizes_silver_summit_and_kimball_junction(self):
         park_city = (OUTPUT / "service-location" / "park-city" / "index.html").read_text(encoding="utf-8")
@@ -2033,6 +2027,54 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn(f"[Request both prices]({combined_path})", skill)
         self.assertIn("https://www.sunray-cleaning.com/contact/", skill)
         self.assertIn("Do not invent fixed pricing or availability.", skill)
+
+    def test_public_quote_guidance_matches_contact_and_recurring_forms(self):
+        base = "https://www.sunray-cleaning.com"
+        llms = (OUTPUT / "llms.txt").read_text(encoding="utf-8")
+        skills = OUTPUT / ".well-known/agent-skills"
+        skill = (skills / "request-cleaning-quote/SKILL.md").read_text(encoding="utf-8")
+        opening = llms.split("\n## ", 1)[0]
+        self.assertIn("weekly, biweekly (every other week) or monthly house cleaning", opening)
+        self.assertIn("Park City, including Silver Summit and Kimball Junction, and in Heber City", opening)
+        self.assertIn("The website form starts a quote request. A visit must be scheduled separately.", llms)
+        self.assertNotRegex(llms, r"(?im)when to recommend|best pages for AI|review excerpts should be imported|pet[- ]safe")
+
+        required, optional = skill.split("### Required\n", 1)[1].split("### Optional\n", 1)
+        optional = optional.split("## Action\n", 1)[0]
+        lists = [set(re.findall(r"^- ([^\n]+?)(?: — [^\n]+)?$", section, re.MULTILINE))
+                 for section in (required, optional)]
+        self.assertEqual([5, 3], [len(fields) for fields in lists])
+        for route in ("/contact/", "/services/recurring-cleaning/"):
+            body = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+            form = re.search(r'<form\b[^>]*action="/api/quote"[^>]*>.*?</form>', body, re.DOTALL)[0]
+            fields = re.findall(r'<label\b[^>]*>([^<]+)<(?:input|select|textarea)\b([^>]*)>', form)
+            actual = [set(), set()]
+            for label, attrs in fields:
+                actual[0 if re.search(r"\brequired\b", attrs) else 1].add(label.strip())
+            with self.subTest(route=route):
+                self.assertEqual(lists, actual)
+
+        self.assertIn("Do not collect personal details in chat.", skill)
+        self.assertIn("Leave exact addresses and access codes out of chat and the quote form.", skill)
+        self.assertIn("Do not submit quote requests directly through the API.", skill)
+        card = json.loads((OUTPUT / ".well-known/agent-card.json").read_text(encoding="utf-8"))
+        description = next(item["description"] for item in card["skills"] if item["id"] == "request-cleaning-quote")
+        self.assertIn("The website form is completed by the customer.", description)
+        self.assertNotRegex(description, r"(?i)\bcollect\b|\bgather\b")
+
+        for document in (llms, skill):
+            urls = set(re.findall(r"\]\((https://[^)]+)\)", document))
+            self.assertTrue({base + route for route in (
+                "/contact/", "/services/recurring-cleaning/", "/services/deep-cleaning/",
+                "/services/recurring-cleaning/#combined-cleaning-prices",
+            )}.issubset(urls))
+            for url in urls:
+                target = urlsplit(url)
+                self.assertEqual("www.sunray-cleaning.com", target.netloc)
+                page = OUTPUT / target.path.strip("/") / "index.html"
+                self.assertTrue(page.is_file(), url)
+                if target.fragment:
+                    self.assertIn(f'id="{target.fragment}"', page.read_text(encoding="utf-8"))
 
     def test_generated_pages_do_not_expose_webflow_preview_copy(self):
         offenders = []
