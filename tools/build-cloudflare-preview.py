@@ -62,6 +62,7 @@ TRUSTINDEX_REVIEWS_LIST_SCRIPT = "https://cdn.trustindex.io/loader.js?d4ea301720
 TRUSTINDEX_FORM_TRUSTMARK_SCRIPT = "https://cdn.trustindex.io/loader-cert.js?6d94b5a7228542333c86bb33560"
 STYLE_ASSET_VERSION = "visible-quote-fields-1"
 QUOTE_MODAL_ASSET_VERSION = "quote-failure-recovery-1"
+GUIDE_ASSET_VERSION = "guide-contacts-1"
 ARTICLE_QUOTE_REFERRAL_ROUTES = {
     "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",
     "/blog/fall-cleaning-checklist-before-first-snow-park-city-heber/",
@@ -2585,7 +2586,7 @@ def inject_seo_enhancements(content: str, route: str, route_map: dict[str, str])
     if route == "/" and "data-agent-webmcp" not in content:
         content = content.replace("</body>", AGENT_WEBMCP_SCRIPT + "\n</body>", 1)
     if route in ARTICLE_QUOTE_REFERRAL_ROUTES and 'src="/quote-modal.js' not in content:
-        script = f'<script defer src="/quote-modal.js?v={QUOTE_MODAL_ASSET_VERSION}" data-quote-attribution-only></script>'
+        script = f'<script defer src="/quote-modal.js?v={GUIDE_ASSET_VERSION}" data-quote-attribution-only data-guide-contacts></script>'
         content = content.replace("</body>", script + "\n</body>", 1)
     return content
 

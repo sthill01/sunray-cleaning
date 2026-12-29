@@ -20,12 +20,12 @@ function storage(initial = {}) {
   };
 }
 
-function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch, modal = null, triggers = [], headers = [], attributionOnly = false }) {
+function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch, modal = null, triggers = [], headers = [], attributionOnly = false, guideContacts = false }) {
   const listeners = {};
   const location = new URL(url);
   const document = {
     referrer,
-    currentScript: { hasAttribute: (name) => attributionOnly && name === "data-quote-attribution-only" },
+    currentScript: { hasAttribute: (name) => (attributionOnly && name === "data-quote-attribution-only") || (guideContacts && name === "data-guide-contacts") },
     body: { classList: { add() {}, remove() {} } },
     activeElement: null,
     addEventListener(name, callback) {
@@ -76,6 +76,7 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     sessionStorage,
     attribution: JSON.parse(localStorage.getItem("sunray_attribution_v2")),
     dataLayer: window.dataLayer,
+    click(target) { (listeners.click || []).forEach((callback) => callback({ target })); },
     clickListenerCount: listeners.click?.length ?? 0,
     get activeElement() { return document.activeElement; },
     set activeElement(control) { document.activeElement = control; },
@@ -539,6 +540,23 @@ test("internal navigation and a direct return preserve the latest known AI refer
     assert.equal(next.acquisition_channel, "ai_referral");
     assert.equal(next.acquisition_source, "claude");
     assert.equal(next.latest_touch_at, first.attribution.latest_touch_at);
+  }
+});
+
+test("guide taps only record public contact actions without private landing details", () => {
+  const path = "https://www.sunray-cleaning.com/blog/guide/";
+  const page = runPage({ url: path + "?utm_source=chatgpt.com&note=private#private", attributionOnly: true, guideContacts: true });
+  assert.equal(page.clickListenerCount, 1);
+  assert.equal(page.dataLayer.length, 0);
+  for (const href of ["/contact/", "sms:+18016042189?body=private", "tel:+18016042189", "sms:+18016042189"]) {
+    const link = { getAttribute: () => href, closest: () => null };
+    page.click({ closest: selector => selector.includes('a[href="' + href + '"]') ? link : null });
+  }
+  assert.deepEqual(page.dataLayer.map(e => e.event), ["sunray_call_cta_click", "sunray_text_cta_click"]);
+  for (const event of page.dataLayer) {
+    assert.equal(event.page_location, path);
+    assert.equal(event.conversion_value, undefined);
+    assert.doesNotMatch(JSON.stringify(event), /private/);
   }
 });
 

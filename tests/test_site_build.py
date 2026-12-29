@@ -18,6 +18,7 @@ from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "cloudflare-preview"
+GUIDE_SCRIPT_URL = "/quote-modal.js?v=guide-contacts-1"
 QUOTE_SCRIPT_URL = "/quote-modal.js?v=quote-failure-recovery-1"
 STYLE_URL = "/styles.css?v=visible-quote-fields-1"
 
@@ -1178,7 +1179,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('action="/api/quote"', contact)
         self.assertIn('</nav><a class="button button-yellow" href="../../contact/#quote-form">Get a quote</a>', article)
         self.assertRegex(article, r'<div class="cta-actions">\s*<a class="button button-yellow" href="../../contact/#quote-form">Request a quote</a>\s*</div>')
-        self.assertIn(f'<script defer src="{QUOTE_SCRIPT_URL}" data-quote-attribution-only>', article)
+        self.assertIn(f'<script defer src="{GUIDE_SCRIPT_URL}" data-quote-attribution-only data-guide-contacts>', article)
 
         styles = (OUTPUT / "styles.css").read_text(encoding="utf-8")
         self.assertRegex(styles, r'#quote-form,\s*main :focus-visible\s*\{\s*scroll-margin-block-start: var\(--sticky-header-clearance\);')
@@ -1561,10 +1562,12 @@ class SiteBuildTests(unittest.TestCase):
             with self.subTest(route=route):
                 scripts = re.findall(r'<script\b[^>]*\bsrc="[^"]*quote-modal\.js(?:\?[^"]*)?"[^>]*>', page)
                 self.assertEqual(1, len(scripts))
-                self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', scripts[0])
+                if route not in expected_articles:
+                    self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', scripts[0])
+                    self.assertNotIn("data-guide-contacts", scripts[0])
                 if "data-quote-attribution-only" in scripts[0]:
                     actual_articles.add(route)
-                    self.assertEqual(f'<script defer src="{QUOTE_SCRIPT_URL}" data-quote-attribution-only>', scripts[0])
+                    self.assertEqual(f'<script defer src="{GUIDE_SCRIPT_URL}" data-quote-attribution-only data-guide-contacts>', scripts[0])
                     if route in {"/blog/kamas-oakley-recurring-kitchen-cleaning/", "/blog/wasatch-county-move-in-cleaning-summer-relocations/"}:
                         self.assertEqual(1, page.count('class="nav-toggle"'))
                     self.assertNotRegex(page, r'\bonclick\s*=|querySelector(?:All)?\(["\x27]\.nav-toggle')
