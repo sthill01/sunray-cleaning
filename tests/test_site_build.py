@@ -134,6 +134,29 @@ class SiteBuildTests(unittest.TestCase):
         )
         self.assertEqual(html.unescape(re.sub(r"<[^>]+>", "", answer)), faq[position]["acceptedAnswer"]["text"])
 
+    def test_local_quote_pages_keep_hero_eager_and_defer_secondary_photos(self):
+        for city in ("kimball-junction", "park-city", "heber-city"):
+            with self.subTest(city=city):
+                page = (OUTPUT / "service-location" / city / "index.html").read_text(encoding="utf-8")
+                main = page.split("<main", 1)[1].split("</main>", 1)[0]
+                hero, *others = re.findall(r"<img[^>]+>", main)
+                self.assertIn('fetchpriority="high"', hero)
+                self.assertNotIn('loading="lazy"', hero)
+                self.assertTrue(others)
+                for image in others:
+                    self.assertIn('loading="lazy"', image)
+                if city == "heber-city":
+                    continue
+                stems = ["sunray-real-living-room"]
+                if city == "kimball-junction":
+                    stems.append("sunray-real-kitchen-island")
+                for stem in stems:
+                    self.assertIn(f"{stem}.jpg", main)
+                    for width in (384, 672, 960):
+                        variant = f"{stem}-{width}w.webp"
+                        self.assertIn(f"{variant} {width}w", main)
+                        self.assertTrue((OUTPUT / "assets" / "responsive" / variant).is_file())
+
     def test_recurring_cleaning_work_from_home_faq_matches_visible_answer(self):
         page = (OUTPUT / "services/recurring-cleaning/index.html").read_text(encoding="utf-8")
         question = "What if I work from home during a cleaning?"
@@ -942,7 +965,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertNotIn(">Park City route</a>", page)
         self.assertNotIn("AI-search crawlers", page)
         self.assertIn("The first deep clean is optional.", page)
-        self.assertRegex(hero, r'<img[^>]+width="1650" height="2200" fetchpriority="high">')
+        self.assertRegex(hero, r'<img[^>]+width="1650" height="2200" fetchpriority="high" decoding="async">')
         self.assertNotIn('loading="lazy"', hero)
         local_style = re.search(r'<style>(.*?)</style>', page, re.DOTALL).group(1)
         self.assertRegex(local_style, r'main \.neighborhood-card img,\s*main \.job-photo-card img\s*\{\s*height: auto;\s*\}')
