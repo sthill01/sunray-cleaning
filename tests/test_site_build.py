@@ -477,6 +477,7 @@ class SiteBuildTests(unittest.TestCase):
         }
         expected = {
             "/cleaning-services/recurring-cleaning": "/services/recurring-cleaning/",
+            "/contact-us": "/contact/",
             "/location/heber": "/service-location/heber-city/",
             "/location/midway": "/service-location/midway/",
             "/cleaning-services/short-term-rental-cleaning": "/services/",
@@ -2409,6 +2410,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('"name":"Recurring and deep residential cleaning"', page)
         self.assertIn(f'href="{STYLE_URL}"', page)
         self.assertIn('href="/assets/favicon/favicon.ico"', page)
+        self.assertEqual((OUTPUT / "favicon.ico").read_bytes(), (ROOT / "assets/favicon/favicon.ico").read_bytes())
         self.assertNotIn("<img", page)
         self.assertNotIn("Prepared/unpublished", page)
         self.assertNotIn("Check the care guide before trying vinegar", page)
