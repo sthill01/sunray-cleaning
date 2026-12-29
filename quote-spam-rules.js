@@ -177,6 +177,7 @@ const SPANISH_ALTERNATE_WEEKS = "(?:cada (?:(?:dos|2) semanas|(?:catorce|14) d[i
 const MONTH_RANGE_NAME = `(?:${MONTH}|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|ene|abr|ago|set|dic)`;
 const MONTH_RANGE_MARKS = new RegExp(`\\b(${MONTH_RANGE_NAME})\\.?(?:\\s*[-–—]\\s*|\\s+(through|to|a|hasta)\\s+)(${MONTH_RANGE_NAME})\\b`, "g");
 const SEASONAL_MONTH_RANGE = `(?:(?:from|de) )?${MONTH_RANGE_NAME} (?:through|to|a|hasta) ${MONTH_RANGE_NAME}`;
+const SEASONAL_RANGE_NOTE = new RegExp(`^seasonal(?:, ?| )${SEASONAL_MONTH_RANGE}$`);
 const ENGLISH_SEASON = "(?:(?:only )?(?:during|in) (?:the )?|the )?(?:ski season|(?:winter|spring|summer|fall|autumn)(?: months| season)?)(?: only)?";
 const SPANISH_SEASON = "(?:(?:solo|sólo) )?(?:(?:en|durante) (?:el |la )?)?(?:temporada de esqu[ií]|(?:temporada de )?(?:invierno|primavera|verano|otoño))";
 const SEASONAL_FREQUENCY = `(?:weekly|monthly|every week|semanal|mensual|cada semana|${ALTERNATE_WEEKS}|${MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_MONTHLY_VISITS})`;
@@ -224,7 +225,15 @@ const DIRECT_REFERRAL_NOTE = new RegExp(`^(?:${[
 ].join("|")})$`);
 
 const PRIORITY_ROOM = "(?:living room|guest room|bedroom|kitchen|bathroom|(?:home )?office)";
-const WORK_CALL_TIME = String.raw`(?:(?:0?[1-9]|1[0-2])(?::[0-5][0-9])? ?(?:[ap]m|[ap]\.m\.?)|(?:[01]?[0-9]|2[0-3])(?::[0-5][0-9])?)`;
+const MERIDIEM_TIME = String.raw`(?:0?[1-9]|1[0-2])(?::[0-5][0-9])? ?(?:[ap]m|[ap]\.m\.?)`;
+const CLOCK_HOUR = "(?:[01]?[0-9]|2[0-3])";
+const WORK_CALL_TIME = `(?:${MERIDIEM_TIME}|${CLOCK_HOUR}(?::[0-5][0-9])?)`;
+const VISIT_CLOCK_TIME = `(?:${MERIDIEM_TIME}|${CLOCK_HOUR}:[0-5][0-9])`;
+const VISIT_DAY = `(?:weekdays|${SCHEDULE_WEEKDAY})`;
+const VISIT_TIME_NOTE = new RegExp(
+  `^(?:${RECURRING_NOTE_CADENCE}(?:(?:, ?| (?:on )?)${VISIT_DAY})?|${VISIT_DAY}) ` +
+  `(?:(?:from )?${VISIT_CLOCK_TIME}(?: *[-–—] *| to )${VISIT_CLOCK_TIME}|(?:before|after) ${VISIT_CLOCK_TIME})[.!?]*$`,
+);
 const HOME_OFFICE_NOTE = new RegExp(`^(?:${[
   "(?:the |my |our )?(?:living room|guest room|bedroom) (?:is|doubles as) (?:my|our) (?:home )?office",
   `(?:i|we) work from home(?: on ${WEEKDAY}s?| every ${WEEKDAY})?`,
@@ -249,12 +258,20 @@ const SURFACE_PRIORITIES = [
   "skip (?:the )?glass shelves",
   "(?:sticky fingerprints )?under (?:the )?(?:kitchen )?(?:counter|countertop)(?: edges?)?",
 ];
+const VISIT_SURFACE = "(?:shower (?:glass|doors?)|tile floors?)";
+const VISIT_PRIORITY = `(?:${[
+  `(?:(?:clean|wipe|focus on|extra attention to) (?:the )?)?${VISIT_SURFACE}(?: and (?:the )?${VISIT_SURFACE})?`,
+  "elevator access|(?:dog|cat) hair|no carpets?|(?:downstairs|upstairs) only|primary suite",
+  `${PET_COUNT} friendly (?:dogs?|cats?)`,
+].join("|")})`;
+const VISIT_PRIORITY_FRAGMENT = new RegExp(`^(?:please )?${VISIT_PRIORITY}$`);
 const CLEANING_PRIORITY = `(?:please )?(?:${[
   `(?:(?:clean|wipe|dust|vacuum|focus on) (?:the )?)?${CLEANING_DETAIL}(?: and (?:${CLEANING_DETAIL}|shelves|sitting room))?`,
   "(?:the )?(?:top|middle|bottom) shelf(?:,? (?:just )?(?:above|below) (?:the )?(?:kettle|sink))?",
   `${ENGLISH_COUNT} inch(?:es)? (?:to the )?(?:left|right) of (?:the )?sink`,
   "leave (?:the )?glasses in place",
   ...SURFACE_PRIORITIES,
+  VISIT_PRIORITY,
   `${SPANISH_CLEANING_DETAIL}(?: y ${SPANISH_CLEANING_DETAIL})?`,
   "sarro en la (?:ducha|regadera) y la (?:tina|bañera)",
   "migas debajo de los (?:bancos|taburetes) de la isla",
@@ -300,9 +317,12 @@ function isRecognizedShortNote(text) {
   if (DIRECT_REFERRAL_NOTE.test(note.replace(/^[¡¿]+/, ""))) return true;
   if (DISCOVERY_NOTE.test(note) || LOCAL_PLACE_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
 
+  const normalizedRange = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
+    .replace(MONTH_RANGE_MARKS, (_, first, connector, last) => `${first} ${connector || "to"} ${last}`);
+  if (SEASONAL_RANGE_NOTE.test(normalizedRange)) return true;
+
   // Keep commas before a cadence alternative or a Utah suffix within their fragment.
-  const fragments = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
-    .replace(MONTH_RANGE_MARKS, (_, first, connector, last) => `${first} ${connector || "to"} ${last}`)
+  const fragments = normalizedRange
     .replace(/,\s*(?=starting )/g, " ").split(/,(?!\s*(?:(?:or|o) |(?:ut|utah)(?= |[.;,]|$)))|;|\.(?=\s)/)
     .flatMap((fragment) => {
       const trimmed = fragment.trim();
@@ -330,7 +350,7 @@ function isRecognizedShortNote(text) {
     }
 
     const short = fragment.replace(/[^a-záéíóúüñ0-9.,]+/g, " ").trim();
-    if (!HOUSEHOLD_SHORTHAND.some((pattern) => pattern.test(short))) return false;
+    if (!VISIT_PRIORITY_FRAGMENT.test(fragment.trim()) && !HOUSEHOLD_SHORTHAND.some((pattern) => pattern.test(short))) return false;
     hasHouseholdDetail = true;
   }
   return hasHouseholdDetail;
@@ -416,6 +436,7 @@ export function looksLikeEnglishOrSpanish(value) {
   // Complete household notes can contain compact tokens like 2400sqft or 9am-11am.
   if (RECURRING_HOME_SIZE_NOTE.test(text)) return true;
   if (HOME_OFFICE_NOTE.test(text.replace(/[.!?]+$/g, ""))) return true;
+  if (VISIT_TIME_NOTE.test(text)) return true;
 
   const compact = text.replace(/[^a-záéíóúüñ0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
   if (!compact) return false;
