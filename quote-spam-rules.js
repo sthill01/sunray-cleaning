@@ -198,6 +198,17 @@ const DIRECT_REFERRAL_NOTE = new RegExp(`^(?:${[
   `(?:(?:los|las) )?encontr[eé] (?:en|por|a trav[eé]s de) ${DIRECT_REFERRAL_SOURCE}`,
 ].join("|")})$`);
 
+const PRIORITY_ROOM = "(?:living room|guest room|bedroom|kitchen|bathroom|(?:home )?office)";
+const WORK_CALL_TIME = String.raw`(?:(?:0?[1-9]|1[0-2])(?::[0-5][0-9])? ?(?:[ap]m|[ap]\.m\.?)|(?:[01]?[0-9]|2[0-3])(?::[0-5][0-9])?)`;
+const HOME_OFFICE_NOTE = new RegExp(`^(?:${[
+  "(?:the |my |our )?(?:living room|guest room|bedroom) (?:is|doubles as) (?:my|our) (?:home )?office",
+  `(?:i|we) work from home(?: on ${WEEKDAY}s?| every ${WEEKDAY})?`,
+  `work calls? (?:from )?${WORK_CALL_TIME}(?: *[-–—] *| to )${WORK_CALL_TIME}(?:, (?:the )?(?:home )?office last)?`,
+  `(?:please )?skip (?:my |our |the )?${PRIORITY_ROOM}`,
+  `(?:the )?${PRIORITY_ROOM} first,? (?:the )?${PRIORITY_ROOM} last`,
+  `(?:one|1|the|my|our) ${PRIORITY_ROOM} only`,
+].join("|")})$`);
+
 // Recognize complete household notes without adding generic words to the language dictionaries.
 const HOUSEHOLD_SHORTHAND = [
   new RegExp(`^(?:${MONTHLY_VISITS}|${ALTERNATE_WEEKS}|${ALTERNATE_WEEKS}(?:, ?| )or ${MONTHLY_VISITS}|${MONTHLY_VISITS}(?:, ?| )or ${ALTERNATE_WEEKS})$`),
@@ -337,8 +348,9 @@ export function looksLikeEnglishOrSpanish(value) {
 
   if (containsNonLatinScript(text)) return false;
 
-  // Complete size-and-cadence notes can contain compact tokens like 2400sqft.
+  // Complete household notes can contain compact tokens like 2400sqft or 9am-11am.
   if (RECURRING_HOME_SIZE_NOTE.test(text)) return true;
+  if (HOME_OFFICE_NOTE.test(text.replace(/[.!?]+$/g, ""))) return true;
 
   const compact = text.replace(/[^a-záéíóúüñ0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
   if (!compact) return false;
