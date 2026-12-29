@@ -323,6 +323,24 @@ class SiteBuildTests(unittest.TestCase):
             with self.subTest(page=path):
                 self.assertEqual(expected_options, options)
 
+    def test_combined_quote_links_have_the_combined_option_in_their_modal(self):
+        combined_pages = []
+        for path in OUTPUT.rglob("*.html"):
+            page = path.read_text(encoding="utf-8")
+            if "data-quote-both-prices" not in page:
+                continue
+            combined_pages.append(path)
+            with self.subTest(page=path.relative_to(OUTPUT)):
+                _, modal, markup = page.partition('<div class="modal-backdrop" data-quote-modal')
+                self.assertTrue(modal)
+                form = re.search(r'<form class="quote-form"[^>]*>.*?</form>', markup, re.DOTALL)
+                self.assertIsNotNone(form)
+                selector = re.search(r'<select[^>]*name="service-type"[^>]*>(.*?)</select>', form[0], re.DOTALL)
+                self.assertIsNotNone(selector)
+                self.assertEqual(1, selector[1].count("<option>Deep + recurring cleaning</option>"))
+                self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        self.assertIn(OUTPUT / "services/index.html", combined_pages)
+
     def test_generated_public_surfaces_have_no_active_turnover_offer(self):
         active_offer = re.compile(
             r"Airbnb|VRBO|\bSTRs?\b|short[- ]term rental|vacation[- ]rental|guest(?:-ready)?[- ]turnovers?|guest windows|guest turns|"

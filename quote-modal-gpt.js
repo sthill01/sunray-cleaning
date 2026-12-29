@@ -58,6 +58,10 @@
     if (!service || !notes) return null;
 
     var recurringService = "Recurring cleaning";
+    var combinedService = "Deep + recurring cleaning";
+    if (!Array.prototype.some.call(service.options, function (option) {
+      return option.value === combinedService;
+    })) combinedService = recurringService;
     var defaultNotes = "Please quote the first deep clean and the price per recurring visit separately.";
     var serviceTouched = false;
     var notesTouched = false;
@@ -79,7 +83,7 @@
     function onServiceEdit() {
       serviceTouched = true;
       automaticService = "";
-      if (service.value !== recurringService) clearDefaultNotes();
+      if (service.value !== combinedService) clearDefaultNotes();
     }
 
     function onNotesEdit() {
@@ -110,7 +114,7 @@
           activeIntent = intent;
         }
         if (!intent || serviceTouched || notesTouched || service.value || notes.value) return;
-        var defaultService = intent === "deep" ? "Deep clean" : recurringService;
+        var defaultService = intent === "deep" ? "Deep clean" : intent === "both" ? combinedService : recurringService;
         service.value = defaultService;
         if (service.value !== defaultService) return;
         automaticService = defaultService;
