@@ -115,6 +115,22 @@ test("AI acquisition and self-report fields map to distinct additive ledger colu
   assert.equal(new Set(headers).size, headers.length);
 });
 
+test("Google discovery answers and legacy labels stay separate from observed campaign evidence", () => {
+  const headers = Array.from(helpers.LEAD_FIELDS, field => field.label);
+  for (const answer of ["Google Search or Maps", "Google Search", "Google Maps", "Ask Maps (Google AI)",
+    "Google AI Overview or AI Mode", "Google (not sure which)", ""]) {
+    const payload = {
+      "how-heard": answer, first_touch_acquisition_channel: "paid_google",
+      latest_touch_acquisition_channel: "organic_search", latest_touch_utm_campaign: "gbp_website",
+    };
+    const row = helpers.buildRow(headers, helpers.LEAD_FIELDS, payload, new Date("2026-12-29T16:00:00Z"), "test");
+    assert.equal(row[headers.indexOf("How Did You Hear About Us?")], answer);
+    assert.equal(row[headers.indexOf("First Touch Acquisition Channel (Observed)")], "paid_google");
+    assert.equal(row[headers.indexOf("Latest Touch Acquisition Channel (Observed)")], "organic_search");
+    assert.equal(row[headers.indexOf("Latest Touch UTM Campaign")], "gbp_website");
+  }
+});
+
 test("Lead ID dedupe is exact and independent of the fingerprint", () => {
   const headers = ["Lead ID", "Dedupe Fingerprint", "Submitted At"];
   const sheet = {

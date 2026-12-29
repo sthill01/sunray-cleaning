@@ -840,6 +840,10 @@ test("quote failures keep the draft and offer a single set of contact links unti
 test("Google AI self-report is optional and leaves observed Google attribution intact", async () => {
   const googleAi = "Google AI Overview or AI Mode";
   const cases = [
+    ...["Google Search", "Google Maps", "Ask Maps (Google AI)", "Google (not sure which)"].flatMap(answer => [
+      { query: "", answer, channel: "organic_search", evidence: "referrer" },
+      { query: "?gclid=G1", answer, channel: "paid_google", evidence: "google_click_id" },
+    ]),
     { query: "", answer: googleAi, channel: "organic_search", evidence: "referrer" },
     { query: "", answer: "", channel: "organic_search", evidence: "referrer" },
     { query: "?gclid=G1", answer: googleAi, channel: "paid_google", evidence: "google_click_id" },
@@ -860,7 +864,8 @@ test("Google AI self-report is optional and leaves observed Google attribution i
     assert.equal(field.getAttribute("required"), null);
     assert.equal(field.value, "");
     assert.deepEqual(Array.from(field.children, (option) => option.value), [
-      "", "Google Search or Maps", googleAi, "Google ad", "ChatGPT", "ChatGPT ad",
+      "", "Google Search", "Google Maps", googleAi, "Ask Maps (Google AI)", "Google ad",
+      "Google (not sure which)", "ChatGPT", "ChatGPT ad",
       "Gemini", "Claude", "Perplexity", "Copilot", "Brave Search", "Facebook or Instagram", "Referral", "Other",
     ]);
     if (answer) field.value = answer;
