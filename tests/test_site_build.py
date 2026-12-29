@@ -684,6 +684,26 @@ class SiteBuildTests(unittest.TestCase):
 
         self.assertEqual([], offenders)
 
+    def test_quote_discovery_follows_customer_handoff(self):
+        spec = json.loads((OUTPUT / "openapi.json").read_text(encoding="utf-8"))
+        post = spec["paths"]["/api/quote"]["post"]
+        skill = (OUTPUT / ".well-known/agent-skills/request-cleaning-quote/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("502", post["responses"])
+        for copy in (spec["info"]["description"], post["description"]):
+            self.assertIn("Do not collect personal details in chat or submit requests directly through the API", copy)
+            self.assertIn("first name, phone, city or neighborhood, service type and home size", copy)
+            for route in ("services/recurring-cleaning/", "services/recurring-cleaning/#combined-cleaning-prices",
+                          "services/deep-cleaning/", "contact/"):
+                self.assertIn(f"(https://www.sunray-cleaning.com/{route})", copy)
+                self.assertIn(f"(https://www.sunray-cleaning.com/{route})", skill)
+        for route in ("service-location/park-city/#combined-cleaning-prices", "service-location/kimball-junction/"):
+            self.assertIn(f"(https://www.sunray-cleaning.com/{route})", skill)
+        for link in re.findall(r"\]\((https://www[.]sunray-cleaning[.]com/[^)]+)\)", skill):
+            target = urlsplit(link)
+            page = (OUTPUT / target.path.lstrip("/") / "index.html").read_text(encoding="utf-8")
+            if target.fragment:
+                self.assertIn(f'id="{target.fragment}"', page)
+
     def test_internal_service_mockup_is_not_published(self):
         self.assertFalse((OUTPUT / "service-section-mockups").exists())
         self.assertNotIn("/service-section-mockups/", (OUTPUT / "sitemap.xml").read_text(encoding="utf-8"))
