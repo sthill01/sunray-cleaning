@@ -881,9 +881,10 @@ BLOG_POST_SEO = {
         "image": "/assets/park-city-vrbo-living-room-turnover-cleaning-sun-ray.jpg",
     },
     "/blog/eco-friendly-cleaning-park-city-heber-valley/": {
-        "service": "Eco-friendly recurring cleaning",
-        "location": "Park City / Heber Valley, Utah",
+        "service": "Recurring house cleaning",
+        "location": "Park City and Heber City, Utah",
         "image": "/assets/photo-extras.jpg",
+        "date_modified": "2026-12-28",
     },
     "/blog/hard-water-cleaning-tips-summit-wasatch-county/": {
         "service": "Hard water stain removal and descaling",
@@ -2485,6 +2486,7 @@ def build_structured_data(content: str, route: str, primary_image_url: str) -> s
                 "mainEntityOfPage": {"@id": page_id},
                 "inLanguage": "en-US",
                 **({"image": absolute_url(str(post_meta["image"]))} if post_meta.get("image") else {}),
+                **({"dateModified": post_meta["date_modified"]} if post_meta.get("date_modified") else {}),
                 "about": [
                     *(
                         [{"@type": "Service", "name": str(post_meta["service"])}]
