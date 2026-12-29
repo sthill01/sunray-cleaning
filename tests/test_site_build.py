@@ -1895,8 +1895,8 @@ class SiteBuildTests(unittest.TestCase):
                 hero = re.search(r'<section class="page-hero(?: park-city-hero)?">.*?</section>', page, re.DOTALL).group(0)
                 if slug == "kimball-junction":
                     self.assertIn("<h1>Recurring cleaning in Kimball Junction</h1>", hero)
-                    self.assertIn("Choose visits every week, every other week or once a month for your home, condo or private second home.", hero)
-                    self.assertIn("without committing to regular visits", hero)
+                    self.assertIn("Choose weekly, biweekly or monthly cleaning for your home or condo.", hero)
+                    self.assertIn("Deep cleans can be one-time visits.", hero)
                 elif slug == "heber-city":
                     self.assertIn('Ask for cleaning every week, every other week or once a month. You can also request a one-time deep clean.', hero)
                 if slug != "park-city":
@@ -1904,7 +1904,7 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
                 description = re.search(r'<meta name="description" content="([^"]+)"', page).group(1)
                 if slug == "kimball-junction":
-                    self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", description)
+                    self.assertIn("Get a quote for weekly, biweekly or monthly cleaning for your Kimball Junction condo or home. Ask for a separate price for a one-time deep clean.", description)
                 elif slug == "heber-city":
                     self.assertIn('prices in one quote', description)
                 if slug == "heber-city":
@@ -2155,8 +2155,8 @@ class SiteBuildTests(unittest.TestCase):
     def test_kimball_junction_standalone_condo_deep_clean_quote(self):
         page = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
-        self.assertIn('<title>Kimball Junction Condo Deep Cleaning and Recurring | Sun Ray</title>', page)
-        self.assertIn("Request a one-time deep clean for your Kimball Junction condo or home. Sun Ray can also quote weekly, biweekly or monthly visits separately.", page)
+        self.assertIn('<title>Kimball Junction Recurring &amp; Deep Cleaning | Sun Ray</title>', page)
+        self.assertIn("Get a quote for weekly, biweekly or monthly cleaning for your Kimball Junction condo or home. Ask for a separate price for a one-time deep clean.", page)
         choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
         self.assertEqual([
             ("../../contact/#quote-form", "recurring", "Recurring cleaning quote"),
@@ -2168,7 +2168,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', support)
         self.assertRegex(page, r'\.hero-support-links\s*\{\s*display: flex;\s*flex-wrap: wrap;\s*gap: 4px 16px;')
         self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
-        self.assertIn('<p class="hero-quote-guidance">Tell us which rooms need extra attention.</p>', hero)
+        self.assertIn('<p class="hero-quote-guidance">Try a note like “Two-bedroom condo, two baths. Every other Thursday, with extra attention to the kitchen and entry floors.”</p>', hero)
         self.assertNotIn("data-quote-both-prices", hero)
         self.assertIn('class="combined-prices-link" href="#combined-cleaning-prices"', hero)
         self.assertRegex(page, r'\.page-hero h1\s*\{\s*font-size: clamp\(2rem, 4vw, 3.5rem\);')
