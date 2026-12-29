@@ -142,6 +142,13 @@
   function openModal(event) {
     if (!modal) return;
     if (event) event.preventDefault();
+    var locationField = modal.querySelector('input[name="service-area"]');
+    var locationMatch = window.location.pathname.match(/^\/service-location\/([^/]+)\/?$/i);
+    if (locationField && locationMatch && !locationField.value.trim()) {
+      locationField.value = locationMatch[1].split("-").map(function (part) {
+        return part.charAt(0).toUpperCase() + part.slice(1);
+      }).join(" ");
+    }
     if (quoteIntent) quoteIntent.open(event && event.currentTarget);
     lastFocused = document.activeElement;
     modal.classList.add("is-open");
