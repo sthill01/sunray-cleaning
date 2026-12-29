@@ -991,6 +991,24 @@ HELD_PHOTO_ASSETS = frozenset({
       for frame in HELD_GALLERY_FRAMES for shape in ("portrait", "square")),
 })
 
+LIVING_ROOM_PREVIEW = (
+    "assets/job-gallery-2026-05/sun-ray-elegant-living-room-after-cleaning-05.jpg",
+    "Gray sectional sofa and wood coffee table with seasonal greenery",
+)
+WHITE_KITCHEN_PREVIEW = (
+    "assets/job-gallery-2026-05/sun-ray-white-kitchen-after-cleaning-32.jpg",
+    "White kitchen with a clear island and stainless steel appliances",
+)
+LINK_PREVIEW_PHOTOS = {
+    "/": LIVING_ROOM_PREVIEW,
+    "/services/recurring-cleaning/": LIVING_ROOM_PREVIEW,
+    "/service-location/park-city/": LIVING_ROOM_PREVIEW,
+    "/contact/": LIVING_ROOM_PREVIEW,
+    "/service-location/kimball-junction/": WHITE_KITCHEN_PREVIEW,
+    "/service-location/heber-valley/": WHITE_KITCHEN_PREVIEW,
+    "/blog/how-to-choose-recurring-cleaning-service-park-city/": WHITE_KITCHEN_PREVIEW,
+}
+
 
 def approved_social_gallery_items() -> list[dict[str, object]]:
     items = SOCIAL_GALLERY.get("items", []) if isinstance(SOCIAL_GALLERY, dict) else []
@@ -2237,7 +2255,7 @@ def build_answer_network(content: str, route: str, route_map: dict[str, str]) ->
 """
 
 
-def build_structured_data(content: str, route: str) -> str:
+def build_structured_data(content: str, route: str, primary_image_url: str) -> str:
     title = extract_title(content, route)
     description = extract_description(content)
     h1 = extract_h1(content)
@@ -2247,6 +2265,8 @@ def build_structured_data(content: str, route: str) -> str:
     organization_id = absolute_url("/#organization")
     page_id = page_url + "#webpage"
     gallery_items = selected_gallery_items(route) if "</main>" in content and "local-photo-gallery" not in content else []
+    if gallery_items and not primary_image_url:
+        primary_image_url = absolute_url("/" + str(gallery_items[0]["asset"]).lstrip("/"))
     indexed_gallery_items = (
         [(GALLERY_POSITIONS[str(item["asset"])], item) for item in gallery_items]
         if route == "/gallery/" else list(enumerate(gallery_items, start=1))
@@ -2295,14 +2315,8 @@ def build_structured_data(content: str, route: str) -> str:
             "description": description,
             "isPartOf": {"@id": absolute_url("/#website")},
             "about": {"@id": organization_id},
-            **(
-                {
-                    "primaryImageOfPage": {"@type": "ImageObject", "url": absolute_url("/" + str(gallery_items[0]["asset"]).lstrip("/"))},
-                    "image": [{"@id": page_url + f"#job-photo-{index}"} for index, _ in indexed_gallery_items],
-                }
-                if gallery_items
-                else {}
-            ),
+            **({"primaryImageOfPage": {"@type": "ImageObject", "url": primary_image_url}} if primary_image_url else {}),
+            **({"image": [{"@id": page_url + f"#job-photo-{index}"} for index, _ in indexed_gallery_items]} if gallery_items else {}),
         },
         {
             "@type": "BreadcrumbList",
@@ -2511,7 +2525,29 @@ def inject_seo_enhancements(content: str, route: str, route_map: dict[str, str])
         content = content.replace("</head>", f"  {GTM_HEAD}\n</head>", 1)
     if "googletagmanager.com/ns.html" not in content:
         content = re.sub(r"(<body[^>]*>)", "\\1\n  " + GTM_BODY, content, count=1, flags=re.IGNORECASE)
-    schema = build_structured_data(content, route)
+    preview_image_url = ""
+    if route in LINK_PREVIEW_PHOTOS:
+        asset, alt = LINK_PREVIEW_PHOTOS[route]
+        if asset in HELD_PHOTO_ASSETS or not (ROOT / asset).is_file():
+            raise ValueError(f"Link preview photo is unavailable for {route}")
+        preview_image_url = absolute_url("/" + asset)
+        preview_tags = (
+            ("property", "og:url", absolute_url(route)),
+            ("property", "og:image", preview_image_url),
+            ("property", "og:image:width", "1800"),
+            ("property", "og:image:height", "1350"),
+            ("property", "og:image:type", "image/jpeg"),
+            ("property", "og:image:alt", alt),
+            ("name", "twitter:card", "summary_large_image"),
+            ("name", "twitter:image", preview_image_url),
+            ("name", "twitter:image:alt", alt),
+        )
+        metadata = "".join(
+            f'  <meta {attribute}="{name}" content="{html.escape(value, quote=True)}">\n'
+            for attribute, name, value in preview_tags
+        )
+        content = content.replace("</head>", metadata + "</head>", 1)
+    schema = build_structured_data(content, route, preview_image_url)
     content = content.replace("</head>", f"  {schema}\n</head>", 1)
     if "review-proof" not in content and "</main>" in content:
         content = content.replace("</main>", build_reviews_section(route) + "\n</main>", 1)
