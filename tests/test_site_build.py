@@ -1321,10 +1321,19 @@ class SiteBuildTests(unittest.TestCase):
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
         self.assertIn("a first deep clean is optional", hero)
         self.assertIn("Ask for a separate price for the first deep clean and a per-visit price for weekly, biweekly or monthly cleaning", hero)
-        self.assertIn("Choose “Request both prices”", hero)
         self.assertIn("In Notes", hero)
         self.assertIn("shower glass", hero)
-        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', hero)
+        choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("/contact/#quote-form", "both-prices", "Request both prices"),
+        ], [(urljoin("/ai-cleaning-recommendations/", href), intent, label) for href, intent, label in choices])
+        self.assertLess(hero.index("Request both prices"), hero.index("a first deep clean is optional"))
+        self.assertLess(hero.index("Request both prices"), hero.index("Silver Summit cleaning quotes"))
+        self.assertLess(hero.index('<p class="eyebrow">Recurring and deep cleaning</p>'), hero.index("Request both prices"))
+        self.assertNotIn('data-open-quote>Get a quote</a>', hero)
+        self.assertIn('href="sms:+18016042189">Text for pricing</a>', hero)
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page)
         for neighborhood, slug in (("Silver Summit", "park-city"), ("Kimball Junction", "kimball-junction")):
             href = f"../service-location/{slug}/#combined-cleaning-prices"
             self.assertIn(f'href="{href}">{neighborhood} cleaning quotes</a>', hero)
@@ -1351,8 +1360,10 @@ class SiteBuildTests(unittest.TestCase):
             value = re.sub(r"\s+", " ", value).strip()
             return re.sub(r"\s+([.,;:!?])", r"\1", value)
         self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
-        self.assertIn("Can I start with a deep clean and then get regular cleaning in Silver Summit or Kimball Junction?", expected)
-        self.assertIn("such as every two weeks", expected["Can I start with a deep clean and then get regular cleaning in Silver Summit or Kimball Junction?"])
+        combined_answer = expected["Can I start with a deep clean and then get regular cleaning in Silver Summit or Kimball Junction?"]
+        self.assertIn('Choose “Request both prices” on this guide', combined_answer)
+        self.assertIn("such as every two weeks", combined_answer)
+        self.assertNotIn("on the linked local page", page)
         contexts = next(item for item in schema["@graph"] if item["@type"] == "ItemList")
         destinations = {item["name"]: item["url"] for item in contexts["itemListElement"]}
         self.assertEqual("https://www.sunray-cleaning.com/service-location/park-city/#combined-cleaning-prices", destinations["Silver Summit recurring and deep cleaning"])
@@ -1362,6 +1373,18 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("ai-cleaning-recommendations", second_home)
         self.assertIn("https://www.sunray-cleaning.com/ai-cleaning-recommendations/", sitemap)
         self.assertIn("AI cleaning recommendation guide", llms)
+
+        peer = (OUTPUT / "service-location" / "red-ledges" / "index.html").read_text(encoding="utf-8")
+        form = r'(<form class="quote-form"[^>]*>.*?</form>)'
+        self.assertEqual(re.findall(form, peer, re.DOTALL), re.findall(form, page, re.DOTALL))
+        self.assertEqual(1, len(re.findall(form, page, re.DOTALL)))
+        self.assertIn('<textarea name="notes" placeholder="Pets, current condition, preferred timing, product preferences...">', page)
+        self.assertIn('data-quote-modal aria-hidden="true"', page)
+        self.assertIn('role="dialog" aria-modal="true" aria-labelledby="quote-modal-title"', page)
+        self.assertIn('data-close-quote aria-label="Close quote form"', page)
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        contact = (OUTPUT / "contact" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="quote-form"', contact)
 
         combined_path = "https://www.sunray-cleaning.com/services/recurring-cleaning/#combined-cleaning-prices"
         self.assertEqual(1, llms.count(combined_path))
