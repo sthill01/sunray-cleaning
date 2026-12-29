@@ -526,6 +526,65 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('<div style="display:grid;gap:10px;margin-top:12px;max-width:24rem">', card)
         self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
 
+    def test_county_pages_offer_local_recurring_deep_and_combined_quotes(self):
+        cases = {
+            "summit-county": {
+                "title": "Summit County, UT House Cleaning | Park City &amp; Nearby | Sun Ray",
+                "lead": ("Park City", "Silver Summit", "Kimball Junction"),
+                "areas": ("park-city", "kimball-junction", "oakley", "henefer-valley"),
+                "advice": "For a private home near Kamas or Oakley",
+            },
+            "wasatch-county": {
+                "title": "Wasatch County, UT Cleaning | Heber City &amp; Midway | Sun Ray",
+                "lead": ("Heber City", "Midway"),
+                "areas": ("heber-city", "midway", "center-creek", "wallsburg"),
+                "advice": "Every other week means a visit every two weeks, so some months can have three visits.",
+            },
+        }
+        for county, expected in cases.items():
+            with self.subTest(county=county):
+                route = f"/service-location/{county}/"
+                page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+                main = re.search(r"<main>.*?</main>", page, re.DOTALL).group()
+                hero = re.search(r'<section class="page-hero">.*?</section>', main, re.DOTALL).group()
+                title = expected["title"]
+                self.assertIn(f"<title>{title}</title>", page)
+                self.assertIn(f'<meta property="og:title" content="{title}">', page)
+                description = re.search(r'<meta name="description" content="([^"]+)">', page).group(1)
+                self.assertIn(f'<meta property="og:description" content="{description}">', page)
+                self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+                self.assertIn('<meta name="robots" content="index, follow">', page)
+                for place in expected["lead"]:
+                    self.assertIn(place, hero)
+                for slug in expected["areas"]:
+                    self.assertIn(f'href="../../service-location/{slug}/"', main)
+                    self.assertTrue((OUTPUT / "service-location" / slug / "index.html").is_file())
+                self.assertIn(expected["advice"], main)
+                self.assertNotRegex(main, r'(?i)AI-search crawlers|these internal links|view hub page|guest-ready|guest (?:visits|stays|prep|spaces)|rental turnover|Airbnb|VRBO')
+                quote_links = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', main)
+                self.assertEqual([
+                    ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+                    ("/contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+                    ("/contact/#quote-form", "both-prices", "Request both prices"),
+                ], [(urljoin(route, href), intent, label) for href, intent, label in quote_links])
+                self.assertIn('href="../../services/move-in-move-out-cleaning/"', main)
+                self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', main)
+                self.assertIn('href="sms:+18016042189"', main)
+                self.assertIn('href="tel:+18016042189"', main)
+                self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
+                graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+                webpage = next(item for item in graph if item["@type"] == "WebPage")
+                self.assertEqual((html.unescape(title), html.unescape(description)), (webpage["name"], webpage["description"]))
+                faq = next(item for item in graph if item["@type"] == "FAQPage")
+                visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', main, re.DOTALL)
+                self.assertEqual(2, len(visible))
+                self.assertEqual(
+                    [(question, " ".join(html.unescape(re.sub(r"<[^>]+>", "", answer)).split())) for question, answer in visible],
+                    [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+                )
+                if county == "summit-county":
+                    self.assertRegex(hero, r'<img[^>]+src="/assets/job-gallery-2026-05/sun-ray-white-kitchen-after-cleaning-32\.jpg"[^>]+alt="White kitchen with an island"')
+
     def test_cleaning_comparison_guide_preserves_quote_intents_and_local_links(self):
         route = "/blog/recurring-vs-deep-cleaning-which-service-need/"
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")

@@ -407,10 +407,6 @@ PAGE_META_OVERRIDES = {
     "/service-location/snyderville/": {
         "description": "Snyderville recurring house cleaning, one-time deep cleaning, move cleaning, and private second-home care near Kimball Junction, Silver Creek, and Park City.",
     },
-    "/service-location/summit-county/": {
-        "title": "Summit County House Cleaning | Recurring and Deep | Sun Ray",
-        "description": "Summit County recurring house cleaning, one-time deep cleaning, move cleaning, and private second-home care for Park City, Snyderville, Kamas, and Oakley.",
-    },
     "/services/recurring-cleaning/": {
         "description": "Recurring cleaning in Park City, Heber City, and Midway for weekly, biweekly, and monthly house cleaning, private second homes, and family homes.",
     },
@@ -2096,6 +2092,8 @@ def build_gallery_section(route: str) -> str:
         if is_gallery_page
         else "These recent photos show kitchens, living rooms, bedrooms, bathrooms, and guest spaces after Sun Ray Cleaning visits around Park City, Heber City, Midway, Summit County, and Wasatch County."
     )
+    if route in {"/service-location/summit-county/", "/service-location/wasatch-county/"}:
+        description = "See photos of kitchens, living rooms, bedrooms and bathrooms cleaned by Sun Ray. Each caption lists the location recorded for that photo."
     cards = ""
     for item in items:
         asset = str(item.get("asset", ""))
