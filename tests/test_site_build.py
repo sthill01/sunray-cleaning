@@ -1841,6 +1841,27 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('href="tel:+18016042189"', page)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', page)
                 self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
+                self.assertRegex(page, r'#combined-cleaning-prices\s*\{\s*scroll-margin-block-start: var\(--sticky-header-clearance\);')
+                section = re.search(r'<section[^>]*id="combined-cleaning-prices"[^>]*>.*?</section>', page, re.DOTALL).group()
+                lead, quote, rest = re.search(
+                    r'<details open>\s*<summary>[^<]+</summary>\s*<div class="answer">\s*'
+                    r'<p>(.*?)</p>\s*<p>(.*?)</p>(.*?)</div>\s*</details>',
+                    section, re.DOTALL,
+                ).groups()
+                self.assertEqual(
+                    '<a class="button button-yellow" href="../../contact/#quote-form" '
+                    'data-open-quote data-quote-both-prices>Request both prices</a>',
+                    quote,
+                )
+                self.assertEqual(1, page.count("data-quote-both-prices"))
+                if slug == "heber-city":
+                    self.assertIn("A first deep clean is optional.", lead)
+                    self.assertIn("first deep clean and each regular visit separately", lead)
+                    self.assertIn("shower buildup and kitchen baseboards", rest)
+                    self.assertIn("first home clean guide", rest)
+                else:
+                    self.assertIn("a separate per-visit price for recurring cleaning", lead)
+                    self.assertIn("every other week from June through September", rest)
 
     def test_midway_seasonal_and_recurring_quote_answer_matches_schema(self):
         route = "/service-location/midway/"
