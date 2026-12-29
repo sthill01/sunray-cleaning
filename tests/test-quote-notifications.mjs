@@ -146,6 +146,17 @@ const directReferralNotes = [
   "¡Los encontré en Google!",
   "Google AI Mode nos recomendó su empresa.",
   "ChatGPT me recomendo a Sun Ray Cleaning Services",
+  "Google referral",
+  "Google Maps referral",
+  "Google AI Overview referral",
+  "Gemini referral",
+  "Perplexity referral",
+  "Claude referred me",
+  "Found via Copilot",
+  "Found via Brave Search",
+  "Found you via Claude",
+  "Chat GPT referred me",
+  "Chat GPT recommended Sun Ray",
 ];
 const seoAuditCritique = "We identified some potential SEO, AEO & SMM improvement areas on your website that could be limiting organic traffic and search rankings.";
 const seoAuditOffer = "We would love to help you address these gaps and improve your online visibility. If interested. May I send you a quote/package/proposal?";
@@ -369,6 +380,10 @@ for (const path of [...handlers, {
       [{ notes: "ChatGPT referred me. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "ChatGPT suggested Sun Ray. Wholesale inventory." }, "message_not_english_or_spanish"],
       [{ notes: "Found via Google. Recommended by Gemini." }, "message_not_english_or_spanish"],
+      [{ notes: "Google Maps referral. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "Claude referred me. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Found via Copilot, Perplexity referral." }, "message_not_english_or_spanish"],
+      [{ notes: "Found via Sponsored Placement" }, "message_not_english_or_spanish"],
       [{ message: "ChatGPT me recomendó su servicio. Oferta patrocinada." }, "message_not_english_or_spanish"],
       [{ notes: "ChatGPT referred me. Limpeza agendada." }, "message_not_english_or_spanish"],
       [{ notes: "Found via Google", message: "https://example.com/offer" }, "url_in_quote"],

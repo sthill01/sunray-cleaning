@@ -179,14 +179,15 @@ const DISCOVERY_NOTE = new RegExp(`^(?:${[
 ].join("|")})$`);
 
 // These referral variants only match a whole note, not a mixed-note fragment.
+const DIRECT_REFERRAL_SOURCE = `(?:${DISCOVERY_SOURCE}|chat gpt|claude|copilot|brave search)`;
 const REFERRAL_BUSINESS = "sun ray(?: cleaning(?: services)?)?";
 const DIRECT_REFERRAL_NOTE = new RegExp(`^(?:${[
-  `(?:(?:i|we) )?found (?:via|through) ${DISCOVERY_SOURCE}`,
-  `${DISCOVERY_SOURCE} referred (?:me|us)`,
-  `${DISCOVERY_SOURCE} recommended your (?:company|services?)`,
-  `${DISCOVERY_SOURCE} suggested (?:you|your (?:company|services?)|${REFERRAL_BUSINESS})`,
-  `${DISCOVERY_SOURCE} (?:me|nos) recomend[oó] (?:su (?:empresa|servicios?)|(?:a )?${REFERRAL_BUSINESS})`,
-  `(?:(?:los|las) )?encontr[eé] (?:en|por|a trav[eé]s de) ${DISCOVERY_SOURCE}`,
+  `${DIRECT_REFERRAL_SOURCE} referral`,
+  `(?:(?:i|we) )?found (?:you )?(?:on|via|through) ${DIRECT_REFERRAL_SOURCE}`,
+  `${DIRECT_REFERRAL_SOURCE} referred (?:me|us)`,
+  `${DIRECT_REFERRAL_SOURCE} (?:recommended|suggested) (?:you|your (?:company|services?)|${REFERRAL_BUSINESS})`,
+  `${DIRECT_REFERRAL_SOURCE} (?:me|nos) recomend[oó] (?:su (?:empresa|servicios?)|(?:a )?${REFERRAL_BUSINESS})`,
+  `(?:(?:los|las) )?encontr[eé] (?:en|por|a trav[eé]s de) ${DIRECT_REFERRAL_SOURCE}`,
 ].join("|")})$`);
 
 // Recognize complete household notes without adding generic words to the language dictionaries.
