@@ -134,6 +134,22 @@ test("review language alone does not match the Google review removal campaign", 
 });
 
 const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+test("the recurring cleaning work-from-home example passes the shared spam filter", async () => {
+  const source = await readFile(new URL("services/recurring-cleaning-gpt.html", root), "utf8");
+  const faq = source.match(/<summary>What if I work from home during a cleaning\?<\/summary>(.*?)<\/details>/s);
+  assert.ok(faq, "expected a work-from-home FAQ");
+  const example = faq[1].match(/<p>“([^”]+)”<\/p>/);
+  assert.ok(example, "expected a copyable note");
+  const { getHighConfidenceSpamReasons } = await importSource("quote-spam-rules.js");
+  assert.deepEqual(getHighConfidenceSpamReasons({
+    "first-name": "Alex Example",
+    phone: "415-555-0122",
+    "service-area": "Heber City",
+    "service-type": "Recurring cleaning",
+    notes: example[1],
+  }), []);
+});
+
 const homeOfficeNotes = [
   "Living room is my office",
   "The living room is my office",
