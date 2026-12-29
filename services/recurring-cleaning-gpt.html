@@ -32,6 +32,40 @@
       #combined-cleaning-prices {
         scroll-margin-top: 180px;
       }
+      .page-hero .page-hero-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .page-hero .page-hero-grid > * {
+        min-width: 0;
+      }
+      .page-hero {
+        padding-top: 12px;
+      }
+      .page-hero .breadcrumb,
+      .page-hero .eyebrow {
+        margin-bottom: 6px;
+      }
+      .page-hero h1 {
+        font-size: clamp(26px, 7vw, 34px);
+        line-height: 1.12;
+        margin-block: 0 8px;
+      }
+      .page-hero .lead {
+        font-size: 16px;
+        line-height: 1.4;
+        margin-bottom: 10px;
+      }
+      .page-hero .hero-actions {
+        margin-top: 8px;
+        gap: 8px;
+      }
+      .page-hero .hero-actions .button {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding: 10px 12px;
+        min-height: 48px;
+      }
     }
   </style>
 </head>

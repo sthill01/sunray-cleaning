@@ -1560,6 +1560,11 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertRegex(page, r'\.combined-prices-link\s*\{[^}]*display: inline-flex;[^}]*min-height: 44px;[^}]*margin-top: 12px;')
                     self.assertRegex(page, r'#combined-cleaning-prices\s*\{\s*scroll-margin-top: 120px;')
                     self.assertRegex(page, r'@media \(max-width: 680px\)\s*\{\s*#combined-cleaning-prices\s*\{\s*scroll-margin-top: 180px;')
+                    styles = re.search(r"<style>(.*?)</style>", page, re.DOTALL).group(1)
+                    mobile = styles.split("@media (max-width: 680px)", 1)[1]
+                    self.assertRegex(mobile, r"\.page-hero \.page-hero-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);")
+                    self.assertRegex(mobile, r"\.page-hero \.page-hero-grid > \*\s*\{\s*min-width:\s*0;")
+                    self.assertRegex(mobile, r"\.page-hero \.hero-actions \.button\s*\{[^}]*min-height:\s*48px;")
                     self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
                     combined = re.search(r'<section[^>]*id="combined-cleaning-prices"[^>]*>.*?</section>', page, re.DOTALL).group(0)
                     self.assertIn('<div class="faq"><details open><summary>How do I request a first deep clean and recurring prices together?</summary>', combined)
