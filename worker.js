@@ -1,8 +1,35 @@
 import { getHighConfidenceSpamReasons } from "./quote-spam-rules.js";
 
+const HELD_ASSET_PATHS = new Set([
+  "/assets/job-gallery-2026-05/sun-ray-stovetop-detail-cleaning-action-18.jpg",
+  "/assets/job-gallery-2026-05/sun-ray-stovetop-detail-cleaning-closeup-26.jpg",
+  "/assets/job-gallery-2026-05/sun-ray-team-kitchen-stovetop-cleaning-19.jpg",
+  "/assets/photo-about-owner.jpg",
+  "/assets/social-ready-2026-05/portrait/sun-ray-stovetop-detail-cleaning-action-18-portrait.jpg",
+  "/assets/social-ready-2026-05/portrait/sun-ray-stovetop-detail-cleaning-closeup-26-portrait.jpg",
+  "/assets/social-ready-2026-05/portrait/sun-ray-team-kitchen-stovetop-cleaning-19-portrait.jpg",
+  "/assets/social-ready-2026-05/square/sun-ray-stovetop-detail-cleaning-action-18-square.jpg",
+  "/assets/social-ready-2026-05/square/sun-ray-stovetop-detail-cleaning-closeup-26-square.jpg",
+  "/assets/social-ready-2026-05/square/sun-ray-team-kitchen-stovetop-cleaning-19-square.jpg",
+  "/assets/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+  "/assets/sun-ray-team-kitchen-cleaning-action-27.jpg",
+  "/assets/sunray-elegant/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+  "/assets/sunray-elegant/sun-ray-team-kitchen-cleaning-action-27.jpg",
+]);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (HELD_ASSET_PATHS.has(url.pathname)) {
+      return new Response(null, {
+        status: 410,
+        headers: {
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex",
+        },
+      });
+    }
 
     if (url.hostname === "sunray-cleaning.com") {
       url.hostname = "www.sunray-cleaning.com";
