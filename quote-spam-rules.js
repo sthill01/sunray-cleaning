@@ -131,7 +131,10 @@ const SEASONAL_MONTH_RANGE = `(?:(?:from|de) )?${MONTH_RANGE_NAME} (?:through|to
 const ENGLISH_SEASON = "(?:(?:only )?(?:during|in) (?:the )?|the )?(?:ski season|(?:winter|spring|summer|fall|autumn)(?: months| season)?)(?: only)?";
 const SPANISH_SEASON = "(?:(?:solo|sólo) )?(?:(?:en|durante) (?:el |la )?)?(?:temporada de esqu[ií]|(?:temporada de )?(?:invierno|primavera|verano|otoño))";
 const SEASONAL_FREQUENCY = `(?:weekly|monthly|every week|semanal|mensual|cada semana|${ALTERNATE_WEEKS}|${MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_MONTHLY_VISITS})`;
-const LOCAL_NEIGHBORHOOD_NOTE = /^(?:silver summit|kimball junction)$/;
+const LOCAL_PLACE = "(?:silver summit|kimball junction|heber(?: city)?|park city|midway)";
+const LOCAL_PLACE_NOTE = new RegExp(`^${LOCAL_PLACE}$`);
+const LOCAL_PLACE_WITH_SUFFIX = new RegExp(`^(${LOCAL_PLACE}) (.+)$`);
+const RECURRING_SCHEDULE_NOTE = new RegExp(`^${SEASONAL_FREQUENCY}$`);
 const PET_COUNT = "(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)";
 const PET_DESCRIPTION = "(?:(?:indoor|outdoor|small|medium|large) )?(?:dogs?|cats?)";
 const SPANISH_PET_COUNT = "(?:[1-9]|un[ao]?|dos|tres|cuatro|cinco|seis)";
@@ -139,6 +142,7 @@ const SPANISH_PET = "(?:perr[oa]s?|gat[oa]s?)";
 const DISCOVERY_SOURCE = "(?:google(?: search| maps| ai(?: overviews?(?: or ai mode)?| mode)?)?|chatgpt|(?:google )?gemini|perplexity)";
 const DISCOVERY_NOTE = new RegExp(`^(?:${[
   DISCOVERY_SOURCE,
+  "(?:google )?ask maps",
   `(?:(?:i|we) )?(?:found you|heard about you) (?:on|through|via|from) ${DISCOVERY_SOURCE}`,
   `found on ${DISCOVERY_SOURCE}`,
   `referred by (?:${DISCOVERY_SOURCE}|a friend)`,
@@ -171,16 +175,23 @@ const HOUSEHOLD_SHORTHAND = [
 
 function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
-  if (DISCOVERY_NOTE.test(note) || LOCAL_NEIGHBORHOOD_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
+  if (DISCOVERY_NOTE.test(note) || LOCAL_PLACE_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
 
   // Keep a comma before an alternative inside its fragment so only the cadence patterns can accept it.
   const fragments = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
     .replace(MONTH_RANGE_MARKS, (_, first, connector, last) => `${first} ${connector || "to"} ${last}`)
-    .replace(/,\s*(?=starting )/g, " ").split(/,(?!\s*(?:or|o) )|;|\.(?=\s)/);
+    .replace(/,\s*(?=starting )/g, " ").split(/,(?!\s*(?:or|o) )|;|\.(?=\s)/)
+    .flatMap((fragment) => {
+      const attached = LOCAL_PLACE_WITH_SUFFIX.exec(fragment.trim());
+      if (!attached) return [fragment];
+      const schedule = attached[2].replace(/[-–—]+/g, " ").replace(/\s+/g, " ").trim();
+      // Count the place and an attached schedule separately against the same limit.
+      return RECURRING_SCHEDULE_NOTE.test(schedule) ? [attached[1], schedule] : [fragment];
+    });
   if (fragments.length > 3) return false;
 
   let hasReferral = false;
-  let hasNeighborhood = false;
+  let hasPlace = false;
   let hasHouseholdDetail = false;
   for (const fragment of fragments) {
     if (DISCOVERY_NOTE.test(fragment.trim())) {
@@ -188,9 +199,9 @@ function isRecognizedShortNote(text) {
       hasReferral = true;
       continue;
     }
-    if (LOCAL_NEIGHBORHOOD_NOTE.test(fragment.trim())) {
-      if (hasNeighborhood) return false;
-      hasNeighborhood = true;
+    if (LOCAL_PLACE_NOTE.test(fragment.trim())) {
+      if (hasPlace) return false;
+      hasPlace = true;
       continue;
     }
 

@@ -210,13 +210,24 @@ for (const path of [...handlers, {
       "Cada dos semanas durante el invierno.", "De diciembre hasta marzo, mensual",
       "Could you quote a first deep clean for shower glass in my Silver Summit home, then every-other-week visits during ski season? Please price the first clean separately and focus on entryway floors and bathrooms on regular visits.",
     ];
+    const localNotes = [
+      "Heber City. Every other week.", "Heber City, twice a month",
+      "Park City, every other week", "Midway, twice a month",
+      "ChatGPT, Heber City, twice a month", "Google Maps, Heber City, twice a month",
+      "Heber City, cada dos semanas", "Heber City once a month",
+      "Ask Maps, Kimball Junction, twice a month",
+      "Heber, weekly", "Silver Summit; cada dos semanas", "Kimball Junction monthly",
+      "Park City every-other-week", "Google Ask Maps, Midway once a month",
+      "Heber", "Heber City", "Park City", "Midway", "Ask Maps", "Google Ask Maps",
+    ];
     const quoteCases = [
       ...notes.map((message, index) => ({ message, encoding: encodings[index % encodings.length] })),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
+      ...localNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, local: true }))),
     ];
-    for (const [index, { message, encoding, visitFrequency, seasonal }] of quoteCases.entries()) {
-      const field = seasonal || index % 2 === 0 ? "notes" : "message";
+    for (const [index, { message, encoding, visitFrequency, seasonal, local }] of quoteCases.entries()) {
+      const field = seasonal || local || index % 2 === 0 ? "notes" : "message";
       const payload = {
         "first-name": "Alex Example",
         phone: "415-555-0122",
@@ -264,6 +275,7 @@ for (const path of [...handlers, {
       assert.equal(lead.acquisition_source, "google");
       assert.equal(lead.first_touch_acquisition_channel, "ai_referral");
       assert.equal(lead.first_touch_acquisition_source, "chatgpt");
+      if (local) assert.equal(lead["service-area"], payload["service-area"]);
       if (visitFrequency) {
         assert.equal(lead["service-area"], "Heber City");
         assert.equal(lead["preferred-timing"], "5th and 19th of each month");
@@ -314,6 +326,17 @@ for (const path of [...handlers, {
       [{ notes: "2br/2ba", "bot-field": "filled" }, "honeypot"],
       [{ notes: "Bi-weekly", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Quincenal", message: "See https://example.com/offer", "service-area": "Boston" }, "url_in_quote"],
+      [{ notes: "Heber City, Midway, every other week" }, "message_not_english_or_spanish"],
+      [{ notes: "Park City, Silver Summit once a month" }, "message_not_english_or_spanish"],
+      [{ notes: "Heber City once a month. 2 dogs. No bleach." }, "message_not_english_or_spanish"],
+      [{ notes: "Ask Maps, Google Maps, Heber City once a month" }, "message_not_english_or_spanish"],
+      [{ notes: "Ask Maps, Midway, twice a month. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "Ask Maps promotion" }, "message_not_english_or_spanish"],
+      [{ notes: "West Heber City, twice a month" }, "message_not_english_or_spanish"],
+      [{ notes: "Heber City, twice a month", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "Park City, every other week", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
+      [{ notes: "Ask Maps, Kimball Junction, twice a month", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Midway, twice a month", message: "We offer digital marketing and lead generation.", "service-area": "Boston" }, "non_local_marketing"],
     ];
     for (const [fields, reason] of blocked) {
       const description = `${reason}: ${fields.notes}`;
