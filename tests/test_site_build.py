@@ -829,6 +829,16 @@ class SiteBuildTests(unittest.TestCase):
         self.assertEqual(html.unescape(title), webpage["name"])
         self.assertEqual(description, webpage["description"])
 
+    def test_homepage_service_strip_pairs_images_and_labels_in_priority_order(self):
+        homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
+        strip = re.search(r'<div class="service-image-strip"[^>]*>(.*?)</div>', homepage, re.DOTALL).group(1)
+        panels = re.findall(r'<a class="service-image-panel" href="([^"]+)">(?:(?!</a>).)*?<img src="([^"]+)"[^>]*>(?:</picture>)?<span>([^<]+)</span></a>', strip, re.DOTALL)
+        self.assertEqual([
+            ("/services/recurring-cleaning/", "midway-recurring-bedroom-cleaning-sun-ray.jpg", "Recurring cleaning"),
+            ("/services/deep-cleaning/", "summit-county-deep-cleaning-shower-detail-sun-ray.jpg", "One-time deep cleaning"),
+            ("/services/move-in-move-out-cleaning/", "wasatch-county-move-in-entry-kitchen-cleaning-sun-ray.jpg", "Move-in and move-out cleaning"),
+        ], [(urljoin("/", href), Path(image).name, label) for href, image, label in panels])
+
     def test_homepage_answers_deep_and_recurring_quote_questions(self):
         source = (ROOT / "index-gpt.html").read_text(encoding="utf-8")
         homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
@@ -841,6 +851,16 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('href="sms:+18016042189">Text for pricing</a>', hero)
             self.assertNotRegex(hero, r'data-quote-(?:deep-clean|both-prices)|Airbnb|Share your size')
             faq = re.search(r'<section class="section" id="faq">.*?</section>', page, re.DOTALL).group()
+            open_questions = re.findall(r'<details open>\s*<summary>([^<]+)</summary>', faq)
+            self.assertEqual([
+                "What does regular maid service in Park City include?",
+                "How do I book a deep cleaning in Park City?",
+            ], open_questions)
+            first_answer = re.search(r'<details open>.*?</details>', faq, re.DOTALL).group()
+            self.assertIn("A visit can include wiping kitchen counters, cleaning sinks and showers, dusting and cleaning floors.", first_answer)
+            self.assertIn("In Silver Summit, Kimball Junction and other Park City neighborhoods, you can request weekly, biweekly or monthly visits.", first_answer)
+            self.assertIn(f'<a class="button button-outline" href="{fallback}#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', first_answer)
+            self.assertEqual(1, page.count("data-quote-recurring"))
             self.assertIn("How do I book a deep cleaning in Park City?", faq)
             self.assertIn("A quote request doesn’t reserve a date.", faq)
             self.assertIn("Confirm the scope, price and available date with Sun Ray before booking.", faq)
@@ -861,7 +881,7 @@ class SiteBuildTests(unittest.TestCase):
         structured = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
         visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', faq, re.DOTALL)
         visible_pairs = [(question, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", answer)).split())) for question, answer in visible]
-        self.assertEqual(len(visible_pairs), 4)
+        self.assertEqual(len(visible_pairs), 5)
         self.assertEqual(visible_pairs, [(item["name"], item["acceptedAnswer"]["text"]) for item in structured["mainEntity"]])
         sitemap = ET.parse(OUTPUT / "sitemap.xml")
         home_entry = next(entry for entry in sitemap.findall("{*}url") if entry.findtext("{*}loc") == "https://www.sunray-cleaning.com/")
