@@ -1134,6 +1134,43 @@ class SiteBuildTests(unittest.TestCase):
                 action_count += expected
         self.assertGreater(action_count, 0)
 
+    def test_center_creek_coverage_and_quote_choices(self):
+        route = "/service-location/center-creek/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        canonical = "https://www.sunray-cleaning.com" + route
+        self.assertIn(f'<link rel="canonical" href="{canonical}">', page)
+        self.assertNotRegex(page, r"(?i)Center Creek(?:\s+in|,)\s+(?:Daniel|Heber City)")
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL)[0]
+        self.assertIn("<h1>House cleaning in Center Creek</h1>", hero)
+        self.assertIn("Heber Valley, Wasatch County, Utah", hero)
+        self.assertIn("Center Creek, east of Heber City", hero)
+        self.assertIn("weekly, every-other-week or monthly", hero)
+        links = re.findall(r'<a class="button[^"]*" href="([^"]+)"([^>]*)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("/contact/#quote-form", " data-open-quote data-quote-recurring", "Recurring cleaning quote"),
+            ("/contact/#quote-form", " data-open-quote data-quote-deep-clean", "Deep cleaning quote"),
+            ("sms:+18016042189", "", "Text (801) 604-2189"),
+        ], [(urljoin(route, href), attrs, label) for href, attrs, label in links])
+        self.assertIn('<a href="../../service-location/daniel/">Daniel</a>', page)
+        self.assertIn("Enter Center Creek in <strong>City or neighborhood</strong>", page)
+        self.assertIn("the size of the whole house in <strong>Home size</strong>", page)
+        self.assertIn("the kitchen, hall bath and entryway every other week", page)
+        self.assertIn("confirm coverage and availability for your home. Pricing is by quote.", page)
+        for label, field in (("City or neighborhood", "service-area"), ("Home size", "home-size"), ("Notes", "notes")):
+            self.assertRegex(page, rf'<label[^>]*>{label}<(?:input|textarea) name="{field}"')
+        self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+
+        title = re.search(r"<title>([^<]+)</title>", page)[1]
+        description = re.search(r'<meta name="description" content="([^"]+)">', page)[1]
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        nodes = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)[1])["@graph"]
+        webpage = next(node for node in nodes if node.get("@id") == canonical + "#webpage")
+        self.assertEqual((title, description, "House cleaning in Center Creek"),
+                         (webpage["name"], webpage["description"], webpage["headline"]))
+        self.assertNotIn("address", webpage)
+
     def test_heber_city_explains_how_to_quote_selected_rooms(self):
         page = (OUTPUT / "service-location/heber-city/index.html").read_text(encoding="utf-8")
         plan = re.search(
