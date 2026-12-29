@@ -1006,9 +1006,8 @@ class SiteBuildTests(unittest.TestCase):
                 hero = re.search(r'<section class="page-hero(?: park-city-hero)?">.*?</section>', page, re.DOTALL).group(0)
                 if slug == "kimball-junction":
                     self.assertIn("<h1>Recurring cleaning in Kimball Junction</h1>", hero)
-                    self.assertIn("Weekly, every other week or monthly visits for condos and homes", hero)
+                    self.assertIn("Choose visits every week, every other week or once a month for your home, condo or private second home.", hero)
                     self.assertIn("without committing to regular visits", hero)
-                    self.assertIn("including private second homes", hero)
                 elif slug == "heber-city":
                     self.assertIn('Ask for cleaning every week, every other week or once a month. You can also request a one-time deep clean.', hero)
                 if slug != "park-city":
@@ -1132,9 +1131,12 @@ class SiteBuildTests(unittest.TestCase):
             ("../../contact/#quote-form", "deep-clean", "One-time deep clean quote"),
         ], choices)
         self.assertEqual(1, page.count("data-quote-recurring"))
-        self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+        support = re.search(r'<div class="hero-support-links">(.*?)</div>', hero, re.DOTALL).group(1)
+        self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', support)
+        self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', support)
+        self.assertRegex(page, r'\.hero-support-links\s*\{\s*display: flex;\s*flex-wrap: wrap;\s*gap: 4px 16px;')
         self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
-        self.assertIn('Tell us which rooms need extra attention.', hero)
+        self.assertIn('<p class="hero-quote-guidance">Tell us which rooms need extra attention.</p>', hero)
         self.assertNotIn("data-quote-both-prices", hero)
         self.assertIn('class="combined-prices-link" href="#combined-cleaning-prices"', hero)
         self.assertRegex(page, r'\.page-hero h1\s*\{\s*font-size: clamp\(2rem, 4vw, 3.5rem\);')
