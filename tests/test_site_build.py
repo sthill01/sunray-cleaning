@@ -1330,6 +1330,7 @@ class SiteBuildTests(unittest.TestCase):
         ], [(urljoin("/ai-cleaning-recommendations/", href), intent, label) for href, intent, label in choices])
         self.assertLess(hero.index("Request both prices"), hero.index("a first deep clean is optional"))
         self.assertLess(hero.index("Request both prices"), hero.index("Silver Summit cleaning quotes"))
+        self.assertLess(hero.index('<p class="eyebrow">Recurring and deep cleaning</p>'), hero.index("Request both prices"))
         self.assertNotIn('data-open-quote>Get a quote</a>', hero)
         self.assertIn('href="sms:+18016042189">Text for pricing</a>', hero)
         self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page)
@@ -1377,6 +1378,7 @@ class SiteBuildTests(unittest.TestCase):
         form = r'(<form class="quote-form"[^>]*>.*?</form>)'
         self.assertEqual(re.findall(form, peer, re.DOTALL), re.findall(form, page, re.DOTALL))
         self.assertEqual(1, len(re.findall(form, page, re.DOTALL)))
+        self.assertIn('<textarea name="notes" placeholder="Pets, current condition, preferred timing, product preferences...">', page)
         self.assertIn('data-quote-modal aria-hidden="true"', page)
         self.assertIn('role="dialog" aria-modal="true" aria-labelledby="quote-modal-title"', page)
         self.assertIn('data-close-quote aria-label="Close quote form"', page)
