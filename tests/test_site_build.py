@@ -1669,7 +1669,7 @@ class SiteBuildTests(unittest.TestCase):
         cases = (
             ("park-city", "Can I start with a deep clean and then get regular cleaning in Silver Summit?", "every other week"),
             ("kimball-junction", "Can I get a first deep clean and recurring cleaning for my Kimball Junction condo?", "twice a month, preferably the first and third weeks"),
-            ("heber-city", "Can I start with a deep clean and then get regular cleaning twice a month in Heber City?", "twice a month"),
+            ("heber-city", "Do I need a deep clean before starting biweekly cleaning in Heber City?", "twice a month"),
         )
         def visible_text(value):
             value = html.unescape(re.sub(r"<[^>]+>", " ", value))
@@ -1740,6 +1740,11 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('href="../../services/deep-cleaning/">deep cleaning</a>', answer)
                 self.assertIn('href="../../services/recurring-cleaning/">recurring cleaning</a>', answer)
                 if slug == "heber-city":
+                    self.assertTrue(answer.startswith(
+                        "<p>No. A first deep clean is optional. Choose <strong>Recurring cleaning quote</strong> "
+                        "to request visits every other week."
+                    ))
+                    self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', hero)
                     self.assertIn('href="../../blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/">first home clean guide</a>', answer)
                     self.assertIn("shower buildup and kitchen baseboards", answer)
                     self.assertIn("kitchen counters, bathroom sinks and floors twice a month", answer)
