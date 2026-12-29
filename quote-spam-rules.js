@@ -122,9 +122,7 @@ function isUnsolicitedSeoMarketingPitch(message) {
 
   const offersToFixAuditFindings =
     /\b(?:i|we) (?:can|could|would love to|would like to) help (?:you )?(?:address|fix) (?:these|those) (?:gaps|issues|problems)\b/.test(text);
-  const offersToSendProposal =
-    /\b(?:may|can|could) (?:i|we) send you (?:a |an |our )?(?:quote|package|proposal)\b/.test(text);
-  return DIRECT_SEO_OFFER.test(text) || (offersToFixAuditFindings && offersToSendProposal);
+  return DIRECT_SEO_OFFER.test(text) || offersToFixAuditFindings;
 }
 
 const ENGLISH_WORDS = new Set([

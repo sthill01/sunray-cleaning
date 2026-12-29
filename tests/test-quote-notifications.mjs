@@ -407,11 +407,13 @@ const directReferralNotes = [
 ];
 const seoAuditCritique = "We identified some potential SEO, AEO & SMM improvement areas on your website that could be limiting organic traffic and search rankings.";
 const seoAuditOffer = "We would love to help you address these gaps and improve your online visibility. If interested. May I send you a quote/package/proposal?";
+const incompleteSeoAuditOffer = "We would love to help you address these gaps and improve your online visibility. If interested, may I send you more information?";
 const searchRankingPitch = "I looked up your website to see how it sits on Google. It is not coming up for the searches your customers are actually doing. I do SEO for local businesses and I can tell you exactly where to start.";
 const firstPagePromise = "I can get your website on the first page of Google.";
 const freeAuditOffer = "Would you like a free SEO audit?";
 const marketingPitches = [
   { notes: `${seoAuditCritique} ${seoAuditOffer}` },
+  { notes: `${seoAuditCritique} ${incompleteSeoAuditOffer}` },
   { notes: "Could you call me next week?", message: searchRankingPitch },
   { notes: "We found S.E.O. issues with your website. We can help fix those issues and improve your search rankings.\nCan we send you a proposal?", message: "Please call next week." },
   { message: "I checked YOUR SITE on Google and it isn't showing up for searches your customers make.\nI offer SEO services for small businesses." },
