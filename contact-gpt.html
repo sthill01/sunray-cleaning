@@ -23,6 +23,13 @@
     #quote-form { min-width: 0; padding: clamp(16px, 3vw, 32px); }
     #quote-form .field :is(input, select, textarea) { min-width: 0; font-size: 1rem; }
     #quote-form:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+    @media (max-width: 680px) {
+      .contact-quote-grid .form-actions a[href^="sms:"] {
+        min-width: 0;
+        max-width: min(100%, 240px);
+        overflow-wrap: anywhere;
+      }
+    }
     @media (min-width: 900px) {
       .contact-quote-grid {
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);

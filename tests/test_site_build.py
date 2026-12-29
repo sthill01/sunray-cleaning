@@ -911,6 +911,17 @@ class SiteBuildTests(unittest.TestCase):
         self.assertLess(page.index(form), page.index('class="page-hero-media"'))
         self.assertLess(page.index(form), page.index('class="section trustindex-feature-band"'))
 
+    def test_contact_text_button_can_use_more_width_on_phones(self):
+        page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
+        head = page.split("</head>", 1)[0]
+        self.assertRegex(
+            head,
+            r'@media \(max-width: 680px\)\s*\{\s*'
+            r'\.contact-quote-grid \.form-actions a\[href\^="sms:"\]\s*\{\s*'
+            r'min-width:\s*0;\s*max-width:\s*min\(100%, 240px\);\s*'
+            r'overflow-wrap:\s*anywhere;\s*\}\s*\}',
+        )
+
     def test_existing_utility_bars_offer_separate_call_and_text_links(self):
         source_bars = re.compile(r'<div class="utility-bar"><div class="container"><span>.*?</span>'
                                  r'<a href="tel:\+18016042189">Call or text \(801\) 604-2189</a>', re.DOTALL)
