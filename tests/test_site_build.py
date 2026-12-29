@@ -104,6 +104,35 @@ class SiteBuildTests(unittest.TestCase):
         target = (OUTPUT / guide.strip("/") / "index.html").read_text(encoding="utf-8")
         self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{guide}">', target)
 
+    def test_recurring_cleaning_explains_how_to_request_two_monthly_visits(self):
+        page = (OUTPUT / "services/recurring-cleaning/index.html").read_text(encoding="utf-8")
+        question = "How do I request two visits a month for my Heber City home?"
+        answer = re.search(
+            rf'<details><summary>{re.escape(question)}</summary><div class="answer">(.*?)</div></details>',
+            page, re.DOTALL,
+        ).group(1)
+        self.assertEqual(
+            ["Recurring cleaning quote", "City or neighborhood", "When and how often? (optional)"],
+            re.findall(r"<strong>(.*?)</strong>", answer),
+        )
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', page)
+        self.assertIn('<option>Recurring cleaning</option>', page)
+        self.assertIn('City or neighborhood<input name="service-area"', page)
+        self.assertIn('When and how often? (optional)<input name="preferred-timing"', page)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        faq = next(node for node in graph if node["@type"] == "FAQPage")["mainEntity"]
+        names = [item["name"] for item in faq]
+        self.assertEqual(1, names.count(question))
+        position = names.index(question)
+        self.assertEqual("Do you offer weekly and biweekly cleaning in Park City?", names[position - 1])
+        self.assertEqual(
+            "Choose Recurring cleaning quote. In City or neighborhood, enter Heber City or your neighborhood. "
+            "Under When and how often? (optional), write “twice a month” and add your preferred weeks. "
+            "Every other week can mean three visits in some months. We’ll confirm what fits our route.",
+            faq[position]["acceptedAnswer"]["text"],
+        )
+        self.assertEqual(html.unescape(re.sub(r"<[^>]+>", "", answer)), faq[position]["acceptedAnswer"]["text"])
+
     def test_recurring_cleaning_work_from_home_faq_matches_visible_answer(self):
         page = (OUTPUT / "services/recurring-cleaning/index.html").read_text(encoding="utf-8")
         question = "What if I work from home during a cleaning?"
@@ -1811,7 +1840,9 @@ class SiteBuildTests(unittest.TestCase):
         schedule = re.search(r'<section class="section" id="combined-cleaning-prices">.*?</section>', page, re.DOTALL).group(0)
         self.assertIn("14 days apart, so some months have three visits", schedule)
         self.assertIn("exactly two visits per calendar month", schedule)
-        self.assertIn("<strong>Preferred timing</strong>", schedule)
+        self.assertEqual(["When and how often? (optional)", "Notes"], re.findall(r"<strong>(.*?)</strong>", schedule))
+        self.assertIn('When and how often? (optional)<input name="preferred-timing"', page)
+        self.assertIn('Notes<textarea name="notes"', page)
         self.assertIn("Could you quote two visits each month", schedule)
         self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', schedule)
         for slug in ("services/recurring-cleaning", "services/deep-cleaning", "service-location/heber-city", "service-location/midway"):
@@ -1897,8 +1928,7 @@ class SiteBuildTests(unittest.TestCase):
         condo = re.search(r'<section[^>]*id="condo-deep-clean"[^>]*>.*?</section>', page, re.DOTALL).group(0)
         self.assertIn('<details open><summary>Can I request a one-time deep clean for my Kimball Junction condo?</summary>', condo)
         self.assertIn("without committing to recurring visits", condo)
-        for field in ("Home size", "Preferred timing", "Notes"):
-            self.assertIn(f"<strong>{field}</strong>", condo)
+        self.assertEqual(["Home size", "When and how often? (optional)", "Notes"], re.findall(r"<strong>(.*?)</strong>", condo))
         for detail in ("two bedrooms and two bathrooms", "preferred Thursday", "shower glass and floors", "elevator access"):
             self.assertIn(detail, condo)
         self.assertIn('<p>See <a href="../../services/deep-cleaning/">what deep cleaning covers</a>.</p>', condo)
