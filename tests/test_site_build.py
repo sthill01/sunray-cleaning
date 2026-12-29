@@ -1228,6 +1228,45 @@ class SiteBuildTests(unittest.TestCase):
             [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
         )
 
+    def test_heber_valley_explains_visit_intervals_and_routes_existing_quotes(self):
+        route = "/service-location/heber-valley/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        title = "Heber Valley, UT House Cleaning | Recurring &amp; Deep | Sun Ray"
+        description = "Request weekly, biweekly or monthly house cleaning in Heber Valley, including Heber City and Midway. Ask for a one-time deep clean quote."
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn("<h1>Heber Valley house cleaning</h1>", hero)
+        self.assertIn("Sun Ray offers weekly, biweekly and monthly house cleaning in Heber City and Midway.", hero)
+        recurring = 'href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>'
+        deep = 'href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>'
+        self.assertLess(hero.index(recurring), hero.index(deep))
+        self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+
+        schedule = re.search(r'<section class="section" id="combined-cleaning-prices">.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn("14 days apart, so some months have three visits", schedule)
+        self.assertIn("exactly two visits per calendar month", schedule)
+        self.assertIn("<strong>Preferred timing</strong>", schedule)
+        self.assertIn("Could you quote two visits each month", schedule)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', schedule)
+        for slug in ("services/recurring-cleaning", "services/deep-cleaning", "service-location/heber-city", "service-location/midway"):
+            self.assertIn(f'href="../../{slug}/"', page)
+            self.assertTrue((OUTPUT / slug / "index.html").is_file())
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+
+        schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)
+        graph = json.loads(schema.group(1))["@graph"]
+        faq = next(node for node in graph if node.get("@type") == "FAQPage")
+        visible_faq = re.findall(r'<summary>([^<]+)</summary><div class="answer">([^<]+)</div>', page)
+        self.assertEqual(
+            [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+            [(html.unescape(question), html.unescape(answer)) for question, answer in visible_faq],
+        )
+
     def test_kamas_hero_offers_recurring_and_separate_deep_clean_choices(self):
         route = "/service-location/kamas/"
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
