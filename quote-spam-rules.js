@@ -302,6 +302,7 @@ const DISCOUNT_QUESTION_NOTE = new RegExp(`^¿?(?:${[
 const HOUSEHOLD_SHORTHAND = [
   new RegExp(`^(?:${MONTHLY_VISITS}|${ALTERNATE_WEEKS}|${ALTERNATE_WEEKS}(?:, ?| )or ${MONTHLY_VISITS}|${MONTHLY_VISITS}(?:, ?| )or ${ALTERNATE_WEEKS})$`),
   new RegExp(`^(?:${SPANISH_MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_ALTERNATE_WEEKS}(?:, ?| )o ${SPANISH_MONTHLY_VISITS}|${SPANISH_MONTHLY_VISITS}(?:, ?| )o ${SPANISH_ALTERNATE_WEEKS})$`),
+  new RegExp(`^limpieza (?:${SPANISH_ALTERNATE_WEEKS}|${SPANISH_MONTHLY_VISITS}|cada (?:quince|15) d[ií]as|cada semana)$`),
   /^(?:weekly|monthly|semanal|mensual)$/,
   new RegExp(`^(?:${SEASONAL_FREQUENCY} )?(?:${ENGLISH_SEASON}|${SPANISH_SEASON}|${SEASONAL_MONTH_RANGE})$`),
   new RegExp(`^(?:once )?every (?:${ENGLISH_COUNT} (?:days?|weeks?|wks?|months?)|fortnight|other (?:week|${WEEKDAY}|${SHORT_WEEKDAY}))(?: starting (?:in )?${MONTH})?$`),
