@@ -1051,6 +1051,21 @@ class SiteBuildTests(unittest.TestCase):
         self.assertTrue({"contact/index.html", "services/recurring-cleaning/index.html",
                          "services/deep-cleaning/index.html"}.issubset(routes))
 
+    def test_contact_describes_local_recurring_and_deep_cleaning_quotes(self):
+        description = (
+            "Request a quote for weekly, biweekly or monthly house cleaning in Park City, Heber City or Midway. "
+            "You can also ask for a one-time deep clean."
+        )
+        head = (OUTPUT / "contact/index.html").read_text(encoding="utf-8").split("</head>", 1)[0]
+        canonical = "https://www.sunray-cleaning.com/contact/"
+        self.assertIn("<title>Get a Cleaning Quote | Sun Ray Cleaning</title>", head)
+        self.assertIn(f'<link rel="canonical" href="{canonical}">', head)
+        self.assertEqual([description], re.findall(r'<meta name="description" content="([^"]*)">', head))
+        self.assertEqual([description], re.findall(r'<meta property="og:description" content="([^"]*)">', head))
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.DOTALL)[1])["@graph"]
+        webpage = next(node for node in graph if node.get("@id") == canonical + "#webpage")
+        self.assertEqual(description, webpage["description"])
+
     def test_contact_uses_one_inline_quote_form_and_fragment_links(self):
         page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
         forms = re.findall(r'<form class="quote-form"[^>]*>.*?</form>', page, re.DOTALL)
