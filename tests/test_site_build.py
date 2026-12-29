@@ -89,6 +89,21 @@ class SiteBuildTests(unittest.TestCase):
                         for origin in ("https://sunray-cleaning.com", "https://www.sunray-cleaning.com"):
                             self.assertEqual(origin + target, urljoin(origin + route, href))
 
+    def test_recurring_cleaning_explains_what_pet_owners_can_share(self):
+        route = "/services/recurring-cleaning/"
+        guide = "/blog/eco-friendly-cleaning-park-city-heber-valley/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        answer = re.search(r"<p>If you have pets, use <strong>Notes</strong>.*?</p>", page, re.DOTALL)
+        self.assertIsNotNone(answer)
+        self.assertIn("along the living room baseboards", answer[0])
+        self.assertIn("surface or product preferences and ask us to confirm what we can use before the first visit", answer[0])
+        link = re.search(r'<a href="([^"]+)">guide to cleaning homes with pets</a>', answer[0])
+        self.assertIsNotNone(link)
+        self.assertEqual(guide, urljoin(route, link[1]))
+        self.assertRegex(page, r'<label\b[^>]*>Notes\s*<textarea name="notes"')
+        target = (OUTPUT / guide.strip("/") / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{guide}">', target)
+
     def test_pet_household_guide_keeps_its_route_and_quote_options(self):
         route = "/blog/eco-friendly-cleaning-park-city-heber-valley/"
         canonical = "https://www.sunray-cleaning.com" + route
