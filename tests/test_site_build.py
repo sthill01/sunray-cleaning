@@ -743,6 +743,15 @@ class SiteBuildTests(unittest.TestCase):
         self.assertLess(page.index(link), page.index('class="trustindex-widget-shell trustindex-review-list-widget"'))
         self.assertEqual(1, page.count(link))
         self.assertNotIn("Review us on Google", page)
+        self.assertIn('href="../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', page)
+        self.assertIn("communication and attention to detail", page)
+        self.assertEqual(1, page.count("data-quote-modal"))
+        self.assertEqual(1, page.count('action="/api/quote"'))
+        self.assertIn("<option>Recurring cleaning</option>", page)
+        self.assertNotIn("shared-home-quote-modal", page)
+        self.assertIn("how to share priorities before each visit", page)
+        self.assertIn('href="../service-location/heber-city/">Heber City</a>', page.split(link)[0])
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page.split(link)[1])
         for target, fragment, label in (
             ("services/recurring-cleaning/", "", "recurring cleaning"),
             ("service-location/park-city/", "#combined-cleaning-prices", "Silver Summit"),

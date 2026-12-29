@@ -1803,14 +1803,15 @@ def build_full_reviews_section(route: str) -> str:
     recurring_url = html.escape(route_to_clean_rel(route, "/services/recurring-cleaning/"))
     silver_summit_url = html.escape(route_to_clean_rel(route, "/service-location/park-city/") + "#combined-cleaning-prices")
     kimball_url = html.escape(route_to_clean_rel(route, "/service-location/kimball-junction/"))
+    heber_url = html.escape(route_to_clean_rel(route, "/service-location/heber-city/"))
     return f"""
 <section class="section section-cream review-proof reviews-list-section" aria-labelledby="reviews-list-title">
   <div class="container">
     <div class="section-head center">
       <p class="eyebrow">Customer testimonials</p>
       <h2 id="reviews-list-title">Sun Ray Cleaning Google reviews.</h2>
-      <p>Real customer feedback helps homeowners and private second-home owners see what it is like to work with Sun Ray before they request a quote.</p>
-      <p>For regular visits, explore <a href="{recurring_url}">recurring cleaning</a> or see local options for <a href="{silver_summit_url}">Silver Summit</a> and <a href="{kimball_url}">Kimball Junction</a>.</p>
+      <p>When comparing cleaners, ask how to share priorities before each visit. For example, can you request extra time in the kitchen and skip a home office during a call?</p>
+      <p>For regular visits, explore <a href="{recurring_url}">recurring cleaning</a> or see local options for <a href="{silver_summit_url}">Silver Summit</a>, <a href="{kimball_url}">Kimball Junction</a> or <a href="{heber_url}">Heber City</a>.</p>
     </div>
     <div class="review-summary-band" aria-label="{rating:.1f} out of 5 average Google rating from {count} reviews">
       <div class="rating-inline">
@@ -3577,6 +3578,11 @@ def build() -> None:
             continue
         source = ROOT / source_rel
         content = source.read_text(encoding="utf-8-sig")
+        if route == "/reviews/" and "<!-- shared-home-quote-modal -->" in content:
+            home = (ROOT / "index-gpt.html").read_text(encoding="utf-8-sig")
+            start = home.index('<div class="modal-backdrop" data-quote-modal')
+            end = home.index('<script src="quote-modal-gpt.js">', start)
+            content = content.replace("<!-- shared-home-quote-modal -->", home[start:end].strip())
         content = rewrite_links(content, source, route, route_map)
         content = inject_seo_enhancements(content, route, route_map)
         lastmod = verified_sitemap_lastmod(route, content)
