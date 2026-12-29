@@ -80,6 +80,9 @@ class SiteBuildTests(unittest.TestCase):
             for entry in urls
             if (lastmod := entry.findtext("sm:lastmod", namespaces=ns)) is not None
         }
+        snapshot_groups = json.loads((ROOT / "data" / "sitemap-lastmod.json").read_text(encoding="utf-8"))
+        snapshot_routes = [route for group in snapshot_groups for route in group["snapshots"]]
+        self.assertEqual(len(snapshot_routes), len(set(snapshot_routes)))
         with patch.dict(os.environ, {
             "SUNRAY_SITE_BASE_URL": "https://www.sunray-cleaning.com",
             "SUNRAY_ALLOW_INDEXING": "1",
@@ -771,8 +774,6 @@ class SiteBuildTests(unittest.TestCase):
             [(q, " ".join(html.unescape(re.sub(r"<[^>]+>", "", a)).split())) for q, a in visible],
             [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
         )
-        entry = next(node for node in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url") if node.findtext("{*}loc") == "https://www.sunray-cleaning.com" + route)
-        self.assertIsNone(entry.find("{*}lastmod"))
 
     def test_service_area_directory_prioritizes_neighborhoods_and_quote_choices(self):
         route = "/service-areas/"
@@ -815,8 +816,6 @@ class SiteBuildTests(unittest.TestCase):
         visible = re.findall(r'<details><summary>(.*?)</summary><div class="answer">(.*?)</div></details>', main)
         self.assertEqual(2, len(visible))
         self.assertEqual(visible, [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]])
-        entry = next(node for node in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url") if node.findtext("{*}loc") == "https://www.sunray-cleaning.com" + route)
-        self.assertIsNone(entry.find("{*}lastmod"))
 
     def test_public_quote_scripts_and_article_contact_handoffs(self):
         expected_articles = {
@@ -852,8 +851,6 @@ class SiteBuildTests(unittest.TestCase):
                     quote_targets = [target for target in targets if target.netloc == urlsplit(loc).netloc and target.path == "/contact/"]
                     self.assertTrue(quote_targets)
                     self.assertTrue(all(target.fragment in {"", "quote-form"} for target in quote_targets))
-                if route in expected_articles | {"/services/deep-cleaning/", "/services/recurring-cleaning/"}:
-                    self.assertIsNone(entry.find("{*}lastmod"))
         self.assertEqual(expected_articles, actual_articles)
 
     def test_residential_service_pages_explain_one_quote_for_both_visits(self):
@@ -983,9 +980,6 @@ class SiteBuildTests(unittest.TestCase):
         visible_pairs = [(question, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", answer)).split())) for question, answer in visible]
         self.assertEqual(len(visible_pairs), 5)
         self.assertEqual(visible_pairs, [(item["name"], item["acceptedAnswer"]["text"]) for item in structured["mainEntity"]])
-        sitemap = ET.parse(OUTPUT / "sitemap.xml")
-        home_entry = next(entry for entry in sitemap.findall("{*}url") if entry.findtext("{*}loc") == "https://www.sunray-cleaning.com/")
-        self.assertIsNone(home_entry.find("{*}lastmod"))
 
     def test_location_pages_offer_local_combined_quotes(self):
         cases = (
