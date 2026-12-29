@@ -88,6 +88,11 @@ PARK_CITY_GALLERY_IMAGE_DIMENSIONS = {
     "sun-ray-bright-white-kitchen-after-cleaning-10.jpg": (1800, 1350),
     "sun-ray-clean-cooktop-white-kitchen-detail-15.jpg": (1800, 1350),
 }
+# Identical home photos already have WebP files under earlier catalog names.
+LOCAL_PHOTO_SOURCES = {
+    "sunray-real-living-room.jpg": "park-city-vrbo-living-room-turnover-cleaning-sun-ray.jpg",
+    "sunray-real-kitchen-island.jpg": "sun-ray-kitchen-island-after-cleaning-10.jpg",
+}
 RESPONSIVE_IMAGE_DIMENSIONS = {
     "sun-ray-elegant-living-room-cleaning-summit-wasatch-01-hero-16x9.jpg": (1920, 1080),
     "summit-county-deep-cleaning-shower-detail-sun-ray.jpg": (1650, 2200),
@@ -2082,12 +2087,14 @@ def inject_responsive_images(content: str, route: str) -> str:
         attrs = match.group(1)
         src = get_attr(attrs, "src")
         filename = basename_from_src(src)
-        if filename not in RESPONSIVE_IMAGE_DIMENSIONS:
+        local_photo = route in {"/service-location/park-city/", "/service-location/kimball-junction/"} and filename in LOCAL_PHOTO_SOURCES
+        original = LOCAL_PHOTO_SOURCES[filename] if local_photo else filename
+        if original not in RESPONSIVE_IMAGE_DIMENSIONS:
             return match.group(0)
         if "<picture" in content[max(0, match.start() - 80):match.start()].lower():
             return match.group(0)
 
-        original_width, original_height = RESPONSIVE_IMAGE_DIMENSIONS[filename]
+        original_width, original_height = RESPONSIVE_IMAGE_DIMENSIONS[original]
         nearby_prefix = content[max(0, match.start() - 180):match.start()].lower()
         is_hero_image = "hero-media" in nearby_prefix or "page-hero-media" in nearby_prefix
         attrs = set_attr(attrs, "width", str(original_width))
@@ -2103,7 +2110,7 @@ def inject_responsive_images(content: str, route: str) -> str:
             for width in RESPONSIVE_IMAGE_WIDTHS
             if width <= original_width
         )
-        sizes = html.escape(RESPONSIVE_IMAGE_SIZES[filename], quote=True)
+        sizes = "(max-width: 960px) 100vw, 50vw" if local_photo else html.escape(RESPONSIVE_IMAGE_SIZES[filename], quote=True)
         return f'<picture><source type="image/webp" srcset="{srcset}" sizes="{sizes}"><img{attrs}></picture>'
 
     return re.sub(r'<img\b([^>]*)>', replace_img, content, flags=re.IGNORECASE)
@@ -2925,6 +2932,17 @@ def copy_static_assets() -> None:
     if any((OUT / asset).exists() for asset in HELD_PHOTO_ASSETS):
         raise RuntimeError("A held photo remains in the build directory. Clean the output before publishing.")
     shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True, copy_function=copy_file, ignore=ignore_held_photos)
+    # Only reuse derivatives when both originals were included and are identical.
+    assets = OUT / "assets"
+    for alias, source in LOCAL_PHOTO_SOURCES.items():
+        if (assets / alias).read_bytes() != (assets / source).read_bytes():
+            raise ValueError(f"Responsive photo no longer matches {alias}")
+        for width in RESPONSIVE_IMAGE_WIDTHS:
+            suffix = f"-{width}w.webp"
+            copy_file(
+                assets / "responsive" / (Path(source).stem + suffix),
+                assets / "responsive" / (Path(alias).stem + suffix),
+            )
     copy_file(ROOT / "styles-gpt.css", OUT / "styles.css")
     copy_file(ROOT / "quote-modal-gpt.js", OUT / "quote-modal.js")
     indexnow_marker = (DATA / "indexnow-key.txt").read_bytes()
