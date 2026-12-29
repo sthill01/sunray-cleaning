@@ -50,6 +50,81 @@ class SiteBuildTests(unittest.TestCase):
         if result.returncode != 0:
             raise AssertionError(result.stderr or result.stdout)
 
+    def test_pet_household_guide_keeps_its_route_and_quote_options(self):
+        route = "/blog/eco-friendly-cleaning-park-city-heber-valley/"
+        canonical = "https://www.sunray-cleaning.com" + route
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        head, body = page.split("</head>", 1)
+        listing = (OUTPUT / "blog/index.html").read_text(encoding="utf-8")
+        card = next(inner for href, inner in re.findall(r'<a class="blog-card" href="([^"]+)"[^>]*>(.*?)</a>', listing, re.DOTALL)
+                    if urljoin("/blog/", href) == route)
+        headline = "Recurring cleaning for homes with pets"
+        title = "Recurring Cleaning for Homes With Pets in Park City and Heber City"
+        self.assertIn(f"<h1>{headline}</h1>", body)
+        description = re.search(r'<meta name="description" content="([^"]+)">', head).group(1)
+        self.assertIn("eco-friendly cleaning options for homes with pets", description)
+        self.assertIn(
+            "Sun Ray Cleaning Services offers eco-friendly cleaning options for homes with pets in Park City and Heber City.",
+            body,
+        )
+        self.assertIn("<h2>What should I ask about eco-friendly cleaning products?</h2>", body)
+        recommendations = (OUTPUT / "ai-cleaning-recommendations/index.html").read_text(encoding="utf-8")
+        recommendation_href = re.search(
+            r'<a href="([^"]+)">what to ask about eco-friendly cleaning for homes with pets</a>', recommendations
+        )
+        self.assertIsNotNone(recommendation_href)
+        self.assertEqual(route, urljoin("/ai-cleaning-recommendations/", recommendation_href.group(1)))
+        image_alt = 'alt="Living room with large houseplants and an orange armchair"'
+        self.assertIn(f"<title>{title} | Sun Ray Cleaning</title>", head)
+        self.assertIn(f'<meta property="og:title" content="{title} | Sun Ray Cleaning">', head)
+        self.assertIn(f'<meta property="og:description" content="{description}">', head)
+        self.assertIn(f'<link rel="canonical" href="{canonical}">', head)
+        self.assertIn('<meta name="robots" content="index, follow">', head)
+        for fragment in (f"<h3>{title}</h3>", f"<p>{description}</p>", "photo-extras.jpg", image_alt):
+            self.assertIn(fragment, card)
+        self.assertRegex(body, rf'<img[^>]*src="/assets/photo-extras\.jpg"[^>]*{image_alt}')
+        self.assertIn('<time datetime="2026-05">May 2026</time>', body)
+        self.assertIn('<time datetime="2026-12-28">December 28, 2026</time>', body)
+        self.assertNotRegex(body, r'(?i)pet-safe|family-safe|non-toxic|altitude|double what the label|vinegar')
+        source_page = (ROOT / "blog/eco-friendly-cleaning-park-city-heber-valley-gpt.html").read_text(encoding="utf-8")
+        for label, markup in (("source", source_page), ("rendered", body)):
+            with self.subTest(markup=label):
+                main = markup.split("<main>", 1)[1].split("</main>", 1)[0]
+                self.assertIn("If you're comparing products", main)
+                self.assertIn("I'm looking for cleaning every other week", main)
+                self.assertNotRegex(main, r"[\u00e2\u00c2]\u20ac|\ufffd")
+
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.DOTALL).group(1))["@graph"]
+        article = next(node for node in graph if node["@id"] == canonical + "#article")
+        self.assertEqual((headline, description, "2026-12-28", "https://www.sunray-cleaning.com/assets/photo-extras.jpg"),
+                         (article["headline"], article["description"], article["dateModified"], article["image"]))
+        self.assertNotIn("datePublished", article)
+        faq = next(node for node in graph if node["@id"] == canonical + "#faq")
+        visible_faqs = re.findall(r'<summary>([^<]+)</summary>\s*<div class="answer"><p>([^<]+)</p></div>', body)
+        self.assertEqual(2, len(visible_faqs))
+        self.assertEqual(visible_faqs, [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]])
+
+        hero = body.split("</section>", 1)[0]
+        self.assertIn('.pet-guide-hero .hero-actions + [class^="hero-review-"] {\n      position: static;', head)
+        self.assertEqual(1, body.count('<div class="hero-review-badge"'))
+        self.assertRegex(hero, r'Request both prices</a>\s*</div>\s*<div class="hero-review-badge"')
+        links = re.findall(r'<a\b[^>]*href="([^"]+)" data-open-quote data-quote-(recurring|both-prices)>([^<]+)</a>', hero)
+        self.assertEqual(
+            [("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+             ("/contact/#quote-form", "both-prices", "Request both prices")],
+            [(urljoin(route, dest), intent, label) for dest, intent, label in links],
+        )
+        self.assertIn('method="post" action="/api/quote"', body)
+        self.assertIn("<option>Deep + recurring cleaning</option>", body)
+        self.assertRegex(body, r'<textarea name="notes"[^>]*></textarea>')
+        self.assertEqual(1, body.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        for source in (
+            "https://www.epa.gov/saferchoice/learn-about-safer-choice-label",
+            "https://www.epa.gov/pesticide-registration/selected-epa-registered-disinfectants",
+            "https://www.cdc.gov/hygiene/about/when-and-how-to-clean-and-disinfect-your-home.html",
+        ):
+            self.assertEqual(1, body.count(f'href="{source}"'))
+
     def test_recurring_cleaning_worksheet_is_linked_from_both_guides(self):
         asset = "assets/recurring-cleaning-worksheet.pdf"
         worksheet = (OUTPUT / asset).read_bytes()
