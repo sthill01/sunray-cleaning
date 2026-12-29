@@ -2,7 +2,7 @@
 
 Monitor recurring residential house cleaning first and one-time deep cleaning second. Focus on Park City, including Silver Summit and Kimball Junction, then Heber City, Midway and approved surrounding communities in Summit and Wasatch counties, Utah. Confirm coverage for any new place before adding it to the monitor.
 
-Sun Ray prices cleaning by quote. Use price questions to understand what homeowners need to compare and what information a provider needs to quote the work. Keep move cleaning and care for private second homes as separate diagnostics. Exclude rental turnover from the acquisition query set.
+Sun Ray prices cleaning by quote. Use price questions to understand what homeowners need to compare and what information a provider needs to quote the work. Keep move cleaning and general private second-home queries as separate diagnostics. Count an explicit request for recurring cleaning at a private second home with recurring residential searches. Exclude rental turnover from the acquisition query set.
 
 ## Core Competitors
 
@@ -20,10 +20,12 @@ Sun Ray prices cleaning by quote. Use price questions to understand what homeown
 
 - house cleaning park city ut
 - recurring cleaning park city
+- park city recurring house cleaning supplies and equipment
 - every other week house cleaning silver summit utah
 - biweekly condo cleaning kimball junction
 - first deep clean then regular house cleaning park city
 - house cleaning heber city ut
+- do house cleaners bring their own supplies and equipment in heber city utah
 - every other week house cleaning in heber city with pets
 - twice a month house cleaning heber city utah
 - red ledges home cleaning
@@ -42,7 +44,7 @@ Sun Ray prices cleaning by quote. Use price questions to understand what homeown
 ### Separate diagnostics
 
 - Move cleaning — `move out cleaning park city` and `move out cleaning heber`.
-- Private second homes — `vacation home cleaning midway` and `cabin cleaning midway utah`. Count results here only when they address homes the owners use privately.
+- General private second-home cleaning — `vacation home cleaning midway` and `cabin cleaning midway utah`. Count results here when they address homes the owners use privately and the query does not specify recurring visits.
 
 ## LLM / AI-Search Prompt Set
 
