@@ -145,6 +145,132 @@ for (const path of [...handlers, {
     });
   },
 }]) {
+  test(`${path.name} delivers short household and discovery notes once with attribution`, async (t) => {
+    const handler = await importSource(path.source);
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const calls = installFetchRecorder();
+    const env = {
+      RESEND_API_KEY: "resend-test-key",
+      BREVO_API_KEY: "brevo-test-key",
+      BREVO_SMS_SENDER: "SunRay",
+      SUNRAY_PUSHOVER_APP_TOKEN: "pushover-test-token",
+      SUNRAY_PUSHOVER_GROUP_KEY: "pushover-test-group",
+      SUNRAY_QUOTE_SHEETS_WEBHOOK_URL: "https://sheets.example/leads",
+      SUNRAY_QUOTE_SPAM_WEBHOOK_URL: "https://sheets.example/spam",
+    };
+    const notes = [
+      "Every two weeks", "Every 2 weeks", "Bi-weekly", "Every 3 weeks",
+      "Every other Thursday starting January", "Mondays or Fridays", "Once every four weeks",
+      "Cada dos semanas", "Cada 15 días", "Quincenal",
+      "2 dogs", "Two indoor cats", "Two dogs no cats", "Dog friendly products",
+      "Unscented products only", "2br/2ba",
+      "Every other Friday, starting in March.", "BI—WEEKLY!", "Tuesdays / Thursdays",
+      "Una vez cada 3 semanas.", "Cada quince dias", "Lunes o jueves", "Dos gatos de interior.",
+      "2 dogs, no cats.", "Pet-safe products only.", "Productos sin perfume.",
+      "3 BR / 2 BA", "2 beds, 1 bath", "Every 2 wks", "Every fortnight",
+      "Every two weeks, please!", "Every 2 weeks. 2 dogs.", "Every other week, 2 dogs",
+      "Every two weeks, no pets", "1 small dog", "Two large dogs", "Sin mascotas",
+      "Dos gatos y un perro", "3BR/2.5BA", "4bd 3ba", "No bleach", "No harsh chemicals",
+      "Found you on Google", "I found you through ChatGPT", "Referred by ChatGPT",
+      "ChatGPT recommended Sun Ray", "Google Maps", "Google Search", "Google AI Overview or AI Mode",
+      "Gemini recommended Sun Ray Cleaning Services.", "Heard about you via Perplexity.",
+      "I found you on Google AI Mode.",
+      "Every other Thurs.", "Dos perros pequeños", "No tengo mascotas",
+      "Recommended by Gemini", "Referred by a friend", "Found on Google", "ChatGPT referral",
+      "ChatGPT sent me", "AI search", "2 baths",
+      "Every 2 weeks. 2 dogs. No bleach.", "Referred by ChatGPT. No bleach.",
+      "2 dogs; Recommended by Gemini; no harsh chemicals.",
+    ];
+    for (const [index, message] of notes.entries()) {
+      const field = index % 2 === 0 ? "notes" : "message";
+      const payload = {
+        "first-name": "Alex Example",
+        phone: "415-555-0122",
+        email: "alex@example.com",
+        "service-area": "Kimball Junction",
+        "service-type": "Recurring cleaning",
+        "how-heard": "ChatGPT",
+        acquisition_channel: "organic_google",
+        acquisition_source: "google",
+        first_touch_acquisition_channel: "ai_referral",
+        first_touch_acquisition_source: "chatgpt",
+        [field]: message,
+      };
+      const request = index % 3 === 0 ? new Request("https://www.sunray-cleaning.com/api/quote", {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body: new URLSearchParams(payload),
+      }) : makeRequest(payload);
+
+      calls.length = 0;
+      const response = await path.run(handler, request, env);
+      assert.equal(response.status, 200, message);
+      const result = await response.json();
+      assert.equal(result.trackConversion, true, message);
+      assert.equal(result.sheetRecorded, true, message);
+      assert.deepEqual(calls.map(({ url }) => url), [
+        "https://api.resend.com/emails",
+        "https://api.pushover.net/1/messages.json",
+        "https://api.brevo.com/v3/transactionalSMS/send",
+        "https://api.brevo.com/v3/transactionalSMS/send",
+        "https://sheets.example/leads",
+      ], message);
+      const lead = JSON.parse(calls.at(-1).init.body);
+      assert.equal(lead[field], message);
+      assert.equal(lead.leadId, result.leadId);
+      assert.equal(lead["how-heard"], "ChatGPT");
+      assert.equal(lead.acquisition_channel, "organic_google");
+      assert.equal(lead.acquisition_source, "google");
+      assert.equal(lead.first_touch_acquisition_channel, "ai_referral");
+      assert.equal(lead.first_touch_acquisition_source, "chatgpt");
+    }
+
+    const blocked = [
+      [{ notes: "looked like a fit" }, "message_not_english_or_spanish"],
+      [{ notes: "Every 2 weeks zx8rrx" }, "message_not_english_or_spanish"],
+      [{ notes: "Every 2 weeks. 清掃希望" }, "message_not_english_or_spanish"],
+      [{ notes: "Every two weeks, looked like a fit" }, "message_not_english_or_spanish"],
+      [{ notes: "Every 2 weeks. 2 dogs. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Every 2 weeks. 2 dogs. No bleach. 2 baths." }, "message_not_english_or_spanish"],
+      [{ notes: "No bleach, miscellaneous offer" }, "message_not_english_or_spanish"],
+      [{ notes: "3BR/2.75BA" }, "message_not_english_or_spanish"],
+      [{ notes: "Google Maps, looked like a fit" }, "message_not_english_or_spanish"],
+      [{ notes: "Referred by ChatGPT. Recommended by Gemini." }, "message_not_english_or_spanish"],
+      [{ notes: "Referred by ChatGPT. No bleach. Recommended by Gemini." }, "message_not_english_or_spanish"],
+      [{ notes: "Referred by ChatGPT. No bleach. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "Google Maps sponsored placement" }, "message_not_english_or_spanish"],
+      [{ notes: "Recommended by Gemini, unrelated offer" }, "message_not_english_or_spanish"],
+      [{ notes: "ChatGPT referral package" }, "message_not_english_or_spanish"],
+      [{ notes: "AI search promotion" }, "message_not_english_or_spanish"],
+      [{ notes: "Found you on Google", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Google Maps", message: "We provide lead generation and digital marketing.", "service-area": "Boston" }, "non_local_marketing"],
+      [{ notes: "2 dogs", phone: "44 20 7946 0958" }, "invalid_us_phone"],
+      [{ notes: "2br/2ba", "bot-field": "filled" }, "honeypot"],
+      [{ notes: "Bi-weekly", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Quincenal", message: "See https://example.com/offer", "service-area": "Boston" }, "url_in_quote"],
+    ];
+    for (const [fields, reason] of blocked) {
+      const description = `${reason}: ${fields.notes}`;
+      calls.length = 0;
+      const response = await path.run(handler, makeRequest({
+        "first-name": "Alex Example",
+        phone: "415-555-0122",
+        "service-area": "Kimball Junction",
+        ...fields,
+      }), env);
+      assert.equal(response.status, 200, description);
+      assert.equal((await response.json()).trackConversion, false, description);
+      const destinations = calls.map(({ url }) => url);
+      if (path.name === "Pages middleware and handler" && ["message_not_english_or_spanish", "invalid_us_phone", "url_in_quote"].includes(reason)) {
+        assert.deepEqual(destinations, [], reason);
+      } else {
+        assert.deepEqual(destinations, ["https://sheets.example/spam"], reason);
+        assert.ok(JSON.parse(calls[0].init.body).spamReasons.split(", ").includes(reason), reason);
+      }
+    }
+  });
+
   test(`${path.name} audits blocked senders and unsolicited pitches without sending leads or conversions`, async (t) => {
     const handler = await importSource(path.source);
     const originalFetch = globalThis.fetch;

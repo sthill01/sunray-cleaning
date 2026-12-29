@@ -107,6 +107,70 @@ const SHORT_MESSAGE_ALLOWLIST = new Set([
   "limpieza", "cotizacion", "cotización", "si", "sí"
 ]);
 
+const WEEKDAY = "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)";
+const SHORT_WEEKDAY = "(?:mon|tues?|wed|thurs?|fri|sat|sun)";
+const SPANISH_WEEKDAY = "(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)";
+const MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
+const ENGLISH_COUNT = "(?:[1-9]|1[0-2]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
+const PET_COUNT = "(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)";
+const PET_DESCRIPTION = "(?:(?:indoor|outdoor|small|medium|large) )?(?:dogs?|cats?)";
+const SPANISH_PET_COUNT = "(?:[1-9]|un[ao]?|dos|tres|cuatro|cinco|seis)";
+const SPANISH_PET = "(?:perr[oa]s?|gat[oa]s?)";
+const DISCOVERY_SOURCE = "(?:google(?: search| maps| ai(?: overviews?(?: or ai mode)?| mode)?)?|chatgpt|(?:google )?gemini|perplexity)";
+const DISCOVERY_NOTE = new RegExp(`^(?:${[
+  DISCOVERY_SOURCE,
+  `(?:(?:i|we) )?(?:found you|heard about you) (?:on|through|via|from) ${DISCOVERY_SOURCE}`,
+  `found on ${DISCOVERY_SOURCE}`,
+  `referred by (?:${DISCOVERY_SOURCE}|a friend)`,
+  `recommended by ${DISCOVERY_SOURCE}`,
+  `${DISCOVERY_SOURCE} recommended (?:you|sun ray(?: cleaning(?: services)?)?)`,
+  "chatgpt (?:referral|sent me)",
+  "ai search",
+].join("|")})$`);
+
+// Recognize complete household notes without adding generic words to the language dictionaries.
+const HOUSEHOLD_SHORTHAND = [
+  /^bi weekly$/,
+  new RegExp(`^(?:once )?every (?:${ENGLISH_COUNT} (?:days?|weeks?|wks?|months?)|fortnight|other (?:week|${WEEKDAY}|${SHORT_WEEKDAY}))(?: starting (?:in )?${MONTH})?$`),
+  new RegExp(`^${WEEKDAY}s?(?: (?:(?:or|and) )?${WEEKDAY}s?){1,2}$`),
+  /^quincenal$/,
+  /^(?:una vez )?cada (?:[1-9]|[12][0-9]|30|un[ao]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince) (?:d[ií]as?|semanas?|mes(?:es)?)$/,
+  new RegExp(`^${SPANISH_WEEKDAY}s?(?: (?:(?:o|y) )?${SPANISH_WEEKDAY}s?){1,2}$`),
+  /^(?:no (?:pets|dogs|cats)|sin mascotas|no tengo mascotas)$/,
+  new RegExp(`^${PET_COUNT} ${PET_DESCRIPTION}(?: (?:and )?(?:no|${PET_COUNT}) ${PET_DESCRIPTION})?$`),
+  new RegExp(`^${SPANISH_PET_COUNT} ${SPANISH_PET}(?: de (?:interior|exterior)| pequeñ[oa]s?| grandes?)?(?: (?:sin ${SPANISH_PET}|y ${SPANISH_PET_COUNT} ${SPANISH_PET}))?$`),
+  /^(?:(?:dog|cat|pet) (?:friendly|safe)|unscented|fragrance free) (?:cleaning )?products?(?: only)?$/,
+  /^productos? (?:de limpieza )?(?:sin (?:perfume|fragancia)|aptos? para mascotas)$/,
+  /^no (?:bleach|harsh chemicals)$/,
+  /^\d{1,2} (?:beds?|bedrooms?|baths?|bathrooms?)$/,
+  /^\d{1,2} ?(?:br|bd|beds?|bedrooms?) (?:and )?\d{1,2}(?:\.5)? ?(?:ba|baths?|bathrooms?)$/,
+  /^\d{1,2} (?:rec[aá]maras?|habitaciones?|dormitorios?) (?:y )?\d{1,2} ba[nñ]os?$/,
+];
+
+function isRecognizedShortNote(text) {
+  const note = text.replace(/[.!?]+$/g, "");
+  if (DISCOVERY_NOTE.test(note)) return true;
+
+  const fragments = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
+    .replace(/,\s*(?=starting )/g, " ").split(/[,;]|\.(?=\s)/);
+  if (fragments.length > 3) return false;
+
+  let hasReferral = false;
+  let hasHouseholdDetail = false;
+  for (const fragment of fragments) {
+    if (DISCOVERY_NOTE.test(fragment.trim())) {
+      if (hasReferral) return false;
+      hasReferral = true;
+      continue;
+    }
+
+    const short = fragment.replace(/[^a-záéíóúüñ0-9.]+/g, " ").trim();
+    if (!HOUSEHOLD_SHORTHAND.some((pattern) => pattern.test(short))) return false;
+    hasHouseholdDetail = true;
+  }
+  return hasHouseholdDetail;
+}
+
 export function getHighConfidenceSpamReasons(quote) {
   const reasons = [];
   const email = normalized(quote.email);
@@ -192,6 +256,7 @@ export function looksLikeEnglishOrSpanish(value) {
 
   if (letterWords.some((word) => /\d/.test(word) && /[a-z]/i.test(word) && word.length >= 5)) return false;
   if (letterWords.some((word) => /^[bcdfghjklmnpqrstvwxyz]{5,}$/i.test(word))) return false;
+  if (isRecognizedShortNote(text)) return true;
 
   let languageHits = 0;
   let meaningfulHits = 0;
