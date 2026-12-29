@@ -226,6 +226,7 @@ LEGACY_REDIRECTS = {
     "/cleaning-services/recurring-cleaning": "/services/recurring-cleaning/",
     "/cleaning-services/short-term-rental-cleaning": "/services/",
     "/cleaning-services/short-term-rentals": "/services/",
+    "/contact-us": "/contact/",
     "/location/heber": "/service-location/heber-city/",
     "/location/midway": "/service-location/midway/",
     "/location/park-city": "/service-location/park-city/",
@@ -2933,6 +2934,7 @@ def copy_static_assets() -> None:
     if any((OUT / asset).exists() for asset in HELD_PHOTO_ASSETS):
         raise RuntimeError("A held photo remains in the build directory. Clean the output before publishing.")
     shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True, copy_function=copy_file, ignore=ignore_held_photos)
+    copy_file(OUT / "assets/favicon/favicon.ico", OUT / "favicon.ico")
     # Only reuse derivatives when both originals were included and are identical.
     assets = OUT / "assets"
     for alias, source in LOCAL_PHOTO_SOURCES.items():
