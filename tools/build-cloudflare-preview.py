@@ -489,7 +489,7 @@ SERVICE_POLICY_COPY_REPLACEMENTS = (
     ),
     (
         "Share the arrival window, checkout time, access details, and priority rooms so Sun Ray can quote the right turnover or pre-arrival clean.",
-        "Share the requested date, access details, current condition, and priority rooms so Sun Ray can quote the right one-time deep or pre-arrival clean.",
+        "Share your city or neighborhood, home size, preferred cleaning date, the home's condition and priority rooms so Sun Ray can quote a one-time deep clean or a visit before you return.",
     ),
     (
         "These city pages are the best starting point for house cleaning, Airbnb and VRBO turnovers, deep cleaning, recurring cleaning, and move cleaning.",

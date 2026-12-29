@@ -2459,6 +2459,53 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("https://www.sunray-cleaning.com/contact/", skill)
         self.assertIn("Do not invent fixed pricing or availability.", skill)
 
+    def test_public_quote_prompts_keep_private_location_and_entry_details_for_follow_up(self):
+        cities = (
+            "canyons-village", "coalville", "daniel", "deer-valley", "heber-city",
+            "kamas", "oakley", "old-town-park-city", "snyderville",
+        )
+        private_details = "Leave street addresses, entry codes and access instructions off the form."
+        prompts = {
+            **{f"service-location/{city}": private_details for city in cities},
+            "service-location/midway": "nearest community in <strong>City or neighborhood</strong>",
+            "service-location/summit-county": "your city, neighborhood or nearest community",
+            "service-location/wasatch-county": "name the nearest community in <strong>City or neighborhood</strong>",
+            "reviews": private_details,
+            "services/move-in-move-out-cleaning": "Include the walkthrough deadline if it affects timing.",
+            "blog/spring-cleaning-guide-park-city-mountain-homes": private_details,
+            "blog/kamas-oakley-recurring-kitchen-cleaning": "Keep entry instructions off the quote form",
+            "blog/wasatch-county-move-in-cleaning-summer-relocations": private_details,
+        }
+        stale_prompts = (
+            r"(?i)\b(?:share|provide|include|send|with) (?:us )?(?:the |your )?(?:exact |street )?address\b"
+            r"|\b(?:pets, access details|timing, access notes|access window|share property access)\b"
+            r"|\b(?:and timing when requesting a quote|share the key handoff)\b"
+        )
+        faq_expectations = {
+            "service-location/deer-valley": "preferred cleaning date, the home's condition and priority rooms",
+            "service-location/midway": "City or neighborhood, such as Homestead",
+            "service-location/old-town-park-city": "Include general parking or stair details and your preferred timing",
+            "service-location/summit-county": "your city, neighborhood or nearest community",
+            "service-location/wasatch-county": "Share the city or neighborhood, home size, preferred cleaning date and priority rooms",
+            "services/move-in-move-out-cleaning": "Include the walkthrough deadline if it affects timing.",
+            "blog/spring-cleaning-guide-park-city-mountain-homes": private_details,
+        }
+        for route, prompt in prompts.items():
+            with self.subTest(route=route):
+                page = (OUTPUT / route / "index.html").read_text(encoding="utf-8")
+                main = re.search(r"<main[^>]*>.*?</main>", page, re.DOTALL)[0]
+                self.assertIn(prompt, main)
+                self.assertNotRegex(main, stale_prompts)
+                if route in faq_expectations:
+                    graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)[1])["@graph"]
+                    faq = next(node for node in graph if node["@type"] == "FAQPage")
+                    answers = [item["acceptedAnswer"]["text"] for item in faq["mainEntity"]]
+                    self.assertTrue(any(faq_expectations[route] in answer for answer in answers), answers)
+                    self.assertNotRegex(" ".join(answers), stale_prompts)
+
+        kimball = (OUTPUT / "service-location/kimball-junction/index.html").read_text(encoding="utf-8")
+        self.assertIn("extra attention to shower glass and floors, and elevator access", kimball)
+
     def test_public_quote_guidance_matches_contact_and_recurring_forms(self):
         base = "https://www.sunray-cleaning.com"
         llms = (OUTPUT / "llms.txt").read_text(encoding="utf-8")
