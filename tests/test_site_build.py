@@ -2840,6 +2840,10 @@ class SiteBuildTests(unittest.TestCase):
     def test_gallery_feature_uses_verified_park_city_photo_and_quote_paths(self):
         page = (OUTPUT / "gallery" / "index.html").read_text(encoding="utf-8")
         self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/gallery/">', page)
+        self.assertIn("<title>House Cleaning Photos in Park City and Heber City | Sun Ray</title>", page)
+        self.assertIn('href="../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', page)
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page)
+        self.assertIn('href="#local-gallery-title">View the gallery</a>', page)
         self.assertIn('<meta name="robots" content="index, follow">', page)
         self.assertIn("Shower detail cleaning to remove buildup and restore the space.", page)
         self.assertIn("<strong>Park City, UT · Deep cleaning.</strong>", page)
