@@ -295,6 +295,62 @@ for (const path of [...handlers, {
 }
 
 for (const handler of handlers) {
+  test(`${handler.name} delivers the explicit combined service as one value`, async (t) => {
+    const module = await importSource(handler.source);
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const calls = installFetchRecorder();
+    const env = {
+      RESEND_API_KEY: "resend-test-key",
+      BREVO_API_KEY: "brevo-test-key",
+      BREVO_SMS_SENDER: "SunRay",
+      SUNRAY_PUSHOVER_APP_TOKEN: "pushover-test-token",
+      SUNRAY_PUSHOVER_GROUP_KEY: "pushover-test-group",
+      SUNRAY_QUOTE_SHEETS_WEBHOOK_URL: "https://sheets.example/leads",
+      SUNRAY_QUOTE_SPAM_WEBHOOK_URL: "https://sheets.example/spam",
+    };
+    const service = "Deep + recurring cleaning";
+    const payload = {
+      "first-name": "Test Lead",
+      phone: "801-555-0123",
+      "service-area": "Kimball Junction",
+      "service-type": service,
+      notes: "",
+    };
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(payload)) formData.set(key, value);
+    const browserRequests = [formData, new URLSearchParams(payload)].map((body) => (
+      new Request("https://www.sunray-cleaning.com/api/quote", {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body,
+      })
+    ));
+
+    for (const request of [makeRequest(payload), ...browserRequests]) {
+      calls.length = 0;
+      const response = await handler.run(module, request, env);
+      assert.equal(response.status, 200);
+      const result = await response.json();
+      assert.equal(result.sheetRecorded, true);
+      assert.equal(result.trackConversion, true);
+      const email = JSON.parse(calls.find((call) => call.url === "https://api.resend.com/emails").init.body);
+      assert.equal(email.subject, `${service} - Kimball Junction`);
+      assert.ok(email.text.includes(`Service type: ${service}`));
+      const push = new URLSearchParams(calls.find((call) => call.url.includes("api.pushover.net")).init.body);
+      assert.ok(push.get("message").split("\n").includes(`Service: ${service}`));
+      const sms = calls.filter((call) => call.url.includes("api.brevo.com"));
+      assert.equal(sms.length, 2);
+      for (const call of sms) {
+        assert.ok(JSON.parse(call.init.body).content.split("\n").includes(`Service: ${service}`));
+      }
+      const sheet = JSON.parse(calls.find((call) => call.url === "https://sheets.example/leads").init.body);
+      assert.equal(sheet["service-type"], service);
+      assert.equal(sheet.notes || "", "");
+      assert.ok(calls.every((call) => call.url !== "https://sheets.example/spam"));
+    }
+  });
+
   test(`${handler.name} sends legitimate leads to email, Pushover, SMS, and Sheets`, async () => {
     const module = await importSource(handler.source);
     const calls = installFetchRecorder();

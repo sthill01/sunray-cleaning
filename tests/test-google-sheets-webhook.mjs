@@ -124,6 +124,14 @@ test("Lead ID dedupe is exact and independent of the fingerprint", () => {
   assert.equal(helpers.findDuplicate(sheet, headers, "sr_same", "new", new Date()).duplicateBy, "leadId");
 });
 
+test("the combined service selection maps to a single Service Type cell", () => {
+  const row = helpers.buildRow(
+    ["Service Type", "Notes"], helpers.LEAD_FIELDS,
+    { "service-type": "Deep + recurring cleaning" }, new Date("2026-09-07T18:00:00.000Z"), "fingerprint",
+  );
+  assert.deepEqual(Array.from(row), ["Deep + recurring cleaning", ""]);
+});
+
 test("untrusted formula-like values are escaped while MT formulas remain formulas", () => {
   const submittedDate = new Date("2026-07-04T18:30:45.000Z");
   const row = helpers.buildRow(
