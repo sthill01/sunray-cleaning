@@ -134,6 +134,28 @@ test("review language alone does not match the Google review removal campaign", 
 });
 
 const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+const annualPartnerPitch = "My family office is looking for one house cleaning service to partner with this year. Who is the right person to talk to about it?";
+const cleaningPriorityNotes = [
+  "Middle shelf, just above the kettle",
+  "toe kick.",
+  "two inches left of the sink.",
+  "Cabinet pulls and shelves",
+  "Open shelf edges",
+  "Leave glasses in place",
+  "Entry rug and sitting room",
+  "Gritty entry rug",
+  "Tile backsplash",
+  "Counter edges",
+  "Baseboards every other week",
+  "Fregadero y estufa",
+  "Bi-weekly, cabinet pulls and shelves",
+  "Please vacuum the entry rug",
+  "Countertop edges; twice a month",
+  "Every 3 wks: toe-kicks",
+  "Every-other-week. Tile backsplash.",
+  "Cada dos semanas, el fregadero y la estufa.",
+  "Fregadero y estufa, dos veces al mes.",
+];
 test("the recurring cleaning work-from-home example passes the shared spam filter", async () => {
   const source = await readFile(new URL("services/recurring-cleaning-gpt.html", root), "utf8");
   const faq = source.match(/<summary>What if I work from home during a cleaning\?<\/summary>(.*?)<\/details>/s);
@@ -358,6 +380,9 @@ for (const path of [...handlers, {
       ...homeOfficeNotes.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field, serviceArea: "Heber City" })),
       )),
+      ...cleaningPriorityNotes.flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field, serviceArea: "Heber City" })),
+      )),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
       ...localNotes.flatMap((message) => encodings.flatMap((encoding) =>
@@ -486,6 +511,16 @@ for (const path of [...handlers, {
       [{ notes: "Work calls 9-11", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Please skip my office", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Kitchen first, office last", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "Middle shelf, just above the kettle. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ message: "Tile backsplash and wholesale inventory" }, "message_not_english_or_spanish"],
+      [{ notes: "Weekly: toe kick, wholesale inventory" }, "message_not_english_or_spanish"],
+      [{ notes: "Counter edges 猫" }, "message_not_english_or_spanish"],
+      [{ notes: "Cabinet pulls and shelves https://example.com/offer" }, "url_in_quote"],
+      [{ notes: "Counter edges", phone: "44 20 7946 0958" }, "invalid_us_phone"],
+      [{ notes: "Tile backsplash", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "Baseboards every other week", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
+      [{ notes: "Fregadero y estufa", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Counter edges", message: searchRankingPitch }, marketingPitchReason],
       [{ notes: "Ski season only, sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Monthly Dec. – Mar. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Temporada de esquí. Oferta patrocinada." }, "message_not_english_or_spanish"],
@@ -578,6 +613,9 @@ for (const path of [...handlers, {
       { notes: "Please call next week.", message: "Our FAMILY OFFICE is backing residential-cleaning businesses; yours seemed like a fit." },
     ];
     const decisionMakerPitches = [
+      { message: annualPartnerPitch },
+      { notes: `Cabinet pulls and shelves. ${annualPartnerPitch}` },
+      { notes: "Cabinet pulls and shelves", message: annualPartnerPitch },
       { notes: "Silver Summit. We back service businesses. Who is the right person to talk to?" },
       { notes: "Ski season only", message: "My family office is looking for a cleaning business to partner with. Who is the right person to talk to?" },
       { message: "My partners and I are backing service businesses. Who’s the best contact to speak with about this?" },
@@ -663,6 +701,7 @@ for (const path of [...handlers, {
 
     for (const fields of [
       { notes: "My family office is looking for one house cleaning service for a private home in Park City. Who is the right person to talk to about weekly cleaning?", phone: "435-555-0110" },
+      { notes: "My family office is looking for one house cleaning service for our private home this year. Who is the right person to talk to about it?" },
       { notes: "Who is the right person to talk to about weekly cleaning?" },
       { notes: "I work for a family office, we need a cleaner for a private home." },
       { notes: "We back service businesses in our day jobs. Who is the right person to talk to about weekly cleaning for our condo?" },
