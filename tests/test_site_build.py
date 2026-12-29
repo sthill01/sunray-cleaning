@@ -110,6 +110,28 @@ class SiteBuildTests(unittest.TestCase):
         self.assertNotIn("pages.dev", sitemap)
         self.assertGreaterEqual(sitemap.count("<loc>"), 90)
 
+    def test_old_article_links_redirect_once_to_supported_routes(self):
+        redirects = [line.split() for line in (OUTPUT / "_redirects").read_text(encoding="utf-8").splitlines() if line.strip()]
+        sitemap_paths = {
+            urlsplit(entry.findtext("{*}loc")).path
+            for entry in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url")
+        }
+        expected = {
+            "/cleaning-services/recurring-cleaning": "/services/recurring-cleaning/",
+            "/location/heber": "/service-location/heber-city/",
+            "/location/midway": "/service-location/midway/",
+            "/cleaning-services/short-term-rental-cleaning": "/services/",
+        }
+        for alias, target in expected.items():
+            self.assertIn(target, sitemap_paths)
+            self.assertTrue((OUTPUT / target.strip("/") / "index.html").is_file())
+            self.assertFalse(any(rule[0].rstrip("/") == target.rstrip("/") for rule in redirects))
+            self.assertFalse((OUTPUT / alias.strip("/")).exists())
+            for source in (alias, alias + "/", alias + "/index.html"):
+                with self.subTest(source=source):
+                    self.assertEqual([[source, target, "301"]], [rule for rule in redirects if rule[0] == source])
+                    self.assertNotIn(source, sitemap_paths)
+
     def test_turnover_entry_points_redirect_to_supported_residential_pages(self):
         redirects = (OUTPUT / "_redirects").read_text(encoding="utf-8")
         sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
