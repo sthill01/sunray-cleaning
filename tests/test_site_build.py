@@ -2256,6 +2256,11 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn(f"<h1>{title}</h1>", page)
         self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', page)
         self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        self.assertIn("How do I switch cleaners without missing a visit?", page)
+        self.assertIn("Our home is cleaned every other Thursday.", page)
+        self.assertIn('href="/assets/recurring-cleaning-worksheet.pdf"', page)
+        self.assertIn('data-open-quote data-quote-recurring>Request a recurring quote</a>', page)
+        self.assertTrue((OUTPUT / "assets/recurring-cleaning-worksheet.pdf").is_file())
         for detail in ("Silver Summit or Kimball Junction", "room priorities to a substitute",
                        "who can approve a change", "total per visit", "Kimball Junction condo",
                        "Leave entry codes and other access details off the form."):
