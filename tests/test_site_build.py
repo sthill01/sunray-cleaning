@@ -38,6 +38,30 @@ class SiteBuildTests(unittest.TestCase):
         if result.returncode != 0:
             raise AssertionError(result.stderr or result.stdout)
 
+    def test_recurring_cleaning_worksheet_is_linked_from_both_guides(self):
+        asset = "assets/recurring-cleaning-worksheet.pdf"
+        worksheet = (OUTPUT / asset).read_bytes()
+        self.assertEqual((ROOT / asset).read_bytes(), worksheet)
+        self.assertEqual(
+            "36a6ebc48be8d6e60f3ad55dc10d299f10e348c05268d121d38c6014a4b6f1e8",
+            hashlib.sha256(worksheet).hexdigest(),
+        )
+        self.assertNotIn(asset, (OUTPUT / "sitemap.xml").read_text(encoding="utf-8"))
+
+        guides = {
+            "how-to-choose-recurring-cleaning-service-park-city": "Compare written quotes for the same work",
+            "recurring-vs-deep-cleaning-which-service-need": "Compare the same kitchen and bathroom",
+        }
+        for slug, comparison_heading in guides.items():
+            with self.subTest(guide=slug):
+                page = (OUTPUT / "blog" / slug / "index.html").read_text(encoding="utf-8")
+                links = re.findall(rf'<a\b[^>]*href="/{re.escape(asset)}"[^>]*>[^<]*</a>', page)
+                self.assertEqual(1, len(links))
+                self.assertIn(">Open fillable worksheet (PDF)</a>", links[0])
+                self.assertNotRegex(links[0], r'\b(?:target|download|data-open-quote)\b')
+                self.assertIn("The worksheet doesn’t send a quote request.", page)
+                self.assertLess(page.index(comparison_heading), page.index(links[0]))
+
     def test_custom_404_is_noindex_and_not_in_sitemap(self):
         not_found = (OUTPUT / "404.html").read_text(encoding="utf-8")
         sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
