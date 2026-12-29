@@ -20,7 +20,7 @@ function storage(initial = {}) {
   };
 }
 
-function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch, modal = null, triggers = [], headers = [], attributionOnly = false, guideContacts = false }) {
+function runPage({ url, referrer = "", localStorage = storage(), sessionStorage = storage(), forms = [], fetch, timers = { setTimeout, clearTimeout }, modal = null, triggers = [], headers = [], attributionOnly = false, guideContacts = false }) {
   const listeners = {};
   const location = new URL(url);
   const document = {
@@ -48,7 +48,7 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
     createTextNode: (textContent) => ({ textContent }),
   };
   const window = {
-    document, location, localStorage, sessionStorage, dataLayer: [],
+    document, location, localStorage, sessionStorage, dataLayer: [], ...timers,
     getComputedStyle: (control) => ({ visibility: control.visibility ?? "visible" }),
   };
   window.window = window;
@@ -673,6 +673,53 @@ test("optional self-report submits separately from observed attribution and reac
   assert.equal(event.self_reported_source, "ChatGPT");
   assert.equal(event.acquisition_channel, "paid_google");
   assert.equal(event.referrer, undefined);
+});
+
+test("a slow quote offers contact without interrupting the original submission", async () => {
+  const form = quoteForm();
+  const error = element("div");
+  const success = element("div");
+  const button = { disabled: false, textContent: "Request a quote" };
+  const query = form.querySelector;
+  form.querySelector = (selector) => ({
+    ".form-error": error, ".form-success": success, 'button[type="submit"]': button,
+  })[selector] ?? query(selector);
+  let finish, notice, delay, cleared, sends = 0, resets = 0;
+  form.reset = () => { resets++; };
+  const page = runPage({
+    url: "https://www.sunray-cleaning.com/contact/",
+    forms: [form],
+    timers: {
+      setTimeout(fn, ms) { notice = fn; delay = ms; return 42; },
+      clearTimeout(id) { cleared = id; },
+    },
+    fetch: async () => {
+      sends++;
+      return { ok: true, status: 200, json: () => new Promise(resolve => { finish = resolve; }) };
+    },
+  });
+  const event = { currentTarget: form, preventDefault() {} };
+  const pending = form.listeners.submit(event);
+  await Promise.resolve();
+  assert.equal(delay, 15000);
+  notice();
+  assert.match(error.textContent, /Still waiting for confirmation/);
+  assert.equal(error.style.display, "block");
+  assert.deepEqual(error.children[0].children.map(a => a.getAttribute("href")), ["tel:+18016042189", "sms:+18016042189"]);
+  assert.equal(button.disabled, true);
+  await form.listeners.submit(event);
+  assert.equal(sends, 1);
+  assert.equal(resets, 0);
+  const conversions = () => page.dataLayer.filter(e => e.event === "sunray_lead_form_submit");
+  assert.equal(conversions().length, 0);
+  finish({ ok: true, trackConversion: true, leadId: "sr_slow" });
+  await pending;
+  assert.equal(cleared, 42);
+  assert.equal(error.style.display, "none");
+  assert.equal(success.style.display, "block");
+  assert.equal(button.disabled, false);
+  assert.equal(resets, 1);
+  assert.equal(conversions().length, 1);
 });
 
 test("quote failures keep the draft and offer a single set of contact links until retry succeeds", async () => {

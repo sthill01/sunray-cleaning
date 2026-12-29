@@ -187,8 +187,10 @@
     if (error) error.textContent = type === "error" ? message : "";
   }
 
-  function showQuoteRecovery(form) {
-    setFormState(form, "error", "We couldn't confirm receipt of your quote request. Try again, or call or text (801) 604-2189.");
+  function showQuoteRecovery(form, pending) {
+    setFormState(form, "error", pending
+      ? "Still waiting for confirmation. Please keep this page open. You can call or text to check whether we received your request."
+      : "We couldn't confirm receipt of your quote request. Try again, or call or text (801) 604-2189.");
     var error = form.querySelector(".form-error");
     if (!error) return;
 
@@ -208,7 +210,7 @@
     });
     error.appendChild(actions);
     error.setAttribute("tabindex", "-1");
-    error.focus();
+    if (!pending) error.focus();
   }
 
   function isValidUsPhoneNumber(value) {
@@ -692,12 +694,13 @@
     if (!action || action === "#") return;
 
     event.preventDefault();
+    var submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton && submitButton.disabled) return;
     if (!validatePhoneField(form)) return;
     ensureSpamTrapFields(form);
     ensureAttributionFields(form);
     updateSpamTrapTiming(form);
     populateAttributionFields(form);
-    var submitButton = form.querySelector('button[type="submit"]');
     var previousText = submitButton ? submitButton.textContent : "";
     setFormState(form, "", "");
 
@@ -708,6 +711,10 @@
 
     var response;
     var payload;
+    // Keep the original request alive, including while reading a slow response body.
+    var slowNotice = window.setTimeout(function () {
+      showQuoteRecovery(form, true);
+    }, 15000);
     try {
       response = await fetch(action, {
         method: "POST",
@@ -721,6 +728,7 @@
       showQuoteRecovery(form);
       return;
     } finally {
+      window.clearTimeout(slowNotice);
       if (submitButton) {
         submitButton.disabled = false;
         submitButton.textContent = previousText;
