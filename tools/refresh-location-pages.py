@@ -303,8 +303,8 @@ PAGES = [
         "lead": "Sun Ray Cleaning serves Heber City homes with recurring cleaning, deep cleaning, move cleaning, and vacation-home support near Red Ledges, Jordanelle, and the Heber Valley.",
         "image": "heber-city-residential-kitchen-cleaning-sun-ray.jpg",
         "image_alt": "Heber City residential kitchen cleaned by Sun Ray Cleaning Services",
-        "plan_title": "Practical cleaning for Heber City homes and transitions.",
-        "plan_copy": "Heber City cleaning needs range from family-home maintenance to move cleans, new-home resets, rental support, and seasonal guest prep around the Heber Valley.",
+        "plan_title": "How do I get a recurring quote for just a few rooms?",
+        "plan_copy": "Use Home size for the whole house, such as 3 bedrooms and 2 bathrooms. In Notes, try “Every other week, please clean the kitchen and downstairs bathroom. Quote the guest room separately when needed and skip the other bedrooms.” Confirm the rooms and price before booking.",
         "plan": [
             "Recurring cleaning for kitchens, bathrooms, bedrooms, floors, and main living areas.",
             "Move-in and move-out cleaning before walkthroughs, closings, or unpacking.",
