@@ -2027,10 +2027,13 @@ class SiteBuildTests(unittest.TestCase):
                 page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
                 hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group()
                 choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
-                self.assertEqual([
+                expected_choices = [
                     ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
                     ("/contact/#quote-form", "deep-clean", "Deep cleaning quote"),
-                ], [(urljoin(route, href), intent, label) for href, intent, label in choices])
+                ]
+                if slug == "heber-city":
+                    expected_choices.append(("/contact/#quote-form", "recurring", "Pedir cotización para visitas regulares"))
+                self.assertEqual(expected_choices, [(urljoin(route, href), intent, label) for href, intent, label in choices])
                 self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
                 self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
                 self.assertIn('href="tel:+18016042189"', page)
@@ -2173,6 +2176,18 @@ class SiteBuildTests(unittest.TestCase):
         visible = re.findall(r'<details>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', main, re.DOTALL)
         self.assertEqual(3, len(visible))
         self.assertEqual(visible, [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+
+    def test_heber_spanish_guidance_uses_the_existing_recurring_quote(self):
+        page = (OUTPUT / "service-location/heber-city/index.html").read_text(encoding="utf-8")
+        intro, help_text = re.findall(r'<details class="heber-quote-help" lang="es">(.*?)</details>', page, re.S)
+        self.assertIn("cada dos semanas en Heber City", intro)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-recurring>Pedir cotización', intro)
+        self.assertIn('<summary tabindex="0">Ayuda en español</summary>', help_text)
+        self.assertIn("La cita se confirma por separado", help_text)
+        self.assertEqual(1, page.count('action="/api/quote"'))
+        form = page.split('<form class="quote-form"', 1)[1].split("</form>", 1)[0]
+        for label in re.findall(r'<strong lang="en">([^<]+)</strong>', help_text):
+            self.assertIn(label, form)
 
     def test_kimball_junction_standalone_condo_deep_clean_quote(self):
         page = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
