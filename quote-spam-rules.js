@@ -109,8 +109,15 @@ const DIRECT_SEO_OFFER = new RegExp(
   `)\\b`,
 );
 
+const FIRST_PAGE_RANKING_PROMISE =
+  /\b(?:i|we) (?:can|will) (?:get|put|rank) your (?:web ?site|site) (?:on|onto) (?:the first page|page (?:one|1)) (?:of|on) google\b/;
+const FREE_SEO_AUDIT_OFFER = new RegExp(
+  `\\b(?:would you like|(?:can|could|may) (?:i|we) (?:send|offer) you) a free ${SEO_TERM} audit\\b`,
+);
+
 function isUnsolicitedSeoMarketingPitch(message) {
   const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
+  if (FIRST_PAGE_RANKING_PROMISE.test(text) && FREE_SEO_AUDIT_OFFER.test(text)) return true;
   if (!SEO_AUDIT_CRITIQUE.test(text) && !SEARCH_RANKING_CRITIQUE.test(text)) return false;
 
   const offersToFixAuditFindings =
@@ -230,11 +237,23 @@ const CABINET_DETAIL = "(?:cabinet|drawer) (?:pulls?|handles?|fronts?|shelves)";
 const ENTRY_FLOOR_DETAIL = "(?:(?:gritty|dirty) )?(?:entry(?:way)?|door) (?:rugs?|mats?)";
 const CLEANING_DETAIL = `(?:${CABINET_DETAIL}|${ENTRY_FLOOR_DETAIL}|toe[ -]?kicks?|baseboards?|(?:open )?shelf edges?|(?:tile|kitchen) backsplash(?:es)?|(?:counter|countertop) edges?)`;
 const SPANISH_CLEANING_DETAIL = "(?:el |la |los )?(?:fregadero|estufa|z[oó]calos)";
+const SURFACE_PRIORITIES = [
+  `(?:${CABINET_DETAIL} and )?inside (?:the )?(?:cabinet (?:doors?|shelves)|shelves)`,
+  `(?:the )?${ENTRY_FLOOR_DETAIL} (?:gets?|is) (?:gritty|dirty)`,
+  "(?:tile backsplash|cooking splatter) behind (?:the )?(?:stove|range)",
+  "quartz (?:counters?|countertops?) and (?:the )?(?:wood|wooden) island",
+  "no harsh chemicals on (?:the )?(?:stone|quartz)(?: counters?| countertops?)?",
+  "(?:crumbs )?under (?:the )?(?:kitchen )?(?:island )?stools",
+  "(?:shower glass and )?(?:tub|bathtub) buildup|buildup around (?:the )?(?:tub|bathtub)",
+  "skip (?:the )?glass shelves",
+  "(?:sticky fingerprints )?under (?:the )?(?:kitchen )?(?:counter|countertop)(?: edges?)?",
+];
 const CLEANING_PRIORITY = `(?:please )?(?:${[
   `(?:(?:clean|wipe|dust|vacuum|focus on) (?:the )?)?${CLEANING_DETAIL}(?: and (?:${CLEANING_DETAIL}|shelves|sitting room))?`,
   "(?:the )?(?:top|middle|bottom) shelf(?:,? (?:just )?(?:above|below) (?:the )?(?:kettle|sink))?",
   `${ENGLISH_COUNT} inch(?:es)? (?:to the )?(?:left|right) of (?:the )?sink`,
   "leave (?:the )?glasses in place",
+  ...SURFACE_PRIORITIES,
   `${SPANISH_CLEANING_DETAIL}(?: y ${SPANISH_CLEANING_DETAIL})?`,
 ].join("|")})`;
 const PRIORITY_CADENCE = `(?:${RECURRING_NOTE_CADENCE}|every[-–—]other[-–—]week)`;

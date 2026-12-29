@@ -182,6 +182,39 @@ const cleaningPriorityNotes = [
   "Every-other-week. Tile backsplash.",
   "Cada dos semanas, el fregadero y la estufa.",
   "Fregadero y estufa, dos veces al mes.",
+  "Please focus on both bathrooms and the living room floor. We didn’t use the spare bedroom.",
+  "Both bathrooms and living room floor",
+  "Weekly or every other week",
+  "Kitchen island and counters",
+  "Cabinet pulls and inside shelves",
+  "Inside cabinet doors",
+  "Please dust the open shelf edges and leave the glasses in place",
+  "Leave glasses in place",
+  "The hall bath with the tub",
+  "Hall bath with tub",
+  "Entry rug and sitting room",
+  "Entry rug gets gritty",
+  "Tile backsplash behind stove",
+  "Cooking splatter behind stove",
+  "Quartz counters and wood island",
+  "No harsh chemicals on stone",
+  "Crumbs under island stools",
+  "Under the kitchen stools",
+  "Shower glass and tub buildup",
+  "Buildup around tub",
+  "I work from home. Please start downstairs.",
+  "On calls 9 to 11",
+  "Please leave the stemware alone",
+  "Skip the glass shelves",
+  "Sticky fingerprints under counter",
+  "Under the counter edge",
+  "Kitchen needs extra attention then every other week",
+  "Kitchen first then biweekly",
+  "Biweekly, inside the cabinet doors.",
+  "Tile backsplash behind the stove.",
+  "Crumbs under the kitchen island stools.",
+  "Shower glass and bathtub buildup; every two weeks.",
+  "Under the countertop edges.",
 ];
 test("the recurring cleaning work-from-home example passes the shared spam filter", async () => {
   const source = await readFile(new URL("services/recurring-cleaning-gpt.html", root), "utf8");
@@ -269,6 +302,8 @@ const directReferralNotes = [
 const seoAuditCritique = "We identified some potential SEO, AEO & SMM improvement areas on your website that could be limiting organic traffic and search rankings.";
 const seoAuditOffer = "We would love to help you address these gaps and improve your online visibility. If interested. May I send you a quote/package/proposal?";
 const searchRankingPitch = "I looked up your website to see how it sits on Google. It is not coming up for the searches your customers are actually doing. I do SEO for local businesses and I can tell you exactly where to start.";
+const firstPagePromise = "I can get your website on the first page of Google.";
+const freeAuditOffer = "Would you like a free SEO audit?";
 const marketingPitches = [
   { notes: `${seoAuditCritique} ${seoAuditOffer}` },
   { notes: "Could you call me next week?", message: searchRankingPitch },
@@ -276,6 +311,9 @@ const marketingPitches = [
   { message: "I checked YOUR SITE on Google and it isn't showing up for searches your customers make.\nI offer SEO services for small businesses." },
   { notes: searchRankingPitch, message: "Could you call me next week?" },
   { message: `${seoAuditCritique}\n${seoAuditOffer}`, notes: "Please call next week." },
+  { notes: `${firstPagePromise} ${freeAuditOffer}` },
+  { notes: `Cabinet pulls and inside shelves. ${firstPagePromise}\n${freeAuditOffer}` },
+  { notes: "Shower glass and tub buildup.", message: "We can put your site on page one of Google! Can we send you a free S.E.O. audit?" },
 ];
 const cleaningRequestsWithMarketingLanguage = [
   { notes: "I found you on Google and used AI to compare cleaners. Could you quote regular house cleaning for my home?" },
@@ -283,6 +321,7 @@ const cleaningRequestsWithMarketingLanguage = [
   { notes: "Your website isn't coming up for the searches your customers make. I still found you through a friend and would like a quote for monthly cleaning." },
   { notes: "I do SEO for local businesses. Your website isn't coming up for the searches your customers make, but a friend gave me your name. Could you quote cleaning my kitchen and baths?" },
   { notes: "Traffic on the way to my office can be heavy. Please call to quote cleaning in the afternoon.", "how-heard": "Google AI Overview or AI Mode" },
+  { notes: "I found you on Google's first page. Could you quote weekly cleaning?" },
 ];
 
 test("website critique and an SEO offer must occur together in a single quote text field", async () => {
@@ -297,6 +336,9 @@ test("website critique and an SEO offer must occur together in a single quote te
     { notes: seoAuditCritique },
     { message: seoAuditOffer },
     { notes: seoAuditCritique, message: seoAuditOffer },
+    { notes: firstPagePromise },
+    { message: freeAuditOffer },
+    { notes: firstPagePromise, message: freeAuditOffer },
     { notes: "Please quote my cleaning.", "how-heard": searchRankingPitch },
     { notes: "Can you send me a quote for cleaning? I work in search marketing and found you on Google." },
   ]) {
@@ -554,6 +596,10 @@ for (const path of [...handlers, {
       [{ notes: "Baseboards every other week", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Fregadero y estufa", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Counter edges", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "Cooking splatter behind stove. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ message: "Crumbs under island stools and wholesale inventory" }, "message_not_english_or_spanish"],
+      [{ notes: "Shower glass and tub buildup. Offerta promozionale." }, "message_not_english_or_spanish"],
+      [{ message: "Inside cabinet doors 猫" }, "message_not_english_or_spanish"],
       [{ notes: "Discount wholesale inventory" }, "message_not_english_or_spanish"],
       [{ message: "Any recurring discounts? Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Cada dos semanas, hay descuento? Oferta patrocinada." }, "message_not_english_or_spanish"],
