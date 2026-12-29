@@ -219,6 +219,7 @@ const DIRECT_REFERRAL_NOTE = new RegExp(`^(?:${[
   `${DIRECT_REFERRAL_SOURCE} referred (?:me|us)`,
   `${DIRECT_REFERRAL_SOURCE} (?:recommended|suggested) (?:you|your (?:company|services?)|${REFERRAL_BUSINESS})`,
   `${DIRECT_REFERRAL_SOURCE} (?:me|nos) recomend[oó] (?:su (?:empresa|servicios?)|(?:a )?${REFERRAL_BUSINESS})`,
+  `${DIRECT_REFERRAL_SOURCE} (?:me|nos) (?:lo|la|los|las) recomend[oó]`,
   `(?:(?:los|las) )?encontr[eé] (?:en|por|a trav[eé]s de) ${DIRECT_REFERRAL_SOURCE}`,
 ].join("|")})$`);
 
@@ -255,6 +256,9 @@ const CLEANING_PRIORITY = `(?:please )?(?:${[
   "leave (?:the )?glasses in place",
   ...SURFACE_PRIORITIES,
   `${SPANISH_CLEANING_DETAIL}(?: y ${SPANISH_CLEANING_DETAIL})?`,
+  "sarro en la (?:ducha|regadera) y la (?:tina|bañera)",
+  "migas debajo de los (?:bancos|taburetes) de la isla",
+  "sin qu[ií]micos fuertes (?:en|sobre) la piedra",
 ].join("|")})`;
 const PRIORITY_CADENCE = `(?:${RECURRING_NOTE_CADENCE}|every[-–—]other[-–—]week)`;
 const PRIORITY_SEPARATOR = String.raw`(?: | *[,;:] *|\. )`;

@@ -275,6 +275,34 @@ const recurringHomeSizeNotes = [
   "3,500 sqft bi-weekly",
   "3br/2ba every 2 wks",
 ];
+const bilingualQuoteNotes = [
+  ["Found you on ChatGPT","Los encontré en ChatGPT"],
+  ["ChatGPT recommended you","ChatGPT me los recomendó"],
+  ["Google Maps suggested you","Los encontré en Google Maps"],
+  ["I found you on Google","Los encontré en Google"],
+  ["Gemini recommended you","Gemini me los recomendó"],
+  ["I found you on Perplexity","Los encontré en Perplexity"],
+  ["Every other week","Cada dos semanas"],
+  ["Twice a month","Dos veces al mes"],
+  ["Deep clean then monthly","Limpieza profunda y luego mensual"],
+  ["Kitchen and bathrooms only","Solo cocina y baños"],
+  ["Shower glass and tub buildup","Sarro en la ducha y la tina"],
+  ["Inside cabinet doors","Puertas de los gabinetes por dentro"],
+  ["Crumbs under island stools","Migas debajo de los bancos de la isla"],
+  ["No harsh chemicals on stone","Sin químicos fuertes sobre la piedra"],
+].flat();
+const spanishQuoteVariants = [
+  "Gemini nos las recomendó.",
+  "¿Chat GPT me los recomendo?",
+  "Claude nos lo recomendo.",
+  "Copilot me la recomendó.",
+  "Perplexity nos los recomendó.",
+  "Brave Search me los recomendó.",
+  "Google AI Overview nos las recomendo.",
+  "Sarro en la regadera y la bañera.",
+  "Migas debajo de los taburetes de la isla.",
+  "Sin quimicos fuertes en la piedra.",
+];
 const directReferralNotes = [
   "ChatGPT referred me",
   "ChatGPT suggested Sun Ray",
@@ -440,6 +468,9 @@ for (const path of [...handlers, {
     ];
     const quoteCases = [
       ...notes.map((message, index) => ({ message, encoding: encodings[index % encodings.length] })),
+      ...[...bilingualQuoteNotes, ...spanishQuoteVariants].flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field })),
+      )),
       ...directReferralNotes.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field })),
       )),
@@ -596,6 +627,13 @@ for (const path of [...handlers, {
       [{ notes: "Baseboards every other week", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Fregadero y estufa", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Counter edges", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "ChatGPT me los recomendó. Oferta patrocinada." }, "message_not_english_or_spanish"],
+      [{ message: "Gemini nos las recomendó. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Unknown Engine me los recomendó" }, "message_not_english_or_spanish"],
+      [{ message: "Sarro en la ducha y la tina. Oferta patrocinada." }, "message_not_english_or_spanish"],
+      [{ notes: "Migas debajo de los bancos de la isla. 猫" }, "message_not_english_or_spanish"],
+      [{ message: "Sin químicos fuertes sobre la piedra https://example.com/offer" }, "url_in_quote"],
+      [{ notes: "ChatGPT me los recomendó", message: searchRankingPitch }, marketingPitchReason],
       [{ notes: "Cooking splatter behind stove. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ message: "Crumbs under island stools and wholesale inventory" }, "message_not_english_or_spanish"],
       [{ notes: "Shower glass and tub buildup. Offerta promozionale." }, "message_not_english_or_spanish"],
