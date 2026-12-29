@@ -16,7 +16,11 @@
   <p class="eyebrow"><a href="../blog-gpt.html">Sun Ray Cleaning blog</a></p>
   <h1>Your First Home Clean With Sun Ray: What to Share and Confirm</h1>
 
-  <p>Before booking a first house cleaning, it helps to agree on what your home needs and what the visit will include. This guide gives homeowners in Park City, Heber City and Midway a starting point for that conversation. Use it to prepare your questions, then confirm the details of your own quote.</p>
+  <p>Planning regular cleaning in Park City, Heber City or Midway? Ask for a price per visit. If you'd like a deep clean first, request both prices separately.</p>
+  <div class="cta-actions" role="group" aria-label="Recurring cleaning quote options">
+    <a class="button button-yellow" href="/contact/#quote-form" data-open-quote data-quote-recurring>Recurring quote</a>
+    <a class="button button-navy" href="/contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>
+  </div>
 
   <h2>Start With Your Home and Your Cleaning Goal</h2>
 
@@ -67,8 +71,46 @@
   <p>For a home in <a href="/service-location/park-city/">Park City</a>, <a href="/service-location/heber-city/">Heber City</a> or <a href="/service-location/midway/">Midway</a>, share your location, home size, preferred timing and main cleaning priorities. Sun Ray can discuss the requested service, scope and availability with you.</p>
   <p>For a Park City home, include your neighborhood, such as Silver Summit or <a href="/service-location/kimball-junction/">Kimball Junction</a>. A request can be as simple as “We’d like the kitchen and two bathrooms deep cleaned first. What would a visit every other week cover after that?”</p>
 
-  <p><a class="button button-yellow" href="/contact/#quote-form">Request a cleaning quote from Sun Ray</a></p>
+  <div class="cta-actions" role="group" aria-label="Quote options after the example">
+    <a class="button button-yellow" href="/contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>
+    <a class="button button-navy" href="/contact/#quote-form" data-open-quote>Get a quote</a>
+  </div>
 </article>
 </div>
+<div class="modal-backdrop" data-quote-modal aria-hidden="true">
+  <div class="quote-modal" role="dialog" aria-modal="true" aria-labelledby="quote-modal-title">
+    <button class="modal-close" type="button" data-close-quote aria-label="Close quote form">x</button>
+    <div class="quote-modal-inner">
+      <aside class="quote-modal-copy">
+        <p class="eyebrow">Get a transparent quote</p>
+        <h2 id="quote-modal-title">Tell us what your home needs.</h2>
+        <p>Share your city or neighborhood, home size, timing and priorities. These details help Sun Ray prepare your quote.</p>
+        <ul class="check-list">
+          <li><div><strong>Quote details</strong><span>Quotes are based on real rooms, condition and service type.</span></div></li>
+          <li><div><strong>Cleaning priorities</strong><span>Tell us which rooms need extra attention.</span></div></li>
+          <li><div><strong>Call or text</strong><span>Reach Sun Ray at (801) 604-2189.</span></div></li>
+        </ul>
+      </aside>
+      <div class="quote-modal-form">
+<form class="quote-form" name="Sun Ray GPT Quote Request" data-name="Sun Ray GPT Quote Request" method="post" action="#">
+  <div class="field-grid">
+    <label class="field">First name<input name="first-name" type="text" autocomplete="given-name" required placeholder="Jane"></label>
+    <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" required placeholder="(801) 555-0123"></label>
+    <label class="field">Email optional<input name="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+    <label class="field">City or neighborhood<input name="service-area" type="text" required placeholder="Park City, Heber, Midway..."></label>
+    <label class="field">Service type<select name="service-type" required><option value="">Choose one</option><option>Recurring cleaning</option><option>Deep clean</option><option>Move-in / move-out</option><option>Not sure yet</option></select></label>
+    <label class="field">Home size<input name="home-size" type="text" required placeholder="3 bed / 2 bath or 2,000 sq ft"></label>
+    <label class="field full">Preferred timing<input name="preferred-timing" type="text" placeholder="This week, a preferred date, before move-in..."></label>
+    <label class="field full">Notes<textarea name="notes" placeholder="Pets, current condition, preferred timing, product preferences..."></textarea></label>
+  </div>
+  <div class="form-note">Prefer to talk now? Call or text (801) 604-2189.</div>
+  <div class="form-success" role="status">Thanks. Your quote request was received.</div>
+  <div class="form-error" role="alert">Something went wrong. Please call or text (801) 604-2189.</div>
+  <div class="form-actions"><button class="button button-yellow" type="submit">Request my quote</button><a class="button button-outline" href="sms:+18016042189">Text instead</a></div>
+</form></div>
+    </div>
+  </div>
+</div>
+<script defer src="../quote-modal-gpt.js"></script>
 </body>
 </html>

@@ -707,6 +707,26 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("Silver Summit", guide)
         self.assertIn("every other week", guide)
         self.assertNotIn("<img", guide)
+        intro, _, remainder = guide.partition("<h2>Start With Your Home and Your Cleaning Goal</h2>")
+        final = remainder.split("<h2>Start With a Quote for Your Home</h2>", 1)[1]
+        self.assertIn("Planning regular cleaning in Park City, Heber City or Midway?", intro)
+        self.assertIn("If you'd like a deep clean first, request both prices separately.", intro)
+        self.assertLess(intro.index("data-quote-recurring"), intro.index("data-quote-both-prices"))
+        self.assertIn('href="/contact/#quote-form" data-open-quote data-quote-recurring>Recurring quote</a>', intro)
+        for section in (intro, final):
+            self.assertIn('href="/contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', section)
+        self.assertIn('href="/contact/#quote-form" data-open-quote>Get a quote</a>', final)
+        self.assertEqual(1, guide.count("data-quote-modal"))
+        self.assertEqual(1, guide.count(f'<script defer src="{QUOTE_SCRIPT_URL}">'))
+        self.assertNotIn("data-quote-attribution-only", guide)
+        peer = (OUTPUT / "ai-cleaning-recommendations/index.html").read_text(encoding="utf-8")
+        form = r'<form class="quote-form"[^>]*action="/api/quote"[^>]*>.*?</form>'
+        forms = re.findall(form, guide, re.DOTALL)
+        self.assertEqual(1, len(forms))
+        self.assertEqual(re.findall(form, peer, re.DOTALL), forms)
+        self.assertIn('When and how often? (optional)<input name="preferred-timing" type="text" placeholder="Next week or twice a month">', forms[0])
+        self.assertIn('<textarea name="notes" placeholder="Priority rooms, pets and cleaning requests...">', forms[0])
+        self.assertIn("<option>Deep + recurring cleaning</option>", forms[0])
         for target in (
             "/services/recurring-cleaning/", "/services/deep-cleaning/",
             "/services/move-in-move-out-cleaning/", "/service-location/park-city/",
@@ -1264,7 +1284,6 @@ class SiteBuildTests(unittest.TestCase):
 
     def test_public_quote_scripts_and_article_contact_handoffs(self):
         expected_articles = {
-            "/blog/behind-the-scenes-first-clean-what-to-expect-park-city-heber/",
             "/blog/fall-cleaning-checklist-before-first-snow-park-city-heber/",
             "/blog/kamas-oakley-recurring-kitchen-cleaning/",
             "/blog/move-in-move-out-cleaning-park-city-heber-valley/",
