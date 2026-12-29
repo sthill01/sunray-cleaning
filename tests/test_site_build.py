@@ -1854,6 +1854,8 @@ class SiteBuildTests(unittest.TestCase):
         source = (ROOT / "index-gpt.html").read_text(encoding="utf-8")
         homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
         for page, fallback in ((source, "contact-gpt.html"), (homepage, "contact/")):
+            self.assertIn('<strong>Regular visits</strong><span>Weekly, biweekly or monthly</span>', page)
+            self.assertNotIn('<strong>50 point</strong>', page)
             hero = re.search(r'<section class="hero">.*?</section>', page, re.DOTALL).group()
             self.assertIn('<h1>Park City &amp; Heber Valley <span class="accent">home cleaning.</span></h1>', hero)
             self.assertIn("recurring house cleaning, one-time deep cleans and move-in or move-out cleaning", hero)
