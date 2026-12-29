@@ -1599,7 +1599,6 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("<title>Heber City House Cleaning | Recurring and Deep Cleaning | Sun Ray</title>", page)
                     main = re.search(r"<main[^>]*>.*?</main>", page, re.DOTALL).group(0)
                     self.assertIn("Choose your neighborhood for local cleaning details. If it isn’t listed, tell us where your home is when you request a quote.", main)
-                    self.assertIn("private second homes before owner visits", main)
                     self.assertIn("Private second-home cleaning for owner visits near Jordanelle, Red Ledges", main)
                     for internal_copy in ("Heber City hub", "Use these tiles", "Heber cleaning intent", "These internal links", "AI-search crawlers", "Vacation-home and residential cleaning", "guest stays"):
                         self.assertNotIn(internal_copy, main)
@@ -1652,7 +1651,21 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("Silver Summit", expected["What Park City neighborhoods does Sun Ray serve?"])
                 if slug == "heber-city":
                     self.assertIn("move-in and move-out cleaning", expected["Can I book move-out cleaning in Heber City?"])
-                    self.assertIn("Red Ledges, Jordanelle, Heber Valley, Midway", expected["Do you clean near Red Ledges and Jordanelle?"])
+                    self.assertEqual(
+                        "Yes. Sun Ray Cleaning serves Heber City homes near Red Ledges, Jordanelle, "
+                        "Heber Valley, Midway, and surrounding Wasatch County areas. For weekly housekeeping "
+                        "in Red Ledges, tell us which rooms need cleaning each visit and which can wait. "
+                        "Ask us to confirm your preferred day before booking.",
+                        expected["Do you clean near Red Ledges and Jordanelle?"],
+                    )
+                    card = re.search(r'<a class="neighborhood-card red-ledges-card" href="../../service-location/red-ledges/">.*?</a>', page, re.DOTALL)
+                    self.assertIsNotNone(card)
+                    self.assertIn(
+                        '<p>Request weekly, biweekly or monthly house cleaning for a full-time home or private second home.</p>'
+                        '<span class="learn">See Red Ledges cleaning options</span>',
+                        card.group(0),
+                    )
+                    self.assertRegex(page, r'\.red-ledges-card \.learn\s*\{\s*display: block;')
         homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
         area_section = re.search(r'<section[^>]*id="areas".*?</section>', homepage, re.DOTALL).group(0)
         self.assertIn('href="service-location/park-city/#combined-cleaning-prices">Silver Summit</a>', area_section)
