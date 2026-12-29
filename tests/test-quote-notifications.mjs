@@ -539,6 +539,11 @@ for (const path of [...handlers, {
       "Heber City Utah once a month", "Biweekly in Kimball Junction,UT",
     ];
     const quoteCases = [
+      ...["Request both prices", "Weekly. Request both prices", "Could I get both prices?",
+        "How much for both?", "Every other week. How much per visit?", "Please send both quotes",
+        "Can I get separate prices?", "¿Cuánto cuesta cada visita?", "¿Me puede cotizar las dos opciones?"]
+        .flatMap(message => encodings.flatMap(encoding =>
+          ["notes", "message"].map(field => ({ message, encoding, field, serviceArea: "Heber City" })))),
       ...notes.map((message, index) => ({ message, encoding: encodings[index % encodings.length] })),
       ...[...bilingualQuoteNotes, ...spanishQuoteVariants].flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field })),
@@ -660,6 +665,9 @@ for (const path of [...handlers, {
       [{ notes: "Found via Google", message: "https://example.com/offer" }, "url_in_quote"],
       [{ notes: "ChatGPT referred me", phone: "44 20 7946 0958" }, "invalid_us_phone"],
       [{ notes: "ChatGPT suggested Sun Ray", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "Request both prices. Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "How much per visit? We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "¿Cuánto cuesta cada visita?", message: "https://example.com" }, "url_in_quote"],
       [{ notes: "ChatGPT recommended your company", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
       [{ notes: "ChatGPT me recomendó su servicio", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Found via Google", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
