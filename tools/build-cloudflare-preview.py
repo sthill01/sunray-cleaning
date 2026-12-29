@@ -2170,7 +2170,24 @@ def build_answer_network(content: str, route: str, route_map: dict[str, str]) ->
         for target, label in links
     )
     kind = page_type(route)
-    if kind == "location":
+    quote_actions = ""
+    contact_actions = ""
+    quote_guidance = f"Call or text {PHONE_DISPLAY}, or send bedrooms, bathrooms, square footage, timing, pets, and service type through the quote form."
+    if route == "/service-location/park-city/":
+        lead = "Request weekly, biweekly or monthly cleaning for your home or condo in Silver Summit or Kimball Junction, or get a quote for a one-time deep clean."
+        quote_url = html.escape(route_to_clean_rel(route, "/contact/")) + "#quote-form"
+        quote_actions = f"""
+        <div class="cta-actions">
+          <a class="button button-yellow" href="{quote_url}" data-open-quote data-quote-recurring>Recurring cleaning quote</a>
+          <a class="button button-outline" href="{quote_url}" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>
+        </div>"""
+        quote_guidance = "Share your home size, preferred timing and rooms that need extra attention."
+        contact_actions = f"""
+        <div class="cta-actions">
+          <a class="button button-outline" href="tel:{PHONE}">Call {PHONE_DISPLAY}</a>
+          <a class="button button-outline" href="sms:{PHONE}">Text Sun Ray</a>
+        </div>"""
+    elif kind == "location":
         lead = f"If you have a full-time home or private second property that needs {focus}, Sun Ray can help you choose the right cleaning plan and request a quote quickly."
     elif kind == "service":
         lead = f"Sun Ray Cleaning Services provides {focus}. Use this page to understand what is included, where the team works, and how to request a quote."
@@ -2187,8 +2204,8 @@ def build_answer_network(content: str, route: str, route_map: dict[str, str]) ->
       <p>{html.escape(lead)}</p>
     </div>
     <div class="seo-answer-grid">
-      <article class="seo-answer-card"><h3>Cleaning options</h3><p>Choose recurring home care, one-time deep cleaning, private second-home cleaning, or move-in and move-out cleaning.</p></article>
-      <article class="seo-answer-card"><h3>Easy quote process</h3><p>Call or text {PHONE_DISPLAY}, or send bedrooms, bathrooms, square footage, timing, pets, and service type through the quote form.</p></article>
+      <article class="seo-answer-card"><h3>Cleaning options</h3><p>Choose recurring home care, one-time deep cleaning, private second-home cleaning, or move-in and move-out cleaning.</p>{quote_actions}</article>
+      <article class="seo-answer-card"><h3>Easy quote process</h3><p>{quote_guidance}</p>{contact_actions}</article>
       <article class="seo-answer-card"><h3>Local team</h3><p>Friendly, locally operated cleaning support for Park City, Heber City, Midway, Summit County, and Wasatch County.</p></article>
     </div>
     <nav class="seo-link-cluster" aria-label="Related Sun Ray Cleaning pages">{link_markup}</nav>

@@ -484,6 +484,23 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('loading="lazy"', image)
             self.assertIn('decoding="async"', image)
 
+    def test_park_city_cited_answer_keeps_text_and_offers_service_quotes(self):
+        route = "/service-location/park-city/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        answer = re.search(r'<section class="section seo-answer-network".*?</section>', page, re.DOTALL).group()
+        self.assertIn("weekly, biweekly or monthly cleaning for your home or condo in Silver Summit or Kimball Junction", answer)
+        options, contact, local = re.findall(r'<article class="seo-answer-card">(.*?)</article>', answer, re.DOTALL)
+        self.assertIn("Choose recurring home care, one-time deep cleaning, private second-home cleaning, or move-in and move-out cleaning.", options)
+        self.assertIn("Friendly, locally operated cleaning support for Park City, Heber City, Midway, Summit County, and Wasatch County.", local)
+        choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', options)
+        self.assertEqual([
+            ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("/contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+        ], [(urljoin(route, href), intent, label) for href, intent, label in choices])
+        self.assertIn('href="tel:+18016042189">Call (801) 604-2189</a>', contact)
+        self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', contact)
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+
     def test_cleaning_comparison_guide_preserves_quote_intents_and_local_links(self):
         route = "/blog/recurring-vs-deep-cleaning-which-service-need/"
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
