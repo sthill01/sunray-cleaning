@@ -1618,7 +1618,7 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('to start with <strong>Deep + recurring cleaning</strong> selected. In <strong>Notes</strong>', answer)
                 self.assertNotIn("Example:", answer)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', answer)
-                if slug == "park-city":
+                if slug in ("park-city", "kimball-junction"):
                     actions = re.findall(
                         r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>',
                         answer,
@@ -1628,7 +1628,10 @@ class SiteBuildTests(unittest.TestCase):
                         ("../../contact/#quote-form", "both-prices", "Request both prices"),
                         ("../../contact/#quote-form", "deep-clean", "Deep cleaning quote"),
                     ], actions)
-                    self.assertLess(answer.index(">Request both prices</a>"), answer.index("For our Silver Summit home"))
+                    example = "For our Silver Summit home" if slug == "park-city" else "kitchen cabinet fronts"
+                    self.assertLess(answer.index(">Request both prices</a>"), answer.index(example))
+                    if slug == "kimball-junction":
+                        self.assertIn("The first deep clean is optional. Pricing is by quote.", answer)
                     self.assertRegex(page, r'#combined-cleaning-prices\s*\{\s*scroll-margin-block-start: var\(--sticky-header-clearance\);')
                 else:
                     self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', answer)
@@ -1799,7 +1802,7 @@ class SiteBuildTests(unittest.TestCase):
             ("../../contact/#quote-form", "recurring", "Recurring cleaning quote"),
             ("../../contact/#quote-form", "deep-clean", "One-time deep clean quote"),
         ], choices)
-        self.assertEqual(1, page.count("data-quote-recurring"))
+        self.assertEqual(2, page.count("data-quote-recurring"))
         support = re.search(r'<div class="hero-support-links">(.*?)</div>', hero, re.DOTALL).group(1)
         self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', support)
         self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', support)
@@ -1822,7 +1825,7 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn(detail, condo)
         self.assertIn('<p>See <a href="../../services/deep-cleaning/">what deep cleaning covers</a>.</p>', condo)
         self.assertIn('<p><a class="button button-yellow" href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Request a one-time deep-clean quote</a></p>', condo)
-        self.assertEqual(2, page.count("data-quote-deep-clean"))
+        self.assertEqual(3, page.count("data-quote-deep-clean"))
         self.assertNotIn('Choose <strong>Deep clean</strong> in <strong>Service type</strong>', hero + condo)
         self.assertNotIn("data-quote-both-prices", condo)
         deep = (OUTPUT / "services" / "deep-cleaning" / "index.html").read_text(encoding="utf-8")
