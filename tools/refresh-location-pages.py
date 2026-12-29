@@ -97,15 +97,15 @@ PAGES = [
     {
         "slug": "snyderville",
         "label": "Snyderville",
-        "eyebrow": "Snyderville cleaning services",
+        "eyebrow": "Snyderville, Utah",
         "title": "Snyderville House Cleaning and Recurring Cleaning | Sun Ray Cleaning",
-        "description": "Snyderville house cleaning, recurring cleaning, deep cleaning, move cleaning, and short-term rental support near Kimball Junction, Silver Creek, and Park City.",
-        "h1": "Snyderville cleaning for residential and commuter-area homes.",
-        "lead": "Sun Ray Cleaning serves Snyderville homes near Kimball Junction, Silver Creek, and Park City with practical cleaning plans for busy households, rentals, and move schedules.",
+        "description": "Snyderville recurring house cleaning, one-time deep cleaning, move cleaning, and private second-home care near Kimball Junction, Silver Creek, and Park City.",
+        "h1": "Recurring house cleaning in Snyderville",
+        "lead": "Ask for weekly, every-other-week or monthly cleaning near Kimball Junction and Silver Creek. You can also request a one-time deep clean.",
         "image": "summit-county-recurring-kitchen-cleaning-sun-ray.jpg",
         "image_alt": "Recurring kitchen cleaning for a Summit County home near Snyderville by Sun Ray Cleaning Services",
-        "plan_title": "Reliable cleaning for Snyderville schedules and Summit County homes.",
-        "plan_copy": "Snyderville residents often balance Park City work, family routines, pets, winter weather, and active households. Sun Ray builds quotes around the rooms, timing, and level of detail that matter most.",
+        "plan_title": "Choose what to clean each visit",
+        "plan_copy": "You might want the kitchen and bathrooms cleaned each visit, with extra attention to entryway floors in winter. Share your home size, preferred schedule and priority rooms so we can quote the work.",
         "plan": [
             "Recurring cleaning for kitchens, bathrooms, floors, bedrooms, and living areas.",
             "Deep cleaning for seasonal resets, post-construction dust, buildup, and guest prep.",
@@ -136,8 +136,8 @@ PAGES = [
                 "Yes. Sun Ray Cleaning serves Snyderville, Kimball Junction, Silver Creek, Park City, and nearby Summit County communities.",
             ),
             (
-                "Can I book recurring house cleaning in Snyderville?",
-                "Yes. Weekly, biweekly, and monthly recurring cleaning can be quoted for Snyderville homes based on home size, condition, pets, and priorities.",
+                "Can I get a quote for cleaning every other week in Snyderville?",
+                "Yes. Ask for weekly, every-other-week or monthly visits. Include your home size, any pets and the rooms you want cleaned so we can quote each visit.",
             ),
             (
                 "Do Snyderville cleaning quotes include nearby Park City rentals?",
@@ -781,6 +781,25 @@ def footer(root_prefix: str = "../") -> str:
 
 def page_html(page: dict[str, object]) -> str:
     plan_items = "".join(f"<li>{escape(item)}</li>" for item in page["plan"])
+    hero_quotes = '<a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote>Get a quote</a>'
+    hero_style = ""
+    if page["slug"] == "snyderville":
+        hero_quotes = (
+            '<a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>'
+            '<a class="button button-outline" href="../contact-gpt.html#quote-form" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>'
+        )
+        hero_style = """
+  <style>
+    .page-hero h1 { font-size: clamp(2rem, 4vw, 3.5rem); }
+    @media (max-width: 680px) {
+      .page-hero { padding-top: 16px; }
+      .page-hero .breadcrumb, .page-hero .eyebrow { margin-bottom: 8px; }
+      .page-hero h1 { font-size: clamp(1.9rem, 7vw, 2.4rem); margin-bottom: 12px; }
+      .page-hero .lead { margin-bottom: 8px; }
+      .page-hero .hero-actions { margin-top: 8px; }
+      .page-hero .hero-actions .button { max-width: min(100%, 244px); }
+    }
+  </style>"""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -797,7 +816,7 @@ def page_html(page: dict[str, object]) -> str:
   <meta property="og:title" content="{escape(page["title"])}">
   <meta property="og:description" content="{escape(page["description"])}">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="../styles-gpt.css">
+  <link rel="stylesheet" href="../styles-gpt.css">{hero_style}
 </head>
 <body>
 {header("page")}
@@ -809,7 +828,7 @@ def page_html(page: dict[str, object]) -> str:
         <p class="eyebrow">{escape(page["eyebrow"])}</p>
         <h1>{escape(page["h1"])}</h1>
         <p class="lead">{escape(page["lead"])}</p>
-        <div class="hero-actions"><a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote>Get a quote</a><a class="button button-outline" href="sms:+18016042189">Text (801) 604-2189</a></div>
+        <div class="hero-actions">{hero_quotes}<a class="button button-outline" href="sms:+18016042189">Text (801) 604-2189</a></div>
       </div>
       <div class="page-hero-media"><img src="../assets/{escape(page["image"])}" alt="{escape(page["image_alt"])}"></div>
     </div>

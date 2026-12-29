@@ -1105,6 +1105,47 @@ class SiteBuildTests(unittest.TestCase):
                 action_count += expected
         self.assertGreater(action_count, 0)
 
+    def test_snyderville_offers_recurring_and_one_time_deep_cleaning_quotes(self):
+        route = "/service-location/snyderville/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        canonical = "https://www.sunray-cleaning.com" + route
+        self.assertIn(f'<link rel="canonical" href="{canonical}">', page)
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn("<h1>Recurring house cleaning in Snyderville</h1>", hero)
+        self.assertIn("weekly, every-other-week or monthly cleaning near Kimball Junction and Silver Creek", hero)
+        self.assertIn("one-time deep clean", hero)
+        links = re.findall(r'<a class="button[^"]*" href="([^"]+)"([^>]*)>([^<]+)</a>', hero)
+        self.assertEqual(
+            [
+                ("/contact/#quote-form", " data-open-quote data-quote-recurring", "Recurring cleaning quote"),
+                ("/contact/#quote-form", " data-open-quote data-quote-deep-clean", "Deep cleaning quote"),
+                ("sms:+18016042189", "", "Text (801) 604-2189"),
+            ],
+            [(urljoin(route, href), attrs, label) for href, attrs, label in links],
+        )
+        quote_footer = re.search(r'<section class="section section-navy cta-band">.*?</section>', page, re.DOTALL).group(0)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', quote_footer)
+        self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
+        self.assertIn("<option>Private second-home cleaning</option>", page)
+        self.assertIn("<option>Move-in / move-out</option>", page)
+        question = "<summary>Can I get a quote for cleaning every other week in Snyderville?</summary>"
+        answer = "Yes. Ask for weekly, every-other-week or monthly visits. Include your home size, any pets and the rooms you want cleaned so we can quote each visit."
+        self.assertIn(f'{question}<div class="answer">{answer}</div>', page)
+        nodes = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)[1])["@graph"]
+        faq = next(node for node in nodes if node.get("@id") == canonical + "#faq")
+        self.assertEqual(answer, next(q["acceptedAnswer"]["text"] for q in faq["mainEntity"]
+                                      if f'<summary>{q["name"]}</summary>' == question))
+
+        refresh = runpy.run_path(str(ROOT / "tools" / "refresh-location-pages.py"))
+        data = next(entry for entry in refresh["PAGES"] if entry["slug"] == "snyderville")
+        source = (ROOT / "service-location/snyderville-gpt.html").read_text(encoding="utf-8-sig")
+        generated = refresh["page_html"](data)
+        self.assertEqual(re.search(r'<section class="page-hero">.*?</section>', source, re.DOTALL)[0],
+                         re.search(r'<section class="page-hero">.*?</section>', generated, re.DOTALL)[0])
+        self.assertEqual(re.search(r"<style>.*?</style>", source, re.DOTALL)[0],
+                         re.search(r"<style>.*?</style>", generated, re.DOTALL)[0])
+        self.assertIn(f'{question}<div class="answer">{answer}</div>', generated)
+
     def test_red_ledges_prioritizes_recurring_cleaning_and_separates_the_first_visit(self):
         route = "/service-location/red-ledges/"
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
