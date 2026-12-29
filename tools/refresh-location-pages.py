@@ -782,6 +782,13 @@ def footer(root_prefix: str = "../") -> str:
 def page_html(page: dict[str, object]) -> str:
     plan_items = "".join(f"<li>{escape(item)}</li>" for item in page["plan"])
     hero_quotes = '<a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote>Get a quote</a>'
+    service_options = """<h3>Best fit services</h3>
+        <p>Share the location, service type, home size, timing, pets, access details, and current condition. Sun Ray will match the quote to the real cleaning need.</p>"""
+    if page["slug"] == "heber-city":
+        service_options = """<h3>Monthly or biweekly cleaning in Heber City?</h3>
+        <p>Ask for a price per visit for the same rooms on each schedule. For a full year, monthly cleaning means 12 visits, twice a month means 24, and every other week means about 26.</p>
+        <p>Multiply each price by the number of visits you plan to book. Add the cost of a first deep clean only if you request one in addition to those visits.</p>
+        <a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote data-quote-recurring>Request recurring quotes</a>"""
     plan_quote = ""
     hero_style = ""
     if page["slug"] == "snyderville":
@@ -848,8 +855,7 @@ def page_html(page: dict[str, object]) -> str:
         <ul class="check-list">{plan_items}</ul>{plan_quote}
       </div>
       <div class="info-card">
-        <h3>Best fit services</h3>
-        <p>Share the location, service type, home size, timing, pets, access details, and current condition. Sun Ray will match the quote to the real cleaning need.</p>
+        {service_options}
         <div class="pill-row"><a href="../services/recurring-cleaning-gpt.html">Recurring</a><a href="../services/deep-cleaning-gpt.html">Deep clean</a><a href="../services/short-term-rental-cleaning-gpt.html">Turnovers</a><a href="../services/move-in-move-out-cleaning-gpt.html">Move clean</a></div>
       </div>
     </div>

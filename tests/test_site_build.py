@@ -1445,6 +1445,10 @@ class SiteBuildTests(unittest.TestCase):
         refresh = runpy.run_path(str(ROOT / "tools" / "refresh-location-pages.py"))
         heber = next(entry for entry in refresh["PAGES"] if entry["slug"] == "heber-city")
         self.assertEqual(plan[1], heber["plan_title"])
+        for version in (page, refresh["page_html"](heber)):
+            self.assertIn("Monthly or biweekly cleaning in Heber City?", version)
+            self.assertIn("12 visits, twice a month means 24, and every other week means about 26", version)
+            self.assertIn("data-open-quote data-quote-recurring>Request recurring quotes</a>", version)
         self.assertEqual(re.sub(r"</?strong>", "", plan[2]), heber["plan_copy"])
         for label, field in (
             ("Home size", "home-size"),
