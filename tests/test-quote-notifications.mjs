@@ -134,6 +134,28 @@ test("review language alone does not match the Google review removal campaign", 
 });
 
 const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+const homeOfficeNotes = [
+  "Living room is my office",
+  "The living room is my office",
+  "I work from home",
+  "I work from home on Fridays",
+  "Work calls 9-11",
+  "Please skip my office",
+  "Kitchen first, office last",
+  "One guest room only",
+  "Our guest room is our home office.",
+  "We work from home every Tuesday.",
+  "Work calls from 9:30 am to 11am",
+  "Work call 13:15–14:30",
+  "Work calls 9 a.m. to 11 a.m.",
+  "Skip the home office!",
+  "The bathroom first, the office last.",
+  "1 bedroom only.",
+  "Work calls 9am-11am",
+  "The living room doubles as my office",
+  "My living room doubles as my office",
+  "Work calls 9-11, office last",
+];
 const recurringHomeSizeNotes = [
   "4br/3ba every 2 weeks",
   "Biweekly 3bed 2bath",
@@ -317,19 +339,22 @@ for (const path of [...handlers, {
       ...recurringHomeSizeNotes.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field, homeSize: true })),
       )),
+      ...homeOfficeNotes.flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field, serviceArea: "Heber City" })),
+      )),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
       ...localNotes.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field, local: true })),
       )),
     ];
-    for (const [index, { message, encoding, visitFrequency, seasonal, local, homeSize, field: explicitField }] of quoteCases.entries()) {
+    for (const [index, { message, encoding, visitFrequency, seasonal, local, homeSize, serviceArea, field: explicitField }] of quoteCases.entries()) {
       const field = explicitField ?? (seasonal || index % 2 === 0 ? "notes" : "message");
       const payload = {
         "first-name": "Alex Example",
         phone: "415-555-0122",
         email: "alex@example.com",
-        "service-area": seasonal || homeSize ? "Silver Summit" : visitFrequency ? "Heber City" : "Kimball Junction",
+        "service-area": serviceArea ?? (seasonal || homeSize ? "Silver Summit" : visitFrequency ? "Heber City" : "Kimball Junction"),
         "service-type": seasonal && /^owner[ -]arrival/i.test(message) ? "Private second-home cleaning" : "Recurring cleaning",
         "how-heard": "ChatGPT",
         acquisition_channel: "organic_google",
@@ -431,6 +456,20 @@ for (const path of [...handlers, {
       [{ notes: "Weekly 2400sqft", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Weekly 2400sqft", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Weekly 2400sqft", message: searchRankingPitch }, marketingPitchReason],
+      [{ notes: "Office" }, "message_not_english_or_spanish"],
+      [{ notes: "I work from home. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ message: "Kitchen first, office last. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Work calls 9:75-11" }, "message_not_english_or_spanish"],
+      [{ notes: "Work calls 9am-11am, sponsored placement" }, "message_not_english_or_spanish"],
+      [{ message: "Work calls 9-11, office last, wholesale inventory" }, "message_not_english_or_spanish"],
+      [{ notes: "The living room doubles as my office. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ notes: "Please skip my office. 猫" }, "message_not_english_or_spanish"],
+      [{ notes: "Work calls 9-11 https://example.com/offer" }, "url_in_quote"],
+      [{ notes: "I work from home", phone: "44 20 7946 0958" }, "invalid_us_phone"],
+      [{ notes: "Living room is my office", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "Work calls 9-11", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
+      [{ notes: "Please skip my office", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Kitchen first, office last", message: searchRankingPitch }, marketingPitchReason],
       [{ notes: "Ski season only, sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Monthly Dec. – Mar. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Temporada de esquí. Oferta patrocinada." }, "message_not_english_or_spanish"],
