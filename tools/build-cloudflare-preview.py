@@ -372,9 +372,6 @@ PRIORITY_ROUTES = [
 ]
 
 PAGE_META_OVERRIDES = {
-    "/": {
-        "description": "Get a quote for recurring house cleaning, one-time deep cleaning, move-in/out cleaning, or private second-home cleaning in Park City, Heber City, and Midway.",
-    },
     "/ai-cleaning-recommendations/": {
         "description": "Compare optional first deep cleaning and recurring house cleaning in Silver Summit, Kimball Junction, Park City and nearby Wasatch Back communities.",
     },

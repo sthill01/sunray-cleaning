@@ -789,12 +789,26 @@ class SiteBuildTests(unittest.TestCase):
                 visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
                 self.assertEqual({visible_text(question): visible_text(answer) for question, answer in visible}, expected)
                 self.assertEqual(2, page.count("<details open>"))
+    def test_homepage_search_metadata_describes_recurring_cleaning_options(self):
+        title = "House Cleaning in Park City, Heber City &amp; Midway | Sun Ray"
+        description = "Get a quote for weekly, biweekly or monthly house cleaning in Park City, Heber City or Midway, Utah. You can also request a one-time deep clean."
+        source = (ROOT / "index-gpt.html").read_text(encoding="utf-8")
+        homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
+        for page in (source, homepage):
+            self.assertIn(f"<title>{title}</title>", page)
+            self.assertIn(f'<meta name="description" content="{description}">', page)
+            self.assertIn(f'<meta property="og:title" content="{title}">', page)
+            self.assertIn(f'<meta property="og:description" content="{description}">', page)
+
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', homepage, re.DOTALL).group(1))["@graph"]
+        webpage = next(item for item in graph if item["@type"] == "WebPage")
+        self.assertEqual(html.unescape(title), webpage["name"])
+        self.assertEqual(description, webpage["description"])
+
     def test_homepage_answers_deep_and_recurring_quote_questions(self):
         source = (ROOT / "index-gpt.html").read_text(encoding="utf-8")
         homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
         for page, fallback in ((source, "contact-gpt.html"), (homepage, "contact/")):
-            title = "Home Cleaning in Park City, Heber & Midway | Sun Ray Cleaning"
-            self.assertIn(f"<title>{title}</title>", page)
             hero = re.search(r'<section class="hero">.*?</section>', page, re.DOTALL).group()
             self.assertIn('<h1>Park City &amp; Heber Valley <span class="accent">home cleaning.</span></h1>', hero)
             self.assertIn("recurring house cleaning, one-time deep cleans and move-in or move-out cleaning", hero)
