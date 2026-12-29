@@ -33,6 +33,7 @@ const KNOWN_SPAM_EMAIL_DOMAINS = new Set(["emalupe.com"]);
 export const PARTNERSHIP_PITCH_REASON = "unsolicited_cleaning_partnership_pitch";
 export const BLOCKED_BRAND_REASON = "blocked_openbook_capital_brand";
 export const REVIEW_REMOVAL_PITCH_REASON = "unsolicited_google_review_removal_pitch";
+export const SEO_MARKETING_PITCH_REASON = "unsolicited_seo_marketing_pitch";
 
 // Keep the email separator out of the match so openbook@capital.example is two identities.
 const OPENBOOK_CAPITAL = /(?<![\p{L}\p{M}\p{N}])openbook(?:(?!@)[\s\p{P}])*capital(?![\p{L}\p{M}\p{N}])/iu;
@@ -87,6 +88,30 @@ function isUnsolicitedGoogleReviewRemovalPitch(message) {
     REVIEW_REMOVAL_SERVICE_OFFER.test(text) ||
     (trialOffer && REVIEW_REMOVAL_ACTION.test(text))
   );
+}
+
+const SEO_TERM = "(?:seo|s e o|search engine optimi[sz]ation)";
+const SEO_AUDIT_CRITIQUE = new RegExp(
+  `\\b(?:i|we) (?:identified|found|noticed) (?:(?:some|potential|several|a few) ){0,3}${SEO_TERM}(?: (?:aeo|smm|a e o|s m m|and)){0,4} (?:improvement areas?|issues?|gaps?|problems?) (?:on|with|in) your (?:web ?site|site)\\b`,
+);
+const SEARCH_RANKING_CRITIQUE =
+  /\byour (?:web ?site|site) (?:on google |to see how it (?:sits|ranks) on google )?(?:(?:and )?it )?(?:is not|isnt|does not|doesnt) (?:coming up|come up|showing up|show up|ranking|rank) (?:in google search results|(?:on google )?(?:for|in) (?:the )?searches (?:that )?your customers (?:are )?(?:actually )?(?:doing|do|make|run|use))\b/;
+const DIRECT_SEO_OFFER = new RegExp(
+  `\\b(?:i|we) (?:` +
+    `(?:offer|provide|can offer|can provide) (?:professional |local )?${SEO_TERM} services?|` +
+    `(?:do|speciali[sz]e in) ${SEO_TERM} for (?:local|small) businesses (?:and )?(?:i|we) can (?:tell|show) you` +
+  `)\\b`,
+);
+
+function isUnsolicitedSeoMarketingPitch(message) {
+  const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
+  if (!SEO_AUDIT_CRITIQUE.test(text) && !SEARCH_RANKING_CRITIQUE.test(text)) return false;
+
+  const offersToFixAuditFindings =
+    /\b(?:i|we) (?:can|could|would love to|would like to) help (?:you )?(?:address|fix) (?:these|those) (?:gaps|issues|problems)\b/.test(text);
+  const offersToSendProposal =
+    /\b(?:may|can|could) (?:i|we) send you (?:a |an |our )?(?:quote|package|proposal)\b/.test(text);
+  return DIRECT_SEO_OFFER.test(text) || (offersToFixAuditFindings && offersToSendProposal);
 }
 
 const ENGLISH_WORDS = new Set([
@@ -265,6 +290,9 @@ export function getHighConfidenceSpamReasons(quote) {
   }
   if ([quote.notes, quote.message].some(isUnsolicitedGoogleReviewRemovalPitch)) {
     reasons.push(REVIEW_REMOVAL_PITCH_REASON);
+  }
+  if ([quote.notes, quote.message].some(isUnsolicitedSeoMarketingPitch)) {
+    reasons.push(SEO_MARKETING_PITCH_REASON);
   }
   if (message && !looksLikeEnglishOrSpanish(message)) {
     reasons.push("message_not_english_or_spanish");

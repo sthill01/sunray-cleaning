@@ -133,6 +133,45 @@ test("review language alone does not match the Google review removal campaign", 
   }
 });
 
+const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+const seoAuditCritique = "We identified some potential SEO, AEO & SMM improvement areas on your website that could be limiting organic traffic and search rankings.";
+const seoAuditOffer = "We would love to help you address these gaps and improve your online visibility. If interested. May I send you a quote/package/proposal?";
+const searchRankingPitch = "I looked up your website to see how it sits on Google. It is not coming up for the searches your customers are actually doing. I do SEO for local businesses and I can tell you exactly where to start.";
+const marketingPitches = [
+  { notes: `${seoAuditCritique} ${seoAuditOffer}` },
+  { notes: "Could you call me next week?", message: searchRankingPitch },
+  { notes: "We found S.E.O. issues with your website. We can help fix those issues and improve your search rankings.\nCan we send you a proposal?", message: "Please call next week." },
+  { message: "I checked YOUR SITE on Google and it isn't showing up for searches your customers make.\nI offer SEO services for small businesses." },
+  { notes: searchRankingPitch, message: "Could you call me next week?" },
+  { message: `${seoAuditCritique}\n${seoAuditOffer}`, notes: "Please call next week." },
+];
+const cleaningRequestsWithMarketingLanguage = [
+  { notes: "I found you on Google and used AI to compare cleaners. Could you quote regular house cleaning for my home?" },
+  { notes: "I do SEO for local businesses. I need a deep clean at my second home in Utah. Could you send a quote?", phone: "312-555-0121" },
+  { notes: "Your website isn't coming up for the searches your customers make. I still found you through a friend and would like a quote for monthly cleaning." },
+  { notes: "I do SEO for local businesses. Your website isn't coming up for the searches your customers make, but a friend gave me your name. Could you quote cleaning my kitchen and baths?" },
+  { notes: "Traffic on the way to my office can be heavy. Please call to quote cleaning in the afternoon.", "how-heard": "Google AI Overview or AI Mode" },
+];
+
+test("website critique and an SEO offer must occur together in a single quote text field", async () => {
+  const { getHighConfidenceSpamReasons } = await importSource("quote-spam-rules.js");
+  const reasons = (fields) => getHighConfidenceSpamReasons({ phone: "312-555-0121", ...fields });
+
+  for (const fields of marketingPitches) {
+    assert.ok(reasons(fields).includes(marketingPitchReason), JSON.stringify(fields));
+  }
+  for (const fields of [
+    ...cleaningRequestsWithMarketingLanguage,
+    { notes: seoAuditCritique },
+    { message: seoAuditOffer },
+    { notes: seoAuditCritique, message: seoAuditOffer },
+    { notes: "Please quote my cleaning.", "how-heard": searchRankingPitch },
+    { notes: "Can you send me a quote for cleaning? I work in search marketing and found you on Google." },
+  ]) {
+    assert.ok(!reasons(fields).includes(marketingPitchReason), JSON.stringify(fields));
+  }
+});
+
 for (const path of [...handlers, {
   name: "Pages middleware and handler",
   source: "functions/api/quote.js",
@@ -442,6 +481,7 @@ for (const path of [...handlers, {
       ...decisionMakerPitches.flatMap((fields) => Array.from({ length: 3 }, () => [fields, "unsolicited_cleaning_partnership_pitch"])),
       ...branded.map((fields) => [fields, "blocked_openbook_capital_brand"]),
       ...reviewRemoval.map((fields) => [fields, "unsolicited_google_review_removal_pitch"]),
+      ...marketingPitches.map((fields) => [fields, marketingPitchReason]),
     ];
 
     for (const [index, [fields, reason]] of fixtures.entries()) {
@@ -475,7 +515,7 @@ for (const path of [...handlers, {
     }
 
     const { SUNRAY_QUOTE_SPAM_WEBHOOK_URL, ...withoutAudit } = env;
-    for (const fields of [branded[0], unsigned[3], backingPitches[0], reviewRemoval[0]]) {
+    for (const fields of [branded[0], unsigned[3], backingPitches[0], reviewRemoval[0], marketingPitches[0]]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
         phone: "202-555-0100",
@@ -517,6 +557,7 @@ for (const path of [...handlers, {
       { notes: "I will remove my negative Google review if you come back to finish the cleaning." },
       { notes: "I can remove my Google review after you clean the floor and kitchen. Please call me." },
       { notes: "I read about Google review removal services. I need a quote for monthly cleaning at my home." },
+      ...cleaningRequestsWithMarketingLanguage,
     ]) {
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
