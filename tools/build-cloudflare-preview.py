@@ -2610,6 +2610,27 @@ def build_route_map() -> dict[str, str]:
     return route_map
 
 
+def update_quote_field_copy(content: str) -> str:
+    def update_form(match: re.Match[str]) -> str:
+        form = re.sub(
+            r'(>\s*)Preferred timing(\s*<input name="preferred-timing"[^>]*\bplaceholder=")[^"]*',
+            r'\1When and how often? (optional)\2Next week or twice a month',
+            match.group(0),
+        )
+        for old_placeholder in (
+            "Pets, access, current condition, preferred timing, product preferences...",
+            "Pets, current condition, preferred timing, product preferences...",
+            "Pets, access, current condition, product preferences...",
+        ):
+            form = form.replace(
+                f'<textarea name="notes" placeholder="{old_placeholder}">',
+                '<textarea name="notes" placeholder="Priority rooms, pets and cleaning requests...">',
+            )
+        return form
+
+    return re.sub(r'<form\b[^>]*action="/api/quote"[^>]*>.*?</form>', update_form, content, flags=re.DOTALL)
+
+
 def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, str]) -> str:
     source_dir = source.parent
 
@@ -2842,6 +2863,7 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
     content = content.replace("Not on this page.", "Not as a fixed coupon amount online.")
     content = content.replace("local SEO posts", "local cleaning guides")
     content = content.replace('method="post" action="#"', 'method="post" action="/api/quote"')
+    content = update_quote_field_copy(content)
     content = content.replace(
         "production-ready form markup. In this static preview, call or text (801) 604-2189 for live scheduling.",
         "Prefer to talk now? Call or text (801) 604-2189.",
