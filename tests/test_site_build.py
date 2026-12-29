@@ -716,6 +716,12 @@ class SiteBuildTests(unittest.TestCase):
             self.assertNotIn("neighborhood service-area page", page)
             self.assertNotIn("AI-search crawlers", page)
 
+    def test_pet_household_guide_is_indexable_in_production(self):
+        page = (OUTPUT / "blog/pet-friendly-home-cleaning-summit-county/index.html").read_text(encoding="utf-8")
+        self.assertIn('<meta name="robots" content="index, follow">', page)
+        self.assertNotRegex(page, r'<meta[^>]*noindex')
+        self.assertIn('https://www.sunray-cleaning.com/blog/pet-friendly-home-cleaning-summit-county/', page)
+
     def test_internal_service_mockup_is_not_published(self):
         self.assertFalse((OUTPUT / "service-section-mockups").exists())
         self.assertNotIn("/service-section-mockups/", (OUTPUT / "sitemap.xml").read_text(encoding="utf-8"))
