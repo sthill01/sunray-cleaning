@@ -1648,6 +1648,32 @@ class SiteBuildTests(unittest.TestCase):
         self.assertEqual(html.unescape(title), webpage["name"])
         self.assertEqual(description, webpage["description"])
 
+    def test_homepage_links_to_three_homeowner_guides_in_order(self):
+        homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
+        guides = re.search(
+            r'<h2>Helpful guides for local homeowners\.</h2>\s*</div>\s*<div class="blog-grid">(.*?)</div>',
+            homepage, re.DOTALL,
+        ).group(1)
+        cards = re.findall(r'<a class="blog-card" href="([^"]+)">(.*?)</a>', guides, re.DOTALL)
+        routes = [urljoin("/", href) for href, _ in cards]
+        self.assertEqual([
+            "/blog/how-to-choose-recurring-cleaning-service-park-city/",
+            "/blog/recurring-vs-deep-cleaning-which-service-need/",
+            "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/",
+        ], routes)
+        self.assertEqual(3, len(re.findall(r"<a\b", guides)))
+        self.assertEqual(3, guides.count('<span class="tag">'))
+        self.assertEqual(3, guides.count('<span class="learn">Read guide</span>'))
+        self.assertIn("fillable worksheet", cards[0][1])
+        self.assertNotIn(".pdf", guides)
+        for route in routes:
+            with self.subTest(route=route):
+                article = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+                self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', article)
+                self.assertIn('<meta name="robots" content="index, follow">', article)
+                if route == routes[0]:
+                    self.assertIn('href="/assets/recurring-cleaning-worksheet.pdf"', article)
+
     def test_homepage_service_strip_pairs_images_and_labels_in_priority_order(self):
         homepage = (OUTPUT / "index.html").read_text(encoding="utf-8")
         strip = re.search(r'<div class="service-image-strip"[^>]*>(.*?)</div>', homepage, re.DOTALL).group(1)
