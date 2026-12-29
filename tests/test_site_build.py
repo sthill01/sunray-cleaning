@@ -19,7 +19,7 @@ from urllib.parse import urljoin, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "cloudflare-preview"
 GUIDE_SCRIPT_URL = "/quote-modal.js?v=guide-contacts-1"
-QUOTE_SCRIPT_URL = "/quote-modal.js?v=quote-link-intent-1"
+QUOTE_SCRIPT_URL = "/quote-modal.js?v=quote-feedback-1"
 STYLE_URL = "/styles.css?v=visible-quote-fields-1"
 
 LIVING_ROOM_PREVIEW = "assets/job-gallery-2026-05/sun-ray-elegant-living-room-after-cleaning-05.jpg"

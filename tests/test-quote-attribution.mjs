@@ -87,6 +87,7 @@ function runPage({ url, referrer = "", localStorage = storage(), sessionStorage 
 function element(tagName) {
   return {
     tagName, attributes: {}, children: [], style: {}, value: "",
+    getClientRects() { return []; },
     setAttribute(name, value) { this.attributes[name] = value; },
     getAttribute(name) { return this.attributes[name] || null; },
     appendChild(child) { this.children.push(child); },
@@ -673,6 +674,38 @@ test("optional self-report submits separately from observed attribution and reac
   assert.equal(event.self_reported_source, "ChatGPT");
   assert.equal(event.acquisition_channel, "paid_google");
   assert.equal(event.referrer, undefined);
+});
+
+test("keyboard submissions reveal corrections and receipts, and edits retire only the receipt", async () => {
+  const form = quoteForm();
+  const success = element("div"), error = element("div");
+  const query = form.querySelector;
+  form.querySelector = key => ({ ".form-success": success, ".form-error": error })[key] ?? query(key);
+  const shown = [];
+  for (const result of [error, success]) {
+    result.getClientRects = () => [{}];
+    result.focus = () => shown.push(result);
+    result.scrollIntoView = options => assert.equal(options.block, "center");
+  }
+  let ok = false;
+  runPage({ url: "https://www.sunray-cleaning.com/contact/", forms: [form],
+    fetch: async () => ({ok, status: ok ? 200 : 422, json: async () => ({
+      ok, trackConversion: false, message: ok ? "Received" : "Correct the entry"
+    })})
+  });
+  const event = { currentTarget: form, preventDefault() {} };
+  await form.listeners.submit(event);
+  form.listeners.input(event);
+  assert.equal(error.style.display, "block");
+  ok = true;
+  await form.listeners.submit(event);
+  assert.deepEqual(shown, [error, success]);
+  assert.equal(success.style.display, "block");
+  form.listeners.change(event);
+  assert.equal(success.style.display, "none");
+  success.getClientRects = () => [];
+  await form.listeners.submit(event);
+  assert.equal(shown.length, 2);
 });
 
 test("a slow quote offers contact without interrupting the original submission", async () => {

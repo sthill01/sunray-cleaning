@@ -167,8 +167,8 @@
     if (!focusable.length) return;
     var active = document.activeElement;
     var current = focusable.indexOf(active);
-    // A focused recovery alert is just before its links in the normal tab order.
-    if (current === -1 && active && active.matches(".form-error") && modal.contains(active)) return;
+    // Let Tab move from the focused result to the adjacent actions.
+    if (current === -1 && active && (active.matches(".form-error") || active.matches(".form-success")) && modal.contains(active)) return;
     if (event.shiftKey && current <= 0) {
       event.preventDefault();
       focusable[focusable.length - 1].focus();
@@ -185,6 +185,18 @@
     if (error) error.style.display = type === "error" ? "block" : "none";
     if (type === "success" && success && message) success.textContent = message;
     if (error) error.textContent = type === "error" ? message : "";
+  }
+
+  function revealQuoteResult(result) {
+    if (!result || !result.getClientRects().length) return;
+    result.setAttribute("tabindex", "-1");
+    result.focus({ preventScroll: true });
+    result.scrollIntoView({ block: "center", behavior: "instant" });
+  }
+
+  function clearPreviousReceipt(event) {
+    var success = event.currentTarget.querySelector(".form-success");
+    if (success) success.style.display = "none";
   }
 
   function showQuoteRecovery(form, pending) {
@@ -744,6 +756,7 @@
     if ((response.status === 400 || response.status === 422) && payload && payload.ok === false &&
         typeof payload.message === "string" && payload.message.trim()) {
       setFormState(form, "error", payload.message);
+      revealQuoteResult(form.querySelector(".form-error"));
       return;
     }
     if (!response.ok || !payload || payload.ok !== true ||
@@ -762,6 +775,7 @@
     var startedAt = form.querySelector('input[name="form-started-at"]');
     if (startedAt) startedAt.value = String(Date.now());
     populateAttributionFields(form);
+    revealQuoteResult(form.querySelector(".form-success"));
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -803,6 +817,8 @@
         });
       }
       form.addEventListener("submit", handleQuoteSubmit);
+      form.addEventListener("input", clearPreviousReceipt);
+      form.addEventListener("change", clearPreviousReceipt);
     });
 
     if (!modal) return;
