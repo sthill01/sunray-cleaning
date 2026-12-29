@@ -2216,7 +2216,11 @@ def build_structured_data(content: str, route: str) -> str:
             "@id": organization_id,
             "name": "Sun Ray Cleaning Services",
             "url": absolute_url("/"),
-            "sameAs": [GOOGLE_MAPS_PROFILE_URL],
+            "sameAs": [
+                GOOGLE_MAPS_PROFILE_URL,
+                "https://www.instagram.com/sunraycleaningservices/",
+                "https://www.trustindex.io/reviews/sunray-cleaning.com",
+            ],
             "telephone": PHONE,
             "description": "Recurring house cleaning, one-time deep cleaning, private second-home cleaning, and move cleaning for Park City, Heber City, Midway, Summit County, and Wasatch County homes.",
             "areaServed": [{"@type": "Place", "name": area} for area in CORE_AREAS],

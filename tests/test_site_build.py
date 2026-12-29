@@ -307,9 +307,13 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn(f'aria-label="{rating} out of 5 average Google rating from {count} reviews"', summary)
                     self.assertIn(f"<small>({count} Google reviews)", summary)
 
-    def test_business_and_service_graphs_include_verified_park_city_neighborhoods(self):
+    def test_business_and_service_graphs_include_verified_profiles_and_park_city_neighborhoods(self):
         organization_id = "https://www.sunray-cleaning.com/#organization"
-        listing = "https://www.google.com/maps?cid=3259659054206848844"
+        profiles = [
+            "https://www.google.com/maps?cid=3259659054206848844",
+            "https://www.instagram.com/sunraycleaningservices/",
+            "https://www.trustindex.io/reviews/sunray-cleaning.com",
+        ]
         neighborhoods = {"Silver Summit UT", "Kimball Junction UT"}
         services = set()
         for entry in ET.parse(OUTPUT / "sitemap.xml").findall("{*}url"):
@@ -319,7 +323,7 @@ class SiteBuildTests(unittest.TestCase):
             with self.subTest(route=route):
                 organization, = [node for node in graph if node.get("@id") == organization_id]
                 self.assertEqual("LocalBusiness", organization["@type"])
-                self.assertEqual([listing], organization["sameAs"])
+                self.assertEqual(profiles, organization["sameAs"])
                 self.assertNotIn("HouseCleaningService", page)
                 areas = [place["name"] for place in organization["areaServed"]]
                 self.assertEqual(len(areas), len(set(areas)))
