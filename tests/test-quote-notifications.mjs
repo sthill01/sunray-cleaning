@@ -219,15 +219,22 @@ for (const path of [...handlers, {
       "Heber, weekly", "Silver Summit; cada dos semanas", "Kimball Junction monthly",
       "Park City every-other-week", "Google Ask Maps, Midway once a month",
       "Heber", "Heber City", "Park City", "Midway", "Ask Maps", "Google Ask Maps",
+      "Twice a month in Heber City", "Biweekly in Kimball Junction",
+      "Every other week in Silver Summit", "Heber City, UT, twice a month",
+      "Park City, Utah, every other week", "Google Maps, Heber City, UT, twice a month",
+      "Cada dos semanas en Midway", "Monthly in Park City UT",
+      "Heber City Utah once a month", "Biweekly in Kimball Junction,UT",
     ];
     const quoteCases = [
       ...notes.map((message, index) => ({ message, encoding: encodings[index % encodings.length] })),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
-      ...localNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, local: true }))),
+      ...localNotes.flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field, local: true })),
+      )),
     ];
-    for (const [index, { message, encoding, visitFrequency, seasonal, local }] of quoteCases.entries()) {
-      const field = seasonal || local || index % 2 === 0 ? "notes" : "message";
+    for (const [index, { message, encoding, visitFrequency, seasonal, local, field: explicitField }] of quoteCases.entries()) {
+      const field = explicitField ?? (seasonal || index % 2 === 0 ? "notes" : "message");
       const payload = {
         "first-name": "Alex Example",
         phone: "415-555-0122",
@@ -258,7 +265,7 @@ for (const path of [...handlers, {
       const response = await path.run(handler, request, env);
       assert.equal(response.status, 200, `${encoding}: ${message}`);
       const result = await response.json();
-      assert.equal(result.trackConversion, true, `${encoding}: ${message}`);
+      assert.equal(result.trackConversion, true, `${encoding} ${field}: ${message}`);
       assert.equal(result.sheetRecorded, true, message);
       assert.deepEqual(calls.map(({ url }) => url), [
         "https://api.resend.com/emails",
@@ -333,13 +340,22 @@ for (const path of [...handlers, {
       [{ notes: "Ask Maps, Midway, twice a month. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Ask Maps promotion" }, "message_not_english_or_spanish"],
       [{ notes: "West Heber City, twice a month" }, "message_not_english_or_spanish"],
+      [{ notes: "Heber City, Idaho, twice a month" }, "message_not_english_or_spanish"],
+      [{ message: "Twice a month in Heber City CO" }, "message_not_english_or_spanish"],
+      [{ notes: "UT" }, "message_not_english_or_spanish"],
+      [{ message: "Utah, twice a month" }, "message_not_english_or_spanish"],
+      [{ message: "Twice a month in Boston" }, "message_not_english_or_spanish"],
+      [{ notes: "Biweekly in Heber City, UT, Midway" }, "message_not_english_or_spanish"],
+      [{ message: "Google Maps, twice a month in Heber City, UT. 2 dogs." }, "message_not_english_or_spanish"],
+      [{ notes: "Twice a month in Heber City, UT. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ message: "Heber City, UT sponsored placement, twice a month" }, "message_not_english_or_spanish"],
       [{ notes: "Heber City, twice a month", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
       [{ notes: "Park City, every other week", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
       [{ notes: "Ask Maps, Kimball Junction, twice a month", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Midway, twice a month", message: "We offer digital marketing and lead generation.", "service-area": "Boston" }, "non_local_marketing"],
     ];
     for (const [fields, reason] of blocked) {
-      const description = `${reason}: ${fields.notes}`;
+      const description = `${reason}: ${fields.notes ?? fields.message}`;
       calls.length = 0;
       const response = await path.run(handler, makeRequest({
         "first-name": "Alex Example",

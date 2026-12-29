@@ -131,9 +131,10 @@ const SEASONAL_MONTH_RANGE = `(?:(?:from|de) )?${MONTH_RANGE_NAME} (?:through|to
 const ENGLISH_SEASON = "(?:(?:only )?(?:during|in) (?:the )?|the )?(?:ski season|(?:winter|spring|summer|fall|autumn)(?: months| season)?)(?: only)?";
 const SPANISH_SEASON = "(?:(?:solo|sólo) )?(?:(?:en|durante) (?:el |la )?)?(?:temporada de esqu[ií]|(?:temporada de )?(?:invierno|primavera|verano|otoño))";
 const SEASONAL_FREQUENCY = `(?:weekly|monthly|every week|semanal|mensual|cada semana|${ALTERNATE_WEEKS}|${MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_MONTHLY_VISITS})`;
-const LOCAL_PLACE = "(?:silver summit|kimball junction|heber(?: city)?|park city|midway)";
+const LOCAL_PLACE = "(?:silver summit|kimball junction|heber(?: city)?|park city|midway)(?:(?:, ?| )(?:ut|utah))?";
 const LOCAL_PLACE_NOTE = new RegExp(`^${LOCAL_PLACE}$`);
-const LOCAL_PLACE_WITH_SUFFIX = new RegExp(`^(${LOCAL_PLACE}) (.+)$`);
+const LOCAL_PLACE_FIRST = new RegExp(`^(?<place>${LOCAL_PLACE}) (?<schedule>.+)$`);
+const LOCAL_SCHEDULE_FIRST = new RegExp(`^(?<schedule>.+) (?:in|en) (?<place>${LOCAL_PLACE})$`);
 const RECURRING_SCHEDULE_NOTE = new RegExp(`^${SEASONAL_FREQUENCY}$`);
 const PET_COUNT = "(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)";
 const PET_DESCRIPTION = "(?:(?:indoor|outdoor|small|medium|large) )?(?:dogs?|cats?)";
@@ -177,16 +178,17 @@ function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
   if (DISCOVERY_NOTE.test(note) || LOCAL_PLACE_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
 
-  // Keep a comma before an alternative inside its fragment so only the cadence patterns can accept it.
+  // Keep commas before a cadence alternative or a Utah suffix within their fragment.
   const fragments = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
     .replace(MONTH_RANGE_MARKS, (_, first, connector, last) => `${first} ${connector || "to"} ${last}`)
-    .replace(/,\s*(?=starting )/g, " ").split(/,(?!\s*(?:or|o) )|;|\.(?=\s)/)
+    .replace(/,\s*(?=starting )/g, " ").split(/,(?!\s*(?:(?:or|o) |(?:ut|utah)(?= |[.;,]|$)))|;|\.(?=\s)/)
     .flatMap((fragment) => {
-      const attached = LOCAL_PLACE_WITH_SUFFIX.exec(fragment.trim());
+      const trimmed = fragment.trim();
+      const attached = LOCAL_PLACE_FIRST.exec(trimmed) || LOCAL_SCHEDULE_FIRST.exec(trimmed);
       if (!attached) return [fragment];
-      const schedule = attached[2].replace(/[-–—]+/g, " ").replace(/\s+/g, " ").trim();
+      const schedule = attached.groups.schedule.replace(/[-–—]+/g, " ").replace(/\s+/g, " ").trim();
       // Count the place and an attached schedule separately against the same limit.
-      return RECURRING_SCHEDULE_NOTE.test(schedule) ? [attached[1], schedule] : [fragment];
+      return RECURRING_SCHEDULE_NOTE.test(schedule) ? [attached.groups.place, schedule] : [fragment];
     });
   if (fragments.length > 3) return false;
 
