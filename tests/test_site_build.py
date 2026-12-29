@@ -63,14 +63,14 @@ class SiteBuildTests(unittest.TestCase):
                 **local_areas,
                 "deep cleaning": "/services/deep-cleaning/",
                 "recurring cleaning": "/services/recurring-cleaning/",
-                "request a quote online": "/contact/",
+                "Request a pre-fall cleaning quote": "/contact/#quote-form",
             },
             "winter-entryway-floor-care-ice-melt-park-city-heber": {
                 **local_areas,
                 "Kimball Junction": "/service-location/kimball-junction/",
                 "recurring cleaning": "/services/recurring-cleaning/",
                 "deep-cleaning quote": "/services/deep-cleaning/",
-                "request a residential cleaning quote": "/contact/",
+                "Request a residential cleaning quote": "/contact/#quote-form",
             },
         }
         for slug, expected in guides.items():
@@ -84,7 +84,7 @@ class SiteBuildTests(unittest.TestCase):
                 with self.subTest(route=route, label=label):
                     destinations = [href for href, text in links if text == label]
                     self.assertTrue(destinations)
-                    self.assertTrue((OUTPUT / target.strip("/") / "index.html").is_file())
+                    self.assertTrue((OUTPUT / urlsplit(target).path.strip("/") / "index.html").is_file())
                     for href in destinations:
                         for origin in ("https://sunray-cleaning.com", "https://www.sunray-cleaning.com"):
                             self.assertEqual(origin + target, urljoin(origin + route, href))
@@ -325,6 +325,23 @@ class SiteBuildTests(unittest.TestCase):
             if path.is_file() and path != OUTPUT / filename and path.suffix in {".html", ".xml", ".txt", ".json", ".md"}:
                 with self.subTest(output=path.relative_to(OUTPUT)):
                     self.assertTrue(marker not in path.read_bytes(), "Another public file references the IndexNow marker")
+
+    def test_cleaning_guides_offer_call_and_text_outside_the_quote_form(self):
+        for slug in (
+            "behind-the-scenes-first-clean-what-to-expect-park-city-heber",
+            "fall-cleaning-checklist-before-first-snow-park-city-heber",
+            "move-in-move-out-cleaning-park-city-heber-valley",
+            "pre-fall-cleaning-plan-park-city-heber-midway",
+            "summer-dust-pollen-smoke-cleaning-tips-park-city",
+            "winter-entryway-floor-care-ice-melt-park-city-heber",
+        ):
+            with self.subTest(slug=slug):
+                page = (OUTPUT / "blog" / slug / "index.html").read_text(encoding="utf-8")
+                self.assertIn('href="/styles.css?', page)
+                article = re.search(r"<article\b[^>]*>(.*?)</article>", page, re.DOTALL)[1]
+                self.assertIn('href="tel:+18016042189">Call (801) 604-2189</a>', article)
+                self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', article)
+                self.assertIn('/contact/#quote-form"', article)
 
     def test_sitemap_dates_are_limited_to_verified_page_snapshots(self):
         ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -2234,8 +2251,8 @@ class SiteBuildTests(unittest.TestCase):
         ):
             with self.subTest(article=slug):
                 page = (OUTPUT / "blog" / slug / "index.html").read_text(encoding="utf-8")
-                self.assertIn('<a href="tel:+18016042189">(801) 604-2189</a>', page)
-                self.assertIn('<a href="../../contact/#quote-form">Request a cleaning quote</a>', page)
+                self.assertIn('<a class="button button-outline" href="tel:+18016042189">Call (801) 604-2189</a>', page)
+                self.assertIn('<a class="button button-yellow" href="../../contact/#quote-form">Request a cleaning quote</a>', page)
                 self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/blog/{slug}/">', page)
         contact = (OUTPUT / "contact" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="quote-form"', contact)
