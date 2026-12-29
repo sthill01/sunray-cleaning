@@ -21,6 +21,18 @@ OUTPUT = ROOT / "cloudflare-preview"
 QUOTE_SCRIPT_URL = "/quote-modal.js?v=visible-quote-fields-1"
 STYLE_URL = "/styles.css?v=visible-quote-fields-1"
 
+LIVING_ROOM_PREVIEW = "assets/job-gallery-2026-05/sun-ray-elegant-living-room-after-cleaning-05.jpg"
+WHITE_KITCHEN_PREVIEW = "assets/job-gallery-2026-05/sun-ray-white-kitchen-after-cleaning-32.jpg"
+EXPECTED_LINK_PREVIEW_ASSETS = {
+    "index.html": LIVING_ROOM_PREVIEW,
+    "services/recurring-cleaning/index.html": LIVING_ROOM_PREVIEW,
+    "service-location/park-city/index.html": LIVING_ROOM_PREVIEW,
+    "contact/index.html": LIVING_ROOM_PREVIEW,
+    "service-location/kimball-junction/index.html": WHITE_KITCHEN_PREVIEW,
+    "service-location/heber-valley/index.html": WHITE_KITCHEN_PREVIEW,
+    "blog/how-to-choose-recurring-cleaning-service-park-city/index.html": WHITE_KITCHEN_PREVIEW,
+}
+
 
 class SiteBuildTests(unittest.TestCase):
     @classmethod
@@ -61,6 +73,49 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertNotRegex(links[0], r'\b(?:target|download|data-open-quote)\b')
                 self.assertIn("The worksheet doesn’t send a quote request.", page)
                 self.assertLess(page.index(comparison_heading), page.index(links[0]))
+
+    def test_link_preview_photos_match_the_seven_approved_pages(self):
+        base = "https://www.sunray-cleaning.com"
+        alt_text = {
+            LIVING_ROOM_PREVIEW: "Gray sectional sofa and wood coffee table with seasonal greenery",
+            WHITE_KITCHEN_PREVIEW: "White kitchen with a clear island and stainless steel appliances",
+        }
+        seen = set()
+        for path in OUTPUT.rglob("*.html"):
+            relative = path.relative_to(OUTPUT).as_posix()
+            page = path.read_text(encoding="utf-8")
+            head, _, body = page.partition("</head>")
+            tags = re.findall(r'<meta (?:property|name)="([^"]+)" content="([^"]*)">', head)
+            asset = EXPECTED_LINK_PREVIEW_ASSETS.get(relative)
+            with self.subTest(page=relative):
+                if asset is None:
+                    self.assertFalse(any(value.endswith(tuple(alt_text)) for name, value in tags if name in {"og:image", "twitter:image"}))
+                    continue
+                seen.add(relative)
+                canonical = base + "/" + relative.removesuffix("index.html")
+                self.assertIn(f'<link rel="canonical" href="{canonical}">', head)
+                image_url = f"{base}/{asset}"
+                expected = {
+                    "og:url": canonical,
+                    "og:image": image_url,
+                    "og:image:width": "1800",
+                    "og:image:height": "1350",
+                    "og:image:type": "image/jpeg",
+                    "og:image:alt": alt_text[asset],
+                    "twitter:card": "summary_large_image",
+                    "twitter:image": image_url,
+                    "twitter:image:alt": alt_text[asset],
+                }
+                for name, value in expected.items():
+                    self.assertEqual([value], [html.unescape(content) for key, content in tags if key == name], name)
+                for name in ("og:title", "og:description", "og:type"):
+                    self.assertEqual(1, sum(key == name for key, _ in tags), name)
+                schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.DOTALL)
+                graph = json.loads(schema.group(1))["@graph"]
+                web_page = next(item for item in graph if item.get("@id") == canonical + "#webpage")
+                self.assertEqual({"@type": "ImageObject", "url": image_url}, web_page["primaryImageOfPage"])
+                self.assertRegex(body, rf'<img\b[^>]*src="/{re.escape(asset)}"')
+        self.assertEqual(set(EXPECTED_LINK_PREVIEW_ASSETS), seen)
 
     def test_custom_404_is_noindex_and_not_in_sitemap(self):
         not_found = (OUTPUT / "404.html").read_text(encoding="utf-8")
@@ -1565,10 +1620,12 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual(set(cards), {item["contentUrl"].removeprefix("https://www.sunray-cleaning.com/") for item in photos})
                 page_schema = next((item for item in graph if item.get("@id", "").endswith("#webpage")), {})
                 if photos:
-                    self.assertEqual(photos[0]["contentUrl"], page_schema["primaryImageOfPage"]["url"])
                     self.assertEqual([{"@id": photo["@id"]} for photo in photos], page_schema["image"])
-                else:
-                    self.assertNotIn("primaryImageOfPage", page_schema)
+                if path.relative_to(OUTPUT).as_posix() not in EXPECTED_LINK_PREVIEW_ASSETS:
+                    if photos:
+                        self.assertEqual(photos[0]["contentUrl"], page_schema["primaryImageOfPage"]["url"])
+                    else:
+                        self.assertNotIn("primaryImageOfPage", page_schema)
                 for item in photos:
                     asset = item["contentUrl"].removeprefix("https://www.sunray-cleaning.com/")
                     row = cards[asset]
