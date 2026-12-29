@@ -712,6 +712,7 @@ class SiteBuildTests(unittest.TestCase):
             self.assertLess(hero.index("data-quote-recurring"), hero.index("data-quote-deep-clean"))
             self.assertGreaterEqual(hero.count("../../contact/#quote-form"), 2)
             self.assertIn(topic, page)
+            self.assertIn(".page-hero .hero-actions .button { width: 100%; max-width: none; min-height: 48px", page)
             self.assertNotIn("neighborhood service-area page", page)
             self.assertNotIn("AI-search crawlers", page)
 

@@ -2544,7 +2544,28 @@ def build_structured_data(content: str, route: str, primary_image_url: str) -> s
     return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "</script>"
 
 
+SUMMIT_QUOTE_LAYOUT = """
+  <style>
+    .page-hero h1 { font-size: clamp(1.875rem, 4vw, 3.5rem); }
+    .quote-form :is(input, select, textarea) { font-size: 1rem; }
+    @media (max-width: 680px) {
+      .utility-bar .container > span, .page-hero .eyebrow { display: none; }
+      .utility-bar .utility-contact-actions a { min-height: 44px; }
+      .page-hero { padding-top: 12px; }
+      .page-hero .breadcrumb { margin-bottom: 8px; }
+      .page-hero h1 { margin-bottom: 10px; }
+      .page-hero .lead { font-size: 1rem; line-height: 1.45; margin-bottom: 12px; }
+      .page-hero .hero-actions { margin-top: 0; gap: 8px; }
+      .page-hero .hero-actions .button { width: 100%; max-width: none; min-height: 48px; padding: 10px 12px; }
+      .site-header .header-actions .button { padding: 8px; min-height: 44px; }
+    }
+  </style>
+"""
+
+
 def inject_seo_enhancements(content: str, route: str, route_map: dict[str, str]) -> str:
+    if route in {"/service-location/jeremy-ranch/", "/service-location/pinebrook/", "/service-location/oakley/"}:
+        content = content.replace("</head>", SUMMIT_QUOTE_LAYOUT + "</head>", 1)
     canonical = f'<link rel="canonical" href="{html.escape(absolute_url(route))}">'
     llms = '<link rel="alternate" type="text/markdown" href="/llms.txt" title="Sun Ray Cleaning LLM summary">'
     if 'rel="canonical"' not in content:
