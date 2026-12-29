@@ -886,6 +886,8 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('<a class="button button-yellow" href="#quote-form">Get a quote</a>', page)
         self.assertIn('<a href="#quote-form">Get a quote</a>', page)
         self.assertIn('href="sms:+18016042189">Text for pricing</a>', page)
+        self.assertIn('<a class="button button-outline" href="sms:+18016042189">Text (801) 604-2189</a>', form)
+        self.assertNotIn(">Text instead</a>", form)
         footer = page.split('<footer class="site-footer">', 1)[1].split("</footer>", 1)[0]
         for destination in ("gallery", "reviews", "specials", "discounts"):
             self.assertIn(f'href="../{destination}/"', footer)
@@ -908,6 +910,32 @@ class SiteBuildTests(unittest.TestCase):
         self.assertLess(page.index("<h1>Recurring cleaning quotes</h1>"), page.index(form))
         self.assertLess(page.index(form), page.index('class="page-hero-media"'))
         self.assertLess(page.index(form), page.index('class="section trustindex-feature-band"'))
+
+    def test_existing_utility_bars_offer_separate_call_and_text_links(self):
+        source_bars = re.compile(r'<div class="utility-bar"><div class="container"><span>.*?</span>'
+                                 r'<a href="tel:\+18016042189">Call or text \(801\) 604-2189</a>', re.DOTALL)
+        actions = (
+            '<div class="utility-contact-actions">'
+            '<a href="tel:+18016042189">Call (801) 604-2189</a>'
+            '<a href="sms:+18016042189" aria-label="Text us at (801) 604-2189">Text us</a>'
+            '</div>'
+        )
+        builder = runpy.run_path(str(ROOT / "tools" / "build-cloudflare-preview.py"))
+        action_count = 0
+        for source, route in builder["build_route_map"]().items():
+            output = builder["output_path_for"](route)
+            if not output.is_file():
+                continue
+            with self.subTest(route=route):
+                page = output.read_text(encoding="utf-8")
+                expected = bool(source_bars.search((ROOT / source).read_text(encoding="utf-8-sig")))
+                self.assertEqual(int(expected), page.count(actions))
+                self.assertEqual(int(expected), page.count(".utility-contact-actions a:focus-visible"))
+                if expected:
+                    self.assertIn(actions + '\n<div class="utility-review-badge"', page)
+                    self.assertNotRegex(page, source_bars)
+                action_count += expected
+        self.assertGreater(action_count, 0)
 
     def test_red_ledges_prioritizes_recurring_cleaning_and_separates_the_first_visit(self):
         route = "/service-location/red-ledges/"

@@ -2005,16 +2005,31 @@ def inject_footer_trust_badge(content: str) -> str:
     )
 
 
-def inject_utility_trust_badge(content: str) -> str:
+def enhance_utility_bar(content: str) -> str:
     if "utility-trustindex-badge" in content:
         return content
-    return re.sub(
-        r'(<div class="utility-bar"><div class="container"><span>.*?</span><a href="tel:\+18016042189">Call or text \(801\) 604-2189</a>)(</div></div>)',
-        lambda match: match.group(1) + build_ribbon_trust_badge() + match.group(2),
+    actions = (
+        '<div class="utility-contact-actions">'
+        f'<a href="tel:{PHONE}">Call {PHONE_DISPLAY}</a>'
+        f'<a href="sms:{PHONE}" aria-label="Text us at {PHONE_DISPLAY}">Text us</a>'
+        '</div>'
+    )
+    content, count = re.subn(
+        r'(<div class="utility-bar"><div class="container"><span>.*?</span>)'
+        fr'<a href="tel:{re.escape(PHONE)}">Call or text {re.escape(PHONE_DISPLAY)}</a>(</div></div>)',
+        lambda match: match.group(1) + actions + build_ribbon_trust_badge() + match.group(2),
         content,
         count=1,
         flags=re.IGNORECASE | re.DOTALL,
     )
+    if not count:
+        return content
+    return content.replace("</head>", """  <style>
+    .utility-contact-actions { display: inline-flex; align-items: center; gap: 12px; flex: none; }
+    .utility-contact-actions a { display: inline-flex; align-items: center; min-height: 28px; text-decoration: underline; }
+    .utility-contact-actions a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  </style>
+</head>""", 1)
 
 
 def inject_prominent_trust_section(content: str, route: str) -> str:
@@ -2032,7 +2047,7 @@ def inject_prominent_trust_section(content: str, route: str) -> str:
 def inject_trustindex_enhancements(content: str, route: str) -> str:
     if route == "/reviews/":
         content = content.replace('<div data-sunray-full-reviews></div>', build_full_reviews_section(route))
-    content = inject_utility_trust_badge(content)
+    content = enhance_utility_bar(content)
     content = inject_hero_review_badge(content)
     content = inject_prominent_trust_section(content, route)
     content = inject_quote_form_trustmarks(content)
