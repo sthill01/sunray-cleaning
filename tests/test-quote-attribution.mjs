@@ -847,3 +847,25 @@ test("Google AI self-report is optional and leaves observed Google attribution i
     assert.equal(events[0].acquisition_channel, channel);
   }
 });
+
+test("quote clicks require a direct quote action and omit private URL details", () => {
+  const page = runPage({ url: "https://www.sunray-cleaning.com/blog/example/?note=private#private" });
+  function click(textContent, href, modal = false) {
+    const link = {
+      tagName: "A", textContent, closest: () => null,
+      getAttribute: key => key === "href" ? href : null,
+      hasAttribute: key => modal && key === "data-open-quote",
+    };
+    page.click({ closest: () => link });
+  }
+  click("Recurring cleaning schedule", "../../services/recurring-cleaning/");
+  click("Contact", "../../contact/");
+  click("Get a quote", "https://example.org/contact/");
+  click("Quote worksheet", "/blog/compare/");
+  click("Get a cleaning quote", "../../contact/?note=private#private");
+  click("Get a Quote", "/contact/");
+  click("Contact", "#quote-form");
+  click("Both prices", "#", true);
+  assert.deepEqual(page.dataLayer.map(e => e.event), Array(4).fill("sunray_quote_cta_click"));
+  assert.doesNotMatch(JSON.stringify(page.dataLayer), /private/);
+});

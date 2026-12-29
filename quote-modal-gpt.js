@@ -604,8 +604,14 @@
 
     if (href.indexOf("tel:") === 0) return "call";
     if (href.indexOf("sms:") === 0) return "text";
-    if (element.hasAttribute("data-open-quote") || href.indexOf("quote-form") !== -1) return "quote";
-    if (/get (a )?quote|request.*quote|free quote|quote request|book.*clean|schedule/.test(text)) return "quote";
+    if (element.hasAttribute("data-open-quote") || href === "#quote-form") return "quote";
+    if (!href || !/\bquote\b/.test(text)) return "";
+    try {
+      var target = new URL(element.getAttribute("href"), window.location.href);
+      if (target.origin === window.location.origin && /^\/contact\/?$/.test(target.pathname)) return "quote";
+    } catch (_) {
+      return "";
+    }
 
     return "";
   }
@@ -629,9 +635,9 @@
     pushTrackingEvent(ctaEventNames[ctaType], {
       cta_type: ctaType,
       cta_text: cleanText(element),
-      cta_url: element.getAttribute("href") || "",
+      cta_url: (element.getAttribute("href") || "").split("?")[0].split("#")[0],
       cta_section: getSectionLabel(element),
-      page_location: window.location.href,
+      page_location: window.location.origin + window.location.pathname,
       page_title: document.title,
       conversion_value: 1,
       currency: "USD",
