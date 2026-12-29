@@ -805,7 +805,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertRegex(stacked, r'\.quote-modal \.field :is\(input, select, textarea\)\s*\{\s*font-size: max\(16px, 1rem\);')
         self.assertRegex(stacked, r'\.quote-modal \.field-grid\s*\{\s*grid-template-columns: minmax\(0, 1fr\);')
 
-        for route in ("contact", "service-location/park-city", "service-location/kimball-junction"):
+        for route in ("service-location/park-city", "service-location/kimball-junction"):
             page = (OUTPUT / route / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'href="{STYLE_URL}"', page)
             modal = page.split('<div class="modal-backdrop" data-quote-modal', 1)[1]
@@ -840,6 +840,50 @@ class SiteBuildTests(unittest.TestCase):
         self.assertRegex(styles, r'\.nav-toggle\s*\{[^}]*width: 44px;\s*height: 44px;')
         self.assertRegex(styles, r'\.nav-links\s*\{[^}]*max-height:[^;]*100svh[^;]*;\s*overflow-y: auto;')
         self.assertRegex(styles, r'\.header-actions,\s*\.nav-row > \.button\s*\{\s*justify-self: end;')
+
+    def test_contact_uses_one_inline_quote_form_and_fragment_links(self):
+        page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
+        forms = re.findall(r'<form class="quote-form"[^>]*>.*?</form>', page, re.DOTALL)
+        self.assertEqual(1, len(forms))
+        form = forms[0]
+        self.assertIn('method="post" action="/api/quote"', form)
+        self.assertEqual(1, page.count('id="quote-form"'))
+        self.assertIn('<div class="quote-form-card" id="quote-form" tabindex="-1">', page)
+        self.assertNotIn("data-quote-modal", page)
+        self.assertNotIn("data-open-quote", page)
+        self.assertNotIn("quote-modal-title", page)
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        self.assertIn(f'href="{STYLE_URL}"', page)
+
+        hrefs = re.findall(r'<a\b[^>]*href="([^"]+)"', page)
+        local_quote_links = [href for href in hrefs if urljoin("/contact/", href) in {"/contact/", "/contact/#quote-form"}]
+        self.assertEqual(["#quote-form"] * 3, local_quote_links)
+        self.assertIn('<a href="#quote-form" aria-current="page">Contact</a>', page)
+        self.assertIn('<a class="button button-yellow" href="#quote-form">Get a quote</a>', page)
+        self.assertIn('<a href="#quote-form">Get a quote</a>', page)
+        self.assertIn('href="sms:+18016042189">Text for pricing</a>', page)
+        footer = page.split('<footer class="site-footer">', 1)[1].split("</footer>", 1)[0]
+        for destination in ("gallery", "reviews", "specials", "discounts"):
+            self.assertIn(f'href="../{destination}/"', footer)
+
+        field_names = re.findall(r'<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"', form)
+        self.assertEqual(["first-name", "phone", "email", "service-area", "service-type",
+                          "home-size", "preferred-timing", "notes"], field_names)
+        self.assertIn('name="first-name" type="text" autocomplete="given-name" required', form)
+        self.assertIn('name="phone" type="tel" autocomplete="tel" required', form)
+        self.assertIn('name="home-size" type="text" required', form)
+        self.assertIn('name="service-area" type="text" required', form)
+        self.assertIn('<select name="service-type" required>', form)
+        self.assertEqual(
+            ["Choose one", "Recurring cleaning", "Deep clean", "Deep + recurring cleaning",
+             "Private second-home cleaning", "Move-in / move-out", "Not sure yet"],
+            re.findall(r"<option[^>]*>([^<]+)</option>", form),
+        )
+        self.assertIn("Leave entry codes and travel details off the form.", form)
+        self.assertIn('class="quote-trustmark"', form)
+        self.assertLess(page.index("<h1>Recurring cleaning quotes</h1>"), page.index(form))
+        self.assertLess(page.index(form), page.index('class="page-hero-media"'))
+        self.assertLess(page.index(form), page.index('class="section trustindex-feature-band"'))
 
     def test_red_ledges_prioritizes_recurring_cleaning_and_separates_the_first_visit(self):
         route = "/service-location/red-ledges/"
