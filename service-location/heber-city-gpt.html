@@ -25,6 +25,9 @@
       text-decoration: underline;
     }
 
+    .heber-quote-help { color: var(--navy); margin-bottom: 8px; }
+    .heber-quote-help summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .heber-quote-help p { margin: 0 0 12px; line-height: 1.5; }
     @media (max-width: 680px) {
       .page-hero { padding-top: 22px; }
       .page-hero .lead { margin-bottom: 12px; }
@@ -54,6 +57,12 @@
           <a class="button button-outline" href="sms:+18016042189">Text (801) 604-2189</a>
         </div>
         <p><a href="#combined-cleaning-prices">See how to request both prices</a></p>
+        <details class="heber-quote-help" lang="es">
+          <summary>¿Busca limpieza de casas en Heber City?</summary>
+          <p>Puede pedir una cotización por escrito en español para una limpieza semanal, cada dos semanas o mensual. Si también quiere una limpieza profunda inicial, pida los dos precios por separado.</p>
+          <p>Por ejemplo, “Quisiera una limpieza cada dos semanas en Heber City. Mi casa tiene tres habitaciones y dos baños. Me interesa sobre todo la cocina.”</p>
+          <a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote data-quote-recurring>Pedir cotización para visitas regulares</a>
+        </details>
       </div>
       <div class="page-hero-media"><img src="../assets/sun-ray-cleaning-team-at-work-kitchen-28.jpg" alt="Heber City residential kitchen cleaned by Sun Ray Cleaning Services" width="2200" height="1650" fetchpriority="high"></div>
     </div>
@@ -149,6 +158,13 @@
         </ul>
       </aside>
       <div class="quote-modal-form">
+        <details class="heber-quote-help" lang="es">
+          <summary tabindex="0">Ayuda en español</summary>
+          <p>Escriba su nombre en <strong lang="en">First name</strong>, su teléfono en <strong lang="en">Phone</strong> y la ciudad o el vecindario de la casa en <strong lang="en">City or neighborhood</strong>. En <strong lang="en">Home size</strong>, indique cuántas habitaciones y baños tiene.</p>
+          <p>En <strong lang="en">Service type</strong>, elija <strong lang="en">Recurring cleaning</strong> para visitas regulares, <strong lang="en">Deep clean</strong> para una sola limpieza profunda o <strong lang="en">Deep + recurring cleaning</strong> para ambas.</p>
+          <p>En <strong lang="en">When and how often?</strong>, indique la frecuencia. En <strong lang="en">Notes</strong>, escriba sus prioridades en español. Omita la dirección exacta y los códigos de acceso.</p>
+          <p>Pulse <strong lang="en">Request my quote</strong> para enviar la solicitud. La cita se confirma por separado.</p>
+        </details>
         <form class="quote-form" name="Sun Ray GPT Quote Request" data-name="Sun Ray GPT Quote Request" method="post" action="#">
           <div class="field-grid">
             <label class="field">First name<input name="first-name" type="text" autocomplete="given-name" required placeholder="Jane"></label>
