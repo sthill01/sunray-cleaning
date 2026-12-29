@@ -194,7 +194,7 @@ test("quote dialog wraps visible controls and reopens at the first fields", () =
   assert.equal(page.activeElement, close);
 });
 
-function quoteIntentPage(initialService = "", initialNotes = "", recurringOnly = false) {
+function quoteIntentPage(initialService = "", initialNotes = "", recurringOnly = false, legacy = false) {
   const form = quoteForm();
   function field(name, value) {
     const fieldListeners = {};
@@ -210,6 +210,8 @@ function quoteIntentPage(initialService = "", initialNotes = "", recurringOnly =
     return result;
   }
   const service = field("service-type", initialService);
+  service.options = ["", "Recurring cleaning", "Deep clean", "Move-in / move-out"].map((value) => ({ value }));
+  if (!legacy) service.options.push({ value: "Deep + recurring cleaning" });
   const notes = field("notes", initialNotes);
   const homeSize = field("home-size", "");
   function trigger(intentAttribute) {
@@ -250,7 +252,7 @@ test("all four quote intents replace only automatic defaults on every transition
     [page.ordinary, ["", ""]],
     [page.recurring, ["Recurring cleaning", ""]],
     [page.deep, ["Deep clean", ""]],
-    [page.both, ["Recurring cleaning", bothPricesNotes]],
+    [page.both, ["Deep + recurring cleaning", bothPricesNotes]],
   ];
   for (const [from, start] of intents) {
     for (const [to, finish] of intents) {
@@ -293,16 +295,16 @@ test("both-prices link fills only blank untouched fields and clears its defaults
   page.close();
   page.both.click();
   page.both.click();
-  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+  assert.deepEqual(page.values(), ["Deep + recurring cleaning", bothPricesNotes]);
   page.close();
   page.both.click();
-  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+  assert.deepEqual(page.values(), ["Deep + recurring cleaning", bothPricesNotes]);
   page.close();
   page.ordinary.click();
   assert.deepEqual(page.values(), ["", ""]);
   page.close();
   page.both.click();
-  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+  assert.deepEqual(page.values(), ["Deep + recurring cleaning", bothPricesNotes]);
 });
 
 test("both-prices intent preserves pre-existing edits and intentionally cleared fields", () => {
@@ -317,7 +319,7 @@ test("both-prices intent preserves pre-existing edits and intentionally cleared 
     page[field].edit("");
     page.close();
     page.both.click();
-    assert.deepEqual(page.values(), field === "notes" ? ["Recurring cleaning", ""] : ["", ""]);
+    assert.deepEqual(page.values(), field === "notes" ? ["Deep + recurring cleaning", ""] : ["", ""]);
   }
 });
 
@@ -327,7 +329,7 @@ test("editing only Notes survives reopening the combined request and ordinary op
   page.notes.edit("Please quote the kitchen first, then regular upkeep.");
   page.close();
   page.both.click();
-  assert.deepEqual(page.values(), ["Recurring cleaning", "Please quote the kitchen first, then regular upkeep."]);
+  assert.deepEqual(page.values(), ["Deep + recurring cleaning", "Please quote the kitchen first, then regular upkeep."]);
   page.close();
   page.ordinary.click();
   assert.deepEqual(page.values(), ["", "Please quote the kitchen first, then regular upkeep."]);
@@ -337,22 +339,40 @@ test("editing only Notes survives reopening the combined request and ordinary op
 });
 
 test("changing service removes only untouched automatic Notes and preserves customer edits", () => {
+  for (const service of ["Recurring cleaning", "Deep clean", "Move-in / move-out", ""]) {
+    const page = quoteIntentPage();
+    page.both.click();
+    page.service.edit(service, "change");
+    assert.deepEqual(page.values(), [service, ""]);
+    page.close();
+    page.both.click();
+    assert.deepEqual(page.values(), [service, ""]);
+  }
   const page = quoteIntentPage();
   page.both.click();
-  page.service.edit("Deep clean", "change");
-  assert.deepEqual(page.values(), ["Deep clean", ""]);
+  page.notes.edit("Please clean the kitchen.");
+  page.service.edit("Recurring cleaning");
+  assert.deepEqual(page.values(), ["Recurring cleaning", "Please clean the kitchen."]);
   page.close();
   page.ordinary.click();
-  assert.deepEqual(page.values(), ["Deep clean", ""]);
-  page.close();
+  assert.deepEqual(page.values(), ["Recurring cleaning", "Please clean the kitchen."]);
   page.reset();
   page.both.click();
-  page.notes.edit("Please clean the kitchen.");
-  page.service.edit("Deep clean");
-  assert.deepEqual(page.values(), ["Deep clean", "Please clean the kitchen."]);
+  assert.deepEqual(page.values(), ["Deep + recurring cleaning", bothPricesNotes]);
+});
+
+test("combined quote falls back to recurring and a note on a legacy selector", () => {
+  const page = quoteIntentPage("", "", false, true);
+  page.both.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
   page.close();
-  page.ordinary.click();
-  assert.deepEqual(page.values(), ["Deep clean", "Please clean the kitchen."]);
+  page.recurring.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", ""]);
+  page.close();
+  page.both.click();
+  assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
+  page.service.edit("Deep clean");
+  assert.deepEqual(page.values(), ["Deep clean", ""]);
   page.reset();
   page.both.click();
   assert.deepEqual(page.values(), ["Recurring cleaning", bothPricesNotes]);
@@ -364,10 +384,10 @@ test("deep-clean links replace only automatic defaults when switching quote inte
   for (const [trigger, expected] of [
     [page.deep, ["Deep clean", ""]],
     [page.deep, ["Deep clean", ""]],
-    [page.both, ["Recurring cleaning", bothPricesNotes]],
+    [page.both, ["Deep + recurring cleaning", bothPricesNotes]],
     [page.deep, ["Deep clean", ""]],
     [page.ordinary, ["", ""]],
-    [page.both, ["Recurring cleaning", bothPricesNotes]],
+    [page.both, ["Deep + recurring cleaning", bothPricesNotes]],
     [page.ordinary, ["", ""]],
   ]) {
     trigger.click();

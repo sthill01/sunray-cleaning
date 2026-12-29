@@ -323,6 +323,30 @@ class SiteBuildTests(unittest.TestCase):
             with self.subTest(page=path):
                 self.assertEqual(expected_options, options)
 
+    def test_combined_quote_links_have_the_combined_option_in_their_modal(self):
+        combined_pages = []
+        for path in OUTPUT.rglob("*.html"):
+            page = path.read_text(encoding="utf-8")
+            if "data-quote-both-prices" not in page:
+                continue
+            combined_pages.append(path)
+            with self.subTest(page=path.relative_to(OUTPUT)):
+                _, modal, markup = page.partition('<div class="modal-backdrop" data-quote-modal')
+                self.assertTrue(modal)
+                form = re.search(r'<form class="quote-form"[^>]*>.*?</form>', markup, re.DOTALL)
+                self.assertIsNotNone(form)
+                selector = re.search(r'<select[^>]*name="service-type"[^>]*>(.*?)</select>', form[0], re.DOTALL)
+                self.assertIsNotNone(selector)
+                self.assertEqual(1, selector[1].count("<option>Deep + recurring cleaning</option>"))
+                self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+                copy = " ".join(html.unescape(re.sub(r"<[^>]+>", "", page)).split())
+                self.assertNotRegex(copy, r"\bRecurring cleaning selected\b")
+                self.assertNotIn(
+                    "For a first deep clean followed by regular visits, choose Recurring cleaning in Service type",
+                    copy,
+                )
+        self.assertIn(OUTPUT / "services/index.html", combined_pages)
+
     def test_generated_public_surfaces_have_no_active_turnover_offer(self):
         active_offer = re.compile(
             r"Airbnb|VRBO|\bSTRs?\b|short[- ]term rental|vacation[- ]rental|guest(?:-ready)?[- ]turnovers?|guest windows|guest turns|"
@@ -1004,6 +1028,64 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertTrue(all(target.fragment in {"", "quote-form"} for target in quote_targets))
         self.assertEqual(expected_articles, actual_articles)
 
+    def test_services_directory_offers_local_recurring_and_deep_quote_choices(self):
+        page = (OUTPUT / "services/index.html").read_text(encoding="utf-8")
+        title = "Maid Service &amp; Deep Cleaning in Park City and Heber | Sun Ray"
+        description = "Request weekly, biweekly or monthly maid service in Park City or Heber City, Utah. Get a quote for a one-time deep clean or separate first and recurring visits."
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/services/">', page)
+
+        hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
+        heading = "Regular maid service and deep cleaning"
+        self.assertIn(f"<h1>{heading}</h1>", hero)
+        self.assertIn("Request weekly, every-other-week or monthly visits in Park City and Heber City, Utah.", hero)
+        actions = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("/contact/#quote-form", "deep-clean", "Deep cleaning quote"),
+            ("/contact/#quote-form", "both-prices", "Quote deep + recurring"),
+        ], [(urljoin("/services/", href), intent, label) for href, intent, label in actions])
+        self.assertIn('href="../contact/#quote-form" data-open-quote>Get a quote</a>', page)
+        self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+
+        panels = re.findall(r'<a class="service-image-panel" href="([^"]+)".*?<span>([^<]+)</span></a>', page, re.DOTALL)
+        self.assertEqual([
+            ("/services/recurring-cleaning/", "Recurring cleaning"),
+            ("/services/deep-cleaning/", "One-time deep cleaning"),
+            ("/second-home-cleaning-park-city/", "Private second-home cleaning"),
+            ("/services/move-in-move-out-cleaning/", "Move-in and move-out cleaning"),
+        ], [(urljoin("/services/", href), label) for href, label in panels])
+        self.assertIn("a separate price for the optional first deep clean and a price per regular visit", page)
+        self.assertIn("Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.", page)
+        for label, target in (
+            ("Silver Summit", "park-city/#combined-cleaning-prices"),
+            ("Kimball Junction", "kimball-junction/"),
+        ):
+            self.assertIn(f'href="../service-location/{target}">{label}</a>', page)
+            self.assertTrue((OUTPUT / "service-location" / target.split("/")[0] / "index.html").is_file())
+        self.assertEqual(1, page.count('<form class="quote-form"'))
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+
+        schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL)[1])
+        graph = schema["@graph"]
+        service = next(node for node in graph if node.get("@type") == "Service")
+        self.assertEqual(heading, service["name"])
+        self.assertEqual("https://www.sunray-cleaning.com/services/", service["url"])
+        webpage = next(node for node in graph if node.get("@type") == "WebPage")
+        self.assertEqual(html.unescape(title), webpage["name"])
+        self.assertEqual(description, webpage["description"])
+        faq = next(node for node in graph if node.get("@type") == "FAQPage")
+        visible = re.findall(r'<details><summary>([^<]+)</summary><div class="answer">([^<]+)</div>', page)
+        self.assertEqual(
+            [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+            [(html.unescape(question), html.unescape(answer)) for question, answer in visible],
+        )
+        self.assertEqual(2, len(visible))
+
     def test_residential_service_pages_explain_one_quote_for_both_visits(self):
         park_city = (OUTPUT / "service-location" / "park-city" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="park-city-route-priority-title"', park_city)
@@ -1034,7 +1116,7 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
                     self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-deep-clean>Request a deep-cleaning quote</a>', page)
                     self.assertEqual(2, page.count("data-quote-deep-clean"))
-                    self.assertRegex(page, r'[Cc]hoose <strong>Recurring cleaning</strong> in <strong>Service type</strong>')
+                    self.assertRegex(page, r'[Cc]hoose <strong>Deep \+ recurring cleaning</strong> in <strong>Service type</strong>')
                     self.assertIn('standalone visit, choose <strong>Deep clean</strong>', page)
                     self.assertIn('twice a month, preferably in the first and third weeks', page)
                 else:
@@ -1052,7 +1134,7 @@ class SiteBuildTests(unittest.TestCase):
                     combined = re.search(r'<section[^>]*id="combined-cleaning-prices"[^>]*>.*?</section>', page, re.DOTALL).group(0)
                     self.assertIn('<div class="faq"><details open><summary>How do I request a first deep clean and recurring prices together?</summary>', combined)
                     self.assertIn("A first deep clean is optional. Sun Ray can quote it separately from the price per recurring visit.", combined)
-                    self.assertIn('to start with <strong>Recurring cleaning</strong> selected and an editable request in <strong>Notes</strong>', combined)
+                    self.assertIn('to start with <strong>Deep + recurring cleaning</strong> selected and an editable request in <strong>Notes</strong>', combined)
                     self.assertEqual(1, combined.count("data-quote-both-prices"))
                     seasonal = re.search(r'<summary>Can I request recurring cleaning for only certain months at my second home\?</summary><div class="answer">(.*?)</div>', combined, re.DOTALL).group(1)
                     self.assertIn("at your private second home", seasonal)
@@ -1192,7 +1274,7 @@ class SiteBuildTests(unittest.TestCase):
                 answer = answer.group(1)
                 self.assertIn(frequency, answer)
                 self.assertIn('quote the first deep clean and each regular visit separately', answer)
-                self.assertIn('to start with <strong>Recurring cleaning</strong> selected. In <strong>Notes</strong>', answer)
+                self.assertIn('to start with <strong>Deep + recurring cleaning</strong> selected. In <strong>Notes</strong>', answer)
                 self.assertNotIn("Example:", answer)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', answer)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote for one service</a>', answer)
@@ -1540,6 +1622,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("Ask Sun Ray to confirm the cleaning dates and repeat schedule", page)
         self.assertIn("every-other-week visits during ski season", page)
         self.assertIn("an optional first deep clean and a per-visit price", page)
+        self.assertIn("<strong>Deep + recurring cleaning</strong> selected and an editable note", page)
         self.assertIn("Leave access codes, travel plans and vacancy details off the form.", page)
         self.assertIn('href="tel:+18016042189">Call (801) 604-2189</a>', page)
         for label, slug in (("Silver Summit", "park-city"), ("Kimball Junction", "kimball-junction")):
@@ -1632,6 +1715,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
         combined_answer = expected["Can I start with a deep clean and then get regular cleaning in Silver Summit or Kimball Junction?"]
         self.assertIn('Choose “Request both prices” on this guide', combined_answer)
+        self.assertIn("Deep + recurring cleaning selected", combined_answer)
         self.assertIn("such as every two weeks", combined_answer)
         self.assertNotIn("on the linked local page", page)
         contexts = next(item for item in schema["@graph"] if item["@type"] == "ItemList")
