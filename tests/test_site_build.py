@@ -6,6 +6,7 @@ import re
 import runpy
 import subprocess
 import sys
+import tomllib
 import unittest
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -44,6 +45,17 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("Page Not Found | Sun Ray Cleaning", not_found)
         self.assertIn("That page is not available.", not_found)
         self.assertNotIn("/404", sitemap)
+
+    def test_worker_routes_match_the_held_asset_build_exclusions(self):
+        builder = runpy.run_path(str(ROOT / "tools" / "build-cloudflare-preview.py"))
+        expected = sorted("/" + path for path in builder["HELD_PHOTO_ASSETS"])
+        self.assertEqual(14, len(expected))
+        config = tomllib.loads((ROOT / "wrangler.worker.toml").read_text(encoding="utf-8"))
+        self.assertEqual(["/api/*", "/404", "/404/", *expected], config["assets"]["run_worker_first"])
+
+        worker = (ROOT / "worker.js").read_text(encoding="utf-8")
+        listed = re.search(r"const HELD_ASSET_PATHS = new Set\((\[.*?\])\);", worker, re.DOTALL).group(1)
+        self.assertEqual(expected, json.loads(re.sub(r",(\s*\])", r"\1", listed)))
 
     def test_indexnow_root_marker_is_exact_and_unlinked(self):
         marker = (ROOT / "data" / "indexnow-key.txt").read_bytes()
@@ -1475,9 +1487,9 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn(".trustindex-badge-fallback[hidden] {\n  display: none !important;\n}", styles)
 
     def test_worker_static_assets_use_a_real_404(self):
-        config = (ROOT / "wrangler.worker.toml").read_text(encoding="utf-8")
-        self.assertIn('not_found_handling = "404-page"', config)
-        self.assertIn('run_worker_first = ["/api/*", "/404", "/404/"]', config)
+        assets = tomllib.loads((ROOT / "wrangler.worker.toml").read_text(encoding="utf-8"))["assets"]
+        self.assertEqual("404-page", assets["not_found_handling"])
+        self.assertTrue({"/404", "/404/"} <= set(assets["run_worker_first"]))
 
     def test_markdown_negotiation_is_homepage_only(self):
         function_source = (ROOT / "functions" / "index.js").read_text(encoding="utf-8")

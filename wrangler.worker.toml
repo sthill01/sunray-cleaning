@@ -6,4 +6,22 @@ main = "worker.js"
 directory = "cloudflare-preview"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/api/*", "/404", "/404/"]
+run_worker_first = [
+  "/api/*",
+  "/404",
+  "/404/",
+  "/assets/job-gallery-2026-05/sun-ray-stovetop-detail-cleaning-action-18.jpg",
+  "/assets/job-gallery-2026-05/sun-ray-stovetop-detail-cleaning-closeup-26.jpg",
+  "/assets/job-gallery-2026-05/sun-ray-team-kitchen-stovetop-cleaning-19.jpg",
+  "/assets/photo-about-owner.jpg",
+  "/assets/social-ready-2026-05/portrait/sun-ray-stovetop-detail-cleaning-action-18-portrait.jpg",
+  "/assets/social-ready-2026-05/portrait/sun-ray-stovetop-detail-cleaning-closeup-26-portrait.jpg",
+  "/assets/social-ready-2026-05/portrait/sun-ray-team-kitchen-stovetop-cleaning-19-portrait.jpg",
+  "/assets/social-ready-2026-05/square/sun-ray-stovetop-detail-cleaning-action-18-square.jpg",
+  "/assets/social-ready-2026-05/square/sun-ray-stovetop-detail-cleaning-closeup-26-square.jpg",
+  "/assets/social-ready-2026-05/square/sun-ray-team-kitchen-stovetop-cleaning-19-square.jpg",
+  "/assets/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+  "/assets/sun-ray-team-kitchen-cleaning-action-27.jpg",
+  "/assets/sunray-elegant/sun-ray-stovetop-detail-cleaning-action-30.jpg",
+  "/assets/sunray-elegant/sun-ray-team-kitchen-cleaning-action-27.jpg",
+]

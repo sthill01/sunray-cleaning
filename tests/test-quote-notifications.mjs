@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const root = new URL("../", import.meta.url);
@@ -15,6 +16,68 @@ async function importSource(relativePath) {
   sourceUrl.searchParams.set("test", `${Date.now()}-${Math.random()}`);
   return import(sourceUrl.href);
 }
+
+test("Worker returns an empty 410 for held paths before redirects or asset lookup", async () => {
+  const { default: worker } = await importSource("worker.js");
+  const config = await readFile(new URL("wrangler.worker.toml", root), "utf8");
+  const rules = config.match(/run_worker_first\s*=\s*(\[[^\]]*\])/s)[1];
+  const paths = JSON.parse(rules.replace(/,\s*\]$/, "]")).slice(3);
+  assert.equal(paths.length, 14);
+  const env = { ASSETS: { fetch() { assert.fail("Held path reached the asset binding"); } } };
+
+  for (const host of ["sunray-cleaning.com", "www.sunray-cleaning.com"]) {
+    for (const path of paths) {
+      for (const query of ["", "?check=1"]) {
+        for (const method of ["GET", "HEAD"]) {
+          const response = await worker.fetch(new Request(`https://${host}${path}${query}`, { method }), env);
+          assert.equal(response.status, 410);
+          assert.equal(response.headers.get("cache-control"), "no-store");
+          assert.equal(response.headers.get("x-robots-tag"), "noindex");
+          assert.equal(response.headers.get("location"), null);
+          assert.equal(await response.text(), "");
+        }
+      }
+    }
+  }
+});
+
+test("Worker preserves adjacent assets, hostname redirects, contact, quote API and custom 404", async () => {
+  const { default: worker } = await importSource("worker.js");
+  const config = await readFile(new URL("wrangler.worker.toml", root), "utf8");
+  const rules = config.match(/run_worker_first\s*=\s*(\[[^\]]*\])/s)[1];
+  const [held] = JSON.parse(rules.replace(/,\s*\]$/, "]")).slice(3);
+  const paths = [];
+  const env = { ASSETS: { fetch(request) {
+    paths.push(new URL(request.url).pathname);
+    return new Response("asset content");
+  } } };
+  const origin = "https://www.sunray-cleaning.com";
+  for (const path of [`${held}.nearby`, held.replace("/assets/", "/assets/nearby/"), "/contact/"]) {
+    const response = await worker.fetch(new Request(origin + path), env);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "asset content");
+    assert.equal(paths.at(-1), path);
+  }
+
+  const redirect = await worker.fetch(new Request("https://sunray-cleaning.com/contact/?check=1"), env);
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.get("location"), `${origin}/contact/?check=1`);
+
+  const quote = await worker.fetch(new Request(`${origin}/api/quote`), env);
+  assert.equal(quote.status, 302);
+  assert.equal(quote.headers.get("location"), `${origin}/`);
+  const method = await worker.fetch(new Request(`${origin}/api/quote`, { method: "PUT" }), env);
+  assert.equal(method.status, 405);
+  assert.equal(method.headers.get("allow"), "GET, HEAD, POST");
+
+  for (const [path, method] of [["/404", "GET"], ["/404/", "HEAD"]]) {
+    const response = await worker.fetch(new Request(origin + path, { method }), env);
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.equal(await response.text(), method === "HEAD" ? "" : "asset content");
+  }
+  assert.deepEqual(paths.slice(3), ["/__sunray_custom_404__", "/__sunray_custom_404__"]);
+});
 
 function makeRequest(payload) {
   return new Request("https://www.sunray-cleaning.com/api/quote", {
