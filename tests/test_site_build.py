@@ -1334,6 +1334,19 @@ class SiteBuildTests(unittest.TestCase):
         self.assertLess(page.index(form), page.index('class="page-hero-media"'))
         self.assertLess(page.index(form), page.index('class="section trustindex-feature-band"'))
 
+    def test_contact_text_quote_example_is_optional_and_separate_from_submission(self):
+        page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
+        after_form = page.split("</form>", 1)[1]
+        help_text = re.search(r'<details class="text-quote-help">(.*?)</details>', after_form, re.DOTALL)[1]
+        self.assertIn("<summary>What should I text for a quote?</summary>", help_text)
+        self.assertIn("(801) 604-2189", help_text)
+        self.assertLess(help_text.index("every other week"), help_text.index("one-time deep clean"))
+        self.assertIn("Kimball Junction", help_text)
+        self.assertIn("separate prices", help_text)
+        self.assertIn("Leave out your street address and entry codes", help_text)
+        self.assertNotRegex(help_text, r"<(?:input|button|script|a )")
+        self.assertNotIn("sms:+18016042189?", page)
+
     def test_contact_text_button_can_use_more_width_on_phones(self):
         page = (OUTPUT / "contact/index.html").read_text(encoding="utf-8")
         head = page.split("</head>", 1)[0]

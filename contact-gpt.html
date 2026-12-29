@@ -22,9 +22,10 @@
     .contact-intro .lead { margin-bottom: 0; }
     #quote-form { min-width: 0; padding: clamp(16px, 3vw, 32px); }
     #quote-form .field :is(input, select, textarea) { min-width: 0; font-size: 1rem; }
+    .text-quote-help { margin-top: 8px; color: var(--navy); }
     .quote-help-es { margin-bottom: 10px; color: var(--navy); }
-    .quote-help-es summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .quote-help-es p { margin: 0 0 12px; line-height: 1.5; }
+    .quote-help-es summary, .text-quote-help summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .quote-help-es p, .text-quote-help p { margin: 0 0 12px; line-height: 1.5; }
     #quote-form:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
     @media (max-width: 680px) {
       .contact-quote-grid .form-actions a[href^="sms:"] {
@@ -82,6 +83,13 @@
   <div class="form-error" role="alert">Something went wrong. Please call or text (801) 604-2189.</div>
   <div class="form-actions"><button class="button button-yellow" type="submit">Request my quote</button><a class="button button-outline" href="sms:+18016042189">Text (801) 604-2189</a></div>
 </form>
+      <details class="text-quote-help">
+        <summary>What should I text for a quote?</summary>
+        <p>Text <strong>(801) 604-2189</strong> from your phone. You can skip the form if you text us.</p>
+        <p>For example, “Could you quote cleaning every other week for a two-bedroom, two-bath condo in Kimball Junction? Please include the kitchen and floors.”</p>
+        <p>For a one-time deep clean, tell us which rooms need extra attention. If you want both services, ask for separate prices.</p>
+        <p>If you remember where you first heard about us, feel free to mention it. Leave out your street address and entry codes.</p>
+      </details>
     </div>
     <div class="page-hero-media"><img src="assets/sunray-real-kitchen-logo.jpg" alt="Sun Ray Cleaning branded kitchen photo"></div>
   </div>
