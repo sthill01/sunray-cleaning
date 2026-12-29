@@ -230,10 +230,23 @@ const CLOCK_HOUR = "(?:[01]?[0-9]|2[0-3])";
 const WORK_CALL_TIME = `(?:${MERIDIEM_TIME}|${CLOCK_HOUR}(?::[0-5][0-9])?)`;
 const VISIT_CLOCK_TIME = `(?:${MERIDIEM_TIME}|${CLOCK_HOUR}:[0-5][0-9])`;
 const VISIT_DAY = `(?:weekdays|${SCHEDULE_WEEKDAY})`;
+const VISIT_WINDOW = `(?:(?:from )?${VISIT_CLOCK_TIME}(?: *[-–—] *| to )${VISIT_CLOCK_TIME}|(?:before|after) ${VISIT_CLOCK_TIME})`;
 const VISIT_TIME_NOTE = new RegExp(
-  `^(?:${RECURRING_NOTE_CADENCE}(?:(?:, ?| (?:on )?)${VISIT_DAY})?|${VISIT_DAY}) ` +
-  `(?:(?:from )?${VISIT_CLOCK_TIME}(?: *[-–—] *| to )${VISIT_CLOCK_TIME}|(?:before|after) ${VISIT_CLOCK_TIME})[.!?]*$`,
+  `^(?:${RECURRING_NOTE_CADENCE}(?:(?:, ?| (?:on )?)${VISIT_DAY})?|${VISIT_DAY}) ${VISIT_WINDOW}[.!?]*$`,
 );
+// Keep compact measurements and times inside complete requests. Never discard
+// unmatched text or exempt these tokens globally from the mixed-ID check.
+const QUOTE_PREFIX = "(?:(?:(?:i |we )?need (?:a quote for )?|(?:can|could) (?:i|we) get a quote for ))?";
+const CLEANING_REQUEST = `(?:${RECURRING_NOTE_CADENCE}|cleaning ${SEASONAL_FREQUENCY}|(?:a )?deep clean(?:ing)?)`;
+const COMPACT_LAYOUT = String.raw`[1-9]\d?(?:bd|br)[1-9]\d?ba`;
+const SIZED_HOME = `(?:a|an|my|our|the) (?:${HOME_SIZE}|${COMPACT_LAYOUT}) (?:house|home|condo|apartment)(?: in ${LOCAL_PLACE})?`;
+const HOUSEHOLD_REQUEST = new RegExp(`^(?:${[
+  `${QUOTE_PREFIX}${CLEANING_REQUEST} (?:for|of) ${SIZED_HOME}`,
+  `${SIZED_HOME} needs ${CLEANING_REQUEST}`,
+  `(?:can|could) you clean ${SIZED_HOME} ${SEASONAL_FREQUENCY}`,
+  `(?:can|could) you come (?:on |every other )?${VISIT_DAY} ${VISIT_WINDOW}`,
+  `(?:we are in ${LOCAL_PLACE} and need|we need|i need) ${CLEANING_REQUEST} ${VISIT_WINDOW}`,
+].join("|")})[.!?]*$`);
 const OFFICE_ROOM = "(?:(?:my|our|the) )?(?:home )?office";
 const OFFICE_EXCLUSION = `(?:no (?:home )?office|(?:skip|exclude) ${OFFICE_ROOM}|leave ${OFFICE_ROOM} (?:alone|out))`;
 const REMOTE_WORK = `(?:wfh|(?:i|we) work (?:from home|remotely)|working remotely)(?: (?:on )?${SCHEDULE_WEEKDAY})?`;
@@ -463,7 +476,7 @@ export function looksLikeEnglishOrSpanish(value) {
   // Complete household notes can contain compact tokens like 2400sqft or 9am-11am.
   if (RECURRING_HOME_SIZE_NOTE.test(text)) return true;
   if (HOME_OFFICE_NOTE.test(text.replace(/[.!?]+$/g, ""))) return true;
-  if (VISIT_TIME_NOTE.test(text)) return true;
+  if (VISIT_TIME_NOTE.test(text) || HOUSEHOLD_REQUEST.test(text)) return true;
 
   const compact = text.replace(/[^a-záéíóúüñ0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
   if (!compact) return false;
