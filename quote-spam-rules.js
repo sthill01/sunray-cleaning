@@ -300,6 +300,10 @@ const DISCOUNT_QUESTION_NOTE = new RegExp(`^¿?(?:${[
 
 // Recognize complete household notes without adding generic words to the language dictionaries.
 const HOUSEHOLD_SHORTHAND = [
+  /^(?:(?:please )?(?:request|send|quote)|(?:can|could) i get) (?:both|separate) (?:prices|quotes)$/,
+  /^how much (?:for both|per visit|for each visit)$/,
+  /^cu[aá]nto cuesta cada visita$/,
+  /^me puede cotizar las dos opciones$/,
   new RegExp(`^(?:${MONTHLY_VISITS}|${ALTERNATE_WEEKS}|${ALTERNATE_WEEKS}(?:, ?| )or ${MONTHLY_VISITS}|${MONTHLY_VISITS}(?:, ?| )or ${ALTERNATE_WEEKS})$`),
   new RegExp(`^(?:${SPANISH_MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_ALTERNATE_WEEKS}(?:, ?| )o ${SPANISH_MONTHLY_VISITS}|${SPANISH_MONTHLY_VISITS}(?:, ?| )o ${SPANISH_ALTERNATE_WEEKS})$`),
   new RegExp(`^limpieza (?:${SPANISH_ALTERNATE_WEEKS}|${SPANISH_MONTHLY_VISITS}|cada (?:quince|15) d[ií]as|cada semana)$`),
