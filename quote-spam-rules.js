@@ -161,6 +161,14 @@ const LOCAL_PLACE_NOTE = new RegExp(`^${LOCAL_PLACE}$`);
 const LOCAL_PLACE_FIRST = new RegExp(`^(?<place>${LOCAL_PLACE}) (?<schedule>.+)$`);
 const LOCAL_SCHEDULE_FIRST = new RegExp(`^(?<schedule>.+) (?:in|en) (?<place>${LOCAL_PLACE})$`);
 const RECURRING_SCHEDULE_NOTE = new RegExp(`^${SEASONAL_FREQUENCY}$`);
+const HOME_SIZE_CADENCE = `(?:${SEASONAL_FREQUENCY}|bi[-–—]weekly|(?:once )?every (?:${ENGLISH_COUNT} (?:weeks?|wks?)|month)|once a week)(?: cleaning)?`;
+const ROOM_COUNT = String.raw`[1-9]\d? ?(?:br|bd|beds?|bedrooms?)(?: */ *| )[1-9]\d?(?:\.5)? ?(?:ba|baths?|bathrooms?)`;
+const SQUARE_FOOTAGE = String.raw`(?:[1-9]\d{1,4}|[1-9]\d?,\d{3}) ?(?:sf|sq\.? ?ft\.?|square feet)`;
+const HOME_SIZE = `(?:${ROOM_COUNT}|${SQUARE_FOOTAGE})`;
+const HOME_SIZE_SEPARATOR = String.raw`(?: | *[,;] *|\. )`;
+const RECURRING_HOME_SIZE_NOTE = new RegExp(
+  `^(?:${HOME_SIZE_CADENCE}${HOME_SIZE_SEPARATOR}${HOME_SIZE}|${HOME_SIZE}${HOME_SIZE_SEPARATOR}${HOME_SIZE_CADENCE})[.!?]*$`,
+);
 const PET_COUNT = "(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)";
 const PET_DESCRIPTION = "(?:(?:indoor|outdoor|small|medium|large) )?(?:dogs?|cats?)";
 const SPANISH_PET_COUNT = "(?:[1-9]|un[ao]?|dos|tres|cuatro|cinco|seis)";
@@ -328,6 +336,9 @@ export function looksLikeEnglishOrSpanish(value) {
   if (!text) return true;
 
   if (containsNonLatinScript(text)) return false;
+
+  // Complete size-and-cadence notes can contain compact tokens like 2400sqft.
+  if (RECURRING_HOME_SIZE_NOTE.test(text)) return true;
 
   const compact = text.replace(/[^a-záéíóúüñ0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
   if (!compact) return false;

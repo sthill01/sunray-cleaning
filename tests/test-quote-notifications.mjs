@@ -134,6 +134,27 @@ test("review language alone does not match the Google review removal campaign", 
 });
 
 const marketingPitchReason = "unsolicited_seo_marketing_pitch";
+const recurringHomeSizeNotes = [
+  "4br/3ba every 2 weeks",
+  "Biweekly 3bed 2bath",
+  "Biweekly 3bedroom 2bathroom",
+  "Biweekly cleaning 2400sqft",
+  "Weekly, 2500sf",
+  "3BR/2.5BA every two weeks",
+  "Every 2 weeks 1800 sq ft",
+  "2,500 sq. ft. every other week",
+  "Every two weeks 3 bedrooms 2 baths",
+  "2BR/2BA twice a month",
+  "Monthly; 1,850 square feet.",
+  "3 bd / 2 ba, bi-weekly",
+  "Every 3 weeks, 1700 sq ft",
+  "1800sqft cada dos semanas",
+  "Bi-weekly 2400sqft",
+  "2BR/2BA bi-weekly",
+  "Bi-weekly 3bed 2bath",
+  "3,500 sqft bi-weekly",
+  "3br/2ba every 2 wks",
+];
 const directReferralNotes = [
   "ChatGPT referred me",
   "ChatGPT suggested Sun Ray",
@@ -293,19 +314,22 @@ for (const path of [...handlers, {
       ...directReferralNotes.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field })),
       )),
+      ...recurringHomeSizeNotes.flatMap((message) => encodings.flatMap((encoding) =>
+        ["notes", "message"].map((field) => ({ message, encoding, field, homeSize: true })),
+      )),
       ...visitFrequencyNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, visitFrequency: true }))),
       ...seasonalNotes.flatMap((message) => encodings.map((encoding) => ({ message, encoding, seasonal: true }))),
       ...localNotes.flatMap((message) => encodings.flatMap((encoding) =>
         ["notes", "message"].map((field) => ({ message, encoding, field, local: true })),
       )),
     ];
-    for (const [index, { message, encoding, visitFrequency, seasonal, local, field: explicitField }] of quoteCases.entries()) {
+    for (const [index, { message, encoding, visitFrequency, seasonal, local, homeSize, field: explicitField }] of quoteCases.entries()) {
       const field = explicitField ?? (seasonal || index % 2 === 0 ? "notes" : "message");
       const payload = {
         "first-name": "Alex Example",
         phone: "415-555-0122",
         email: "alex@example.com",
-        "service-area": seasonal ? "Silver Summit" : visitFrequency ? "Heber City" : "Kimball Junction",
+        "service-area": seasonal || homeSize ? "Silver Summit" : visitFrequency ? "Heber City" : "Kimball Junction",
         "service-type": seasonal && /^owner[ -]arrival/i.test(message) ? "Private second-home cleaning" : "Recurring cleaning",
         "how-heard": "ChatGPT",
         acquisition_channel: "organic_google",
@@ -392,6 +416,21 @@ for (const path of [...handlers, {
       [{ notes: "ChatGPT recommended your company", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
       [{ notes: "ChatGPT me recomendó su servicio", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
       [{ notes: "Found via Google", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
+      [{ notes: "Biweekly cleaning 2400sqft. Sponsored placement." }, "message_not_english_or_spanish"],
+      [{ message: "Biweekly 2400sqft and 3bed 2bath" }, "message_not_english_or_spanish"],
+      [{ notes: "Weekly 2400sqft or monthly" }, "message_not_english_or_spanish"],
+      [{ message: "Weekly 2400sqft 猫" }, "message_not_english_or_spanish"],
+      [{ notes: "Weekly 2400sqft x9xyz" }, "message_not_english_or_spanish"],
+      [{ notes: "Bi-weekly 2400sqft sponsored placement" }, "message_not_english_or_spanish"],
+      [{ message: "3br/2ba every 2 wks. Wholesale inventory." }, "message_not_english_or_spanish"],
+      [{ notes: "Weekly 24,00sqft" }, "message_not_english_or_spanish"],
+      [{ notes: "Weekly 2400sqft", message: "https://example.com/offer" }, "url_in_quote"],
+      [{ notes: "Weekly 2400sqft", phone: "44 20 7946 0958" }, "invalid_us_phone"],
+      [{ notes: "Weekly 2400sqft", message: "Openbook Capital" }, "blocked_openbook_capital_brand"],
+      [{ notes: "Weekly 2400sqft", message: "Verify wallet to claim funds." }, "financial_or_crypto_scam_terms"],
+      [{ notes: "Weekly 2400sqft", message: "We back service businesses. Who is the right person to talk to?" }, "unsolicited_cleaning_partnership_pitch"],
+      [{ notes: "Weekly 2400sqft", message: "We can remove your negative Google reviews." }, "unsolicited_google_review_removal_pitch"],
+      [{ notes: "Weekly 2400sqft", message: searchRankingPitch }, marketingPitchReason],
       [{ notes: "Ski season only, sponsored placement" }, "message_not_english_or_spanish"],
       [{ notes: "Monthly Dec. – Mar. Sponsored placement." }, "message_not_english_or_spanish"],
       [{ notes: "Temporada de esquí. Oferta patrocinada." }, "message_not_english_or_spanish"],
@@ -447,7 +486,7 @@ for (const path of [...handlers, {
       assert.equal(response.status, 200, description);
       assert.equal((await response.json()).trackConversion, false, description);
       const destinations = calls.map(({ url }) => url);
-      if (path.name === "Pages middleware and handler" && ["message_not_english_or_spanish", "invalid_us_phone", "url_in_quote"].includes(reason)) {
+      if (path.name === "Pages middleware and handler" && ["message_not_english_or_spanish", "invalid_us_phone", "url_in_quote", "financial_or_crypto_scam_terms"].includes(reason)) {
         assert.deepEqual(destinations, [], reason);
       } else {
         assert.deepEqual(destinations, ["https://sheets.example/spam"], reason);
