@@ -739,6 +739,56 @@ class SiteBuildTests(unittest.TestCase):
         self.assertNotIn("/service-location/silver-summit/", sitemap)
         self.assertFalse((OUTPUT / "service-location" / "silver-summit" / "index.html").exists())
 
+    def test_room_by_room_deep_clean_guide_explains_scope_and_links_to_quotes(self):
+        route = "/blog/what-does-deep-clean-include-room-by-room/"
+        guide = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        article = re.search(r'<article class="post-content">(.*?)</article>', guide, re.DOTALL)[1]
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', guide)
+        self.assertIn('<meta name="robots" content="index, follow">', guide)
+        for heading in ("Kitchen", "Bathrooms", "Bedrooms and living areas", "Entry and laundry areas"):
+            self.assertIn(f"<h2>{heading}</h2>", article)
+        self.assertIn("A first deep clean is optional.", article)
+        self.assertIn("grease on cabinet fronts, film on shower glass and dust along baseboards", guide)
+        self.assertIn("entryway baseboards to be cleaned on the first visit, then for the kitchen and entry floors every two weeks", article)
+        self.assertIn("weekly, biweekly (every other week) or monthly", article)
+        self.assertRegex(article, r"<blockquote>[^<]+Separately, what would each every-other-week visit cost[^<]+</blockquote>")
+        self.assertNotRegex(article, r'(?i)turnover|vacation rental|condenser coils|internal tub plumbing|glass restoration|door code|lockbox|two to three times|four to six hours')
+        actions = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', article)
+        self.assertEqual([
+            ("/contact/#quote-form", "both-prices", "Request both prices"),
+            ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+        ], [(urljoin(route, href), intent, label) for href, intent, label in actions])
+        self.assertEqual(1, guide.count("data-quote-modal"))
+        self.assertEqual(1, guide.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        self.assertIn('action="/api/quote"', guide)
+        self.assertNotIn("data-quote-attribution-only", guide)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', guide, re.DOTALL)[1])["@graph"]
+        post = next(node for node in graph if node["@type"] == "BlogPosting")
+        description = re.search(r'<meta name="description" content="([^"]+)"', guide)[1]
+        self.assertEqual(html.unescape(description), post["description"])
+        self.assertIn(f'<meta property="og:description" content="{description}">', guide)
+        self.assertEqual(re.search(r"<h1>(.*?)</h1>", guide)[1], post["headline"])
+        faq = next(node for node in graph if node["@type"] == "FAQPage")
+        visible = re.findall(r'<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>', article, re.DOTALL)
+        self.assertEqual(2, len(visible))
+        self.assertEqual(visible, [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+        listing = (OUTPUT / "blog" / "index.html").read_text(encoding="utf-8")
+        listing_card = re.search(rf'<a class="blog-card" href="[^"]*{re.escape(route)}"[^>]*>.*?</a>', listing, re.DOTALL)[0]
+        self.assertIn(f"<p>{description}</p>", listing_card)
+
+        service_route = "/services/deep-cleaning/"
+        service = (OUTPUT / service_route.strip("/") / "index.html").read_text(encoding="utf-8")
+        cards = re.search(r'<div class="blog-grid">(.*?)</div>', service, re.DOTALL)[1]
+        routes = [urljoin(service_route, href) for href in re.findall(r'<a class="blog-card" href="([^"]+)">', cards)]
+        self.assertEqual([
+            "/blog/recurring-vs-deep-cleaning-which-service-need/",
+            route,
+            "/blog/winter-entryway-floor-care-ice-melt-park-city-heber/",
+        ], routes)
+        for target in routes:
+            destination = (OUTPUT / target.strip("/") / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{target}">', destination)
+
     def test_first_home_clean_guide_is_indexable_listed_and_links_to_quote(self):
         slug = "behind-the-scenes-first-clean-what-to-expect-park-city-heber"
         route = f"/blog/{slug}/"
