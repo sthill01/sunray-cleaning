@@ -382,12 +382,6 @@ PAGE_META_OVERRIDES = {
     "/gallery/": {
         "description": "Browse Sun Ray Cleaning work in kitchens, bathrooms, living rooms, and bedrooms, including recurring home care and one-time deep cleaning in Summit and Wasatch County.",
     },
-    "/discounts/": {
-        "description": "Quote-based savings for recurring house cleaning, private second-home cleaning, seasonal deep cleaning, referrals, and multi-home residential schedules.",
-    },
-    "/specials/": {
-        "description": "Sun Ray Cleaning specials for first-time cleans, recurring house cleaning, seasonal deep cleaning, and move cleaning in Park City, Heber City, and Midway.",
-    },
     "/service-location/canyons-village/": {
         "title": "Canyons Village Home and Condo Cleaning | Sun Ray Cleaning",
         "description": "Residential, second-home, recurring, and one-time deep cleaning for Canyons Village homes and condos near Park City Mountain.",

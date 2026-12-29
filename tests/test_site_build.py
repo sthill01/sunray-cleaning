@@ -1917,6 +1917,53 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('When and how often? (optional)<input name="preferred-timing"', html_page)
             self.assertIn('Notes<textarea name="notes"', html_page)
 
+    def test_discounts_and_specials_offer_distinct_recurring_quote_guidance(self):
+        cases = (
+            ("discounts", "Ask About Recurring Cleaning Discounts | Sun Ray",
+             "Compare weekly, every-other-week and twice-monthly house cleaning quotes for the same tasks. Ask Sun Ray whether a discount applies to your quote.",
+             "Compare recurring cleaning schedules",
+             ("Heber City home", "the same work", "14 days apart", "two visits in each calendar month",
+              "Is there a discount for long-term recurring cleaning?")),
+            ("specials", "Ask About House Cleaning Specials | Sun Ray",
+             "Ask Sun Ray whether a house cleaning offer applies to your home. Compare a separate quote for an optional first deep clean with the price per regular visit.",
+             "Ask about cleaning offers",
+             ("Park City, Heber City, Midway", "Kimball Junction or Silver Summit", "is optional", "separate price per visit", "whether an offer applies")),
+        )
+        for route, title, description, heading, guidance in cases:
+            with self.subTest(route=route):
+                page = (OUTPUT / route / "index.html").read_text(encoding="utf-8")
+                self.assertIn(f"<title>{title}</title>", page)
+                self.assertIn(f'<meta name="description" content="{description}">', page)
+                self.assertIn(f'<meta property="og:description" content="{description}">', page)
+                self.assertIn(f'<meta property="og:title" content="{title}">', page)
+                self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com/{route}/">', page)
+                main = re.search(r"<main>.*?</main>", page, re.DOTALL).group()
+                hero = re.search(r'<section class="page-hero quote-comparison-hero">.*?</section>', main, re.DOTALL).group()
+                self.assertIn(f"<h1>{heading}</h1>", hero)
+                self.assertIn('href="../contact/#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>', hero)
+                self.assertIn('href="../contact/#quote-form" data-open-quote>Get a general quote</a>', hero)
+                self.assertLess(hero.index(">Recurring cleaning quote</a>"), hero.index(">Get a general quote</a>"))
+                self.assertIn('href="sms:+18016042189">Text (801) 604-2189</a>', hero)
+                self.assertEqual(1, page.count('<form class="quote-form"'))
+                self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+                self.assertIn('action="/api/quote"', page)
+                for phrase in guidance:
+                    self.assertIn(phrase, main)
+                self.assertNotRegex(main, r"(?i)referral credit|turnover|airbnb|vrbo|qualify for|loyalty program")
+                if route == "specials":
+                    self.assertIn('href="../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', main)
+                    self.assertIn('href="../contact/#quote-form" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>', main)
+                else:
+                    self.assertIn('href="../services/deep-cleaning/">one-time deep cleaning</a>', main)
+                graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+                webpage = next(node for node in graph if node["@type"] == "WebPage")
+                self.assertEqual((title, description), (webpage["name"], webpage["description"]))
+                faq = next(node for node in graph if node["@type"] == "FAQPage")
+                visible = re.findall(r'<details><summary>(.*?)</summary><div class="answer">(.*?)</div></details>', main, re.DOTALL)
+                self.assertEqual(2, len(visible))
+                self.assertEqual([(html.unescape(q), html.unescape(a)) for q, a in visible],
+                                 [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+
     def test_public_cleaning_prices_are_quote_only(self):
         deep = (OUTPUT / "services" / "deep-cleaning" / "index.html").read_text(encoding="utf-8")
         self.assertIn("Sun Ray quotes each deep clean individually based on the home size, current condition", deep)
