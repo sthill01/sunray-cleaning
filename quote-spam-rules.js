@@ -37,13 +37,18 @@ export const SEO_MARKETING_PITCH_REASON = "unsolicited_seo_marketing_pitch";
 
 // Keep the email separator out of the match so openbook@capital.example is two identities.
 const OPENBOOK_CAPITAL = /(?<![\p{L}\p{M}\p{N}])openbook(?:(?!@)[\s\p{P}])*capital(?![\p{L}\p{M}\p{N}])/iu;
-const DECISION_MAKER_REQUEST = "(?:and )?(?:(?:who is|whos|who would be) the (?:right|best) (?:person|contact) to (?:talk|speak) (?:to|with)|who should (?:i|we) (?:talk|speak) (?:to|with))(?: about (?:this|a partnership|partnering))?(?: thanks| thank you)?$";
+const DECISION_MAKER_QUESTION = "(?:and )?(?:(?:who is|whos|who would be) the (?:right|best) (?:person|contact) to (?:talk|speak) (?:to|with)|who should (?:i|we) (?:talk|speak) (?:to|with))";
+const DECISION_MAKER_SIGNOFF = "(?: thanks| thank you)?$";
+const DECISION_MAKER_REQUEST = `${DECISION_MAKER_QUESTION}(?: about (?:this|a partnership|partnering))?${DECISION_MAKER_SIGNOFF}`;
 const CLEANING_BUSINESS = "(?:(?:house|home|residential|deep) )?cleaning (?:business|company|service|firm)";
 const BACKING_DECISION_MAKER_PITCH = new RegExp(
   `\\b(?:we|my partners? and i) (?:back|are backing) service businesses ${DECISION_MAKER_REQUEST}`,
 );
 const FAMILY_OFFICE_DECISION_MAKER_PITCH = new RegExp(
   `\\b(?:my|our) family office (?:is )?(?:looking for (?:a|one) ${CLEANING_BUSINESS} to partner with|looking to partner with (?:a|one) ${CLEANING_BUSINESS})(?: this year)? ${DECISION_MAKER_REQUEST}`,
+);
+const FAMILY_OFFICE_ANNUAL_PARTNER_PITCH = new RegExp(
+  `\\b(?:my|our) family office (?:is )?looking for one ${CLEANING_BUSINESS} to partner with this year ${DECISION_MAKER_QUESTION} about it${DECISION_MAKER_SIGNOFF}`,
 );
 
 function isUnsolicitedCleaningPartnershipPitch(message) {
@@ -62,7 +67,8 @@ function isUnsolicitedCleaningPartnershipPitch(message) {
   const adjacentBackingPitch =
     /\b(?:(?:my|our) family office (?:backs|is backing)|(?:my partners? (?:and )?i|we) (?:back|are backing)) (?:service businesses|(?:(?:deep|house|home|residential) )?cleaning (?:companies|businesses|services|firms)|(?:deep|house|home|residential) cleaning) (?:and )?yours (?:looked|looks|seemed|seems) like a (?:good )?fit\b/.test(text);
   return familyOfficePitch || privateGroupPitch || serviceBusinessPitch || adjacentBackingPitch ||
-    BACKING_DECISION_MAKER_PITCH.test(text) || FAMILY_OFFICE_DECISION_MAKER_PITCH.test(text);
+    BACKING_DECISION_MAKER_PITCH.test(text) || FAMILY_OFFICE_DECISION_MAKER_PITCH.test(text) ||
+    FAMILY_OFFICE_ANNUAL_PARTNER_PITCH.test(text);
 }
 
 const NEGATIVE_REVIEW = "(?:negative|bad|1 star|one star)";
@@ -161,13 +167,13 @@ const LOCAL_PLACE_NOTE = new RegExp(`^${LOCAL_PLACE}$`);
 const LOCAL_PLACE_FIRST = new RegExp(`^(?<place>${LOCAL_PLACE}) (?<schedule>.+)$`);
 const LOCAL_SCHEDULE_FIRST = new RegExp(`^(?<schedule>.+) (?:in|en) (?<place>${LOCAL_PLACE})$`);
 const RECURRING_SCHEDULE_NOTE = new RegExp(`^${SEASONAL_FREQUENCY}$`);
-const HOME_SIZE_CADENCE = `(?:${SEASONAL_FREQUENCY}|bi[-–—]weekly|(?:once )?every (?:${ENGLISH_COUNT} (?:weeks?|wks?)|month)|once a week)(?: cleaning)?`;
+const RECURRING_NOTE_CADENCE = `(?:${SEASONAL_FREQUENCY}|bi[-–—]weekly|(?:once )?every (?:${ENGLISH_COUNT} (?:weeks?|wks?)|month)|once a week)(?: cleaning)?`;
 const ROOM_COUNT = String.raw`[1-9]\d? ?(?:br|bd|beds?|bedrooms?)(?: */ *| )[1-9]\d?(?:\.5)? ?(?:ba|baths?|bathrooms?)`;
 const SQUARE_FOOTAGE = String.raw`(?:[1-9]\d{1,4}|[1-9]\d?,\d{3}) ?(?:sf|sq\.? ?ft\.?|square feet)`;
 const HOME_SIZE = `(?:${ROOM_COUNT}|${SQUARE_FOOTAGE})`;
 const HOME_SIZE_SEPARATOR = String.raw`(?: | *[,;] *|\. )`;
 const RECURRING_HOME_SIZE_NOTE = new RegExp(
-  `^(?:${HOME_SIZE_CADENCE}${HOME_SIZE_SEPARATOR}${HOME_SIZE}|${HOME_SIZE}${HOME_SIZE_SEPARATOR}${HOME_SIZE_CADENCE})[.!?]*$`,
+  `^(?:${RECURRING_NOTE_CADENCE}${HOME_SIZE_SEPARATOR}${HOME_SIZE}|${HOME_SIZE}${HOME_SIZE_SEPARATOR}${RECURRING_NOTE_CADENCE})[.!?]*$`,
 );
 const PET_COUNT = "(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)";
 const PET_DESCRIPTION = "(?:(?:indoor|outdoor|small|medium|large) )?(?:dogs?|cats?)";
@@ -209,6 +215,23 @@ const HOME_OFFICE_NOTE = new RegExp(`^(?:${[
   `(?:one|1|the|my|our) ${PRIORITY_ROOM} only`,
 ].join("|")})$`);
 
+const CABINET_DETAIL = "(?:cabinet|drawer) (?:pulls?|handles?|fronts?|shelves)";
+const ENTRY_FLOOR_DETAIL = "(?:(?:gritty|dirty) )?(?:entry(?:way)?|door) (?:rugs?|mats?)";
+const CLEANING_DETAIL = `(?:${CABINET_DETAIL}|${ENTRY_FLOOR_DETAIL}|toe[ -]?kicks?|baseboards?|(?:open )?shelf edges?|(?:tile|kitchen) backsplash(?:es)?|(?:counter|countertop) edges?)`;
+const SPANISH_CLEANING_DETAIL = "(?:el |la |los )?(?:fregadero|estufa|z[oó]calos)";
+const CLEANING_PRIORITY = `(?:please )?(?:${[
+  `(?:(?:clean|wipe|dust|vacuum|focus on) (?:the )?)?${CLEANING_DETAIL}(?: and (?:${CLEANING_DETAIL}|shelves|sitting room))?`,
+  "(?:the )?(?:top|middle|bottom) shelf(?:,? (?:just )?(?:above|below) (?:the )?(?:kettle|sink))?",
+  `${ENGLISH_COUNT} inch(?:es)? (?:to the )?(?:left|right) of (?:the )?sink`,
+  "leave (?:the )?glasses in place",
+  `${SPANISH_CLEANING_DETAIL}(?: y ${SPANISH_CLEANING_DETAIL})?`,
+].join("|")})`;
+const PRIORITY_CADENCE = `(?:${RECURRING_NOTE_CADENCE}|every[-–—]other[-–—]week)`;
+const PRIORITY_SEPARATOR = String.raw`(?: | *[,;:] *|\. )`;
+const CLEANING_PRIORITY_NOTE = new RegExp(
+  `^(?:${PRIORITY_CADENCE}${PRIORITY_SEPARATOR}${CLEANING_PRIORITY}|${CLEANING_PRIORITY}(?:${PRIORITY_SEPARATOR}${PRIORITY_CADENCE})?)$`,
+);
+
 // Recognize complete household notes without adding generic words to the language dictionaries.
 const HOUSEHOLD_SHORTHAND = [
   new RegExp(`^(?:${MONTHLY_VISITS}|${ALTERNATE_WEEKS}|${ALTERNATE_WEEKS}(?:, ?| )or ${MONTHLY_VISITS}|${MONTHLY_VISITS}(?:, ?| )or ${ALTERNATE_WEEKS})$`),
@@ -232,6 +255,7 @@ const HOUSEHOLD_SHORTHAND = [
 
 function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
+  if (CLEANING_PRIORITY_NOTE.test(note)) return true;
   if (DIRECT_REFERRAL_NOTE.test(note.replace(/^[¡¿]+/, ""))) return true;
   if (DISCOVERY_NOTE.test(note) || LOCAL_PLACE_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
 
