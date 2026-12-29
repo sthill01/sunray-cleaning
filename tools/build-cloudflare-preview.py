@@ -3270,10 +3270,16 @@ For integration questions, use the public contact page: [{AGENT_DISCOVERY_BASE_U
 
 
 def sitemap_page_digest(content: str, base_url: str, robots_meta: str) -> str:
-    # Ignore the deployment hostname and indexability toggle only.
+    # A cache version alone does not change the reviewed page. Keep the URL,
+    # script attributes and any other markup in the fingerprint.
     normalized = content.replace(base_url, "{site-base}").replace(PRODUCTION_BASE_URL, "{site-base}").replace(
         f'<meta name="robots" content="{robots_meta}">', '<meta name="robots" content="{robots}">'
     )
+    for prefix in ('<script src="', '<script defer src="'):
+        normalized = normalized.replace(
+            prefix + f'/quote-modal.js?v={QUOTE_MODAL_ASSET_VERSION}">',
+            prefix + '/quote-modal.js?v={quote-version}">',
+        )
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
