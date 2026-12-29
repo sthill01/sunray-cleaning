@@ -1142,6 +1142,48 @@ class SiteBuildTests(unittest.TestCase):
             [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
         )
 
+    def test_kamas_hero_offers_recurring_and_separate_deep_clean_choices(self):
+        route = "/service-location/kamas/"
+        page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
+        main = re.search(r"<main>.*?</main>", page, re.DOTALL).group()
+        hero = re.search(r'<section class="page-hero">.*?</section>', main, re.DOTALL).group()
+        title = "Kamas, Utah House Cleaning | Recurring &amp; Deep | Sun Ray"
+        description = "Request recurring house cleaning in Kamas, Utah, with weekly, biweekly or monthly visits. Ask for a separate quote for a one-time deep clean."
+        self.assertIn(f"<title>{title}</title>", page)
+        self.assertIn(f'<meta name="description" content="{description}">', page)
+        self.assertIn(f'<meta property="og:title" content="{title}">', page)
+        self.assertIn(f'<meta property="og:description" content="{description}">', page)
+        self.assertIn(f'<link rel="canonical" href="https://www.sunray-cleaning.com{route}">', page)
+        self.assertIn('<meta name="robots" content="index, follow">', page)
+        self.assertIn("<h1>House cleaning in Kamas, Utah</h1>", hero)
+        self.assertIn("every week, every other week or once a month", hero)
+        self.assertIn("mudroom floors, kitchen counters and bathrooms every visit", main)
+        self.assertIn("After a long gap between cleans", main)
+        self.assertIn("Share your town or neighborhood when you request a quote so Sun Ray can check coverage.", main)
+        self.assertNotRegex(main, r"(?i)SEO crawlers|AI-search crawlers|These internal links|Use these tiles|Kamas hub|guest prep|guest stays|guest-ready")
+        choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
+        self.assertEqual([
+            ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
+            ("/contact/#quote-form", "both-prices", "Request both prices"),
+            ("/contact/#quote-form", "deep-clean", "One-time deep clean quote"),
+        ], [(urljoin(route, href), intent, label) for href, intent, label in choices])
+        for slug, label in (("park-city", "Park City"), ("heber-city", "Heber City")):
+            self.assertIn(f'href="../../service-location/{slug}/">{label}</a>', hero)
+            self.assertTrue((OUTPUT / "service-location" / slug / "index.html").is_file())
+        self.assertIn('href="sms:+18016042189"', hero)
+        self.assertIn('href="tel:+18016042189"', main)
+        self.assertIn('href="../../contact/#quote-form" data-open-quote>Get a quote</a>', main)
+        self.assertIn('id="quote-form"', (OUTPUT / "contact/index.html").read_text(encoding="utf-8"))
+        self.assertEqual(1, page.count(f'src="{QUOTE_SCRIPT_URL}"'))
+        self.assertEqual(1, page.count('action="/api/quote"'))
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
+        webpage = next(item for item in graph if item["@type"] == "WebPage")
+        self.assertEqual((html.unescape(title), description), (webpage["name"], webpage["description"]))
+        faq = next(item for item in graph if item["@type"] == "FAQPage")
+        visible = re.findall(r'<details>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', main, re.DOTALL)
+        self.assertEqual(3, len(visible))
+        self.assertEqual(visible, [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+
     def test_kimball_junction_standalone_condo_deep_clean_quote(self):
         page = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
