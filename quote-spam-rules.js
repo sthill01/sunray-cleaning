@@ -36,9 +36,17 @@ export const REVIEW_REMOVAL_PITCH_REASON = "unsolicited_google_review_removal_pi
 
 // Keep the email separator out of the match so openbook@capital.example is two identities.
 const OPENBOOK_CAPITAL = /(?<![\p{L}\p{M}\p{N}])openbook(?:(?!@)[\s\p{P}])*capital(?![\p{L}\p{M}\p{N}])/iu;
+const DECISION_MAKER_REQUEST = "(?:and )?(?:(?:who is|whos|who would be) the (?:right|best) (?:person|contact) to (?:talk|speak) (?:to|with)|who should (?:i|we) (?:talk|speak) (?:to|with))(?: about (?:this|a partnership|partnering))?(?: thanks| thank you)?$";
+const CLEANING_BUSINESS = "(?:(?:house|home|residential|deep) )?cleaning (?:business|company|service|firm)";
+const BACKING_DECISION_MAKER_PITCH = new RegExp(
+  `\\b(?:we|my partners? and i) (?:back|are backing) service businesses ${DECISION_MAKER_REQUEST}`,
+);
+const FAMILY_OFFICE_DECISION_MAKER_PITCH = new RegExp(
+  `\\b(?:my|our) family office (?:is )?(?:looking for (?:a|one) ${CLEANING_BUSINESS} to partner with|looking to partner with (?:a|one) ${CLEANING_BUSINESS})(?: this year)? ${DECISION_MAKER_REQUEST}`,
+);
 
 function isUnsolicitedCleaningPartnershipPitch(message) {
-  const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ");
+  const text = normalized(message).replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   const asksForRightPerson = /\bright person\b/.test(text);
 
   const familyOfficePitch =
@@ -52,7 +60,8 @@ function isUnsolicitedCleaningPartnershipPitch(message) {
   // Couple the new backing targets to the solicitation so unrelated funding and fit statements can coexist.
   const adjacentBackingPitch =
     /\b(?:(?:my|our) family office (?:backs|is backing)|(?:my partners? (?:and )?i|we) (?:back|are backing)) (?:service businesses|(?:(?:deep|house|home|residential) )?cleaning (?:companies|businesses|services|firms)|(?:deep|house|home|residential) cleaning) (?:and )?yours (?:looked|looks|seemed|seems) like a (?:good )?fit\b/.test(text);
-  return familyOfficePitch || privateGroupPitch || serviceBusinessPitch || adjacentBackingPitch;
+  return familyOfficePitch || privateGroupPitch || serviceBusinessPitch || adjacentBackingPitch ||
+    BACKING_DECISION_MAKER_PITCH.test(text) || FAMILY_OFFICE_DECISION_MAKER_PITCH.test(text);
 }
 
 const NEGATIVE_REVIEW = "(?:negative|bad|1 star|one star)";
@@ -116,6 +125,13 @@ const MONTHLY_VISITS = "(?:(?:once|twice|(?:one|1) (?:visit|cleaning|time)|(?:tw
 const ALTERNATE_WEEKS = "(?:(?:once )?every (?:other week|(?:two|2) weeks|(?:fourteen|14) days|fortnight)|fortnightly|bi ?weekly)";
 const SPANISH_MONTHLY_VISITS = "(?:(?:una|1) (?:vez|visita|limpieza)|(?:dos|2) (?:veces|visitas|limpiezas)) (?:al|por) mes";
 const SPANISH_ALTERNATE_WEEKS = "(?:cada (?:(?:dos|2) semanas|(?:catorce|14) d[ií]as)|quincenal)";
+const MONTH_RANGE_NAME = `(?:${MONTH}|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|ene|abr|ago|set|dic)`;
+const MONTH_RANGE_MARKS = new RegExp(`\\b(${MONTH_RANGE_NAME})\\.?(?:\\s*[-–—]\\s*|\\s+(through|to|a|hasta)\\s+)(${MONTH_RANGE_NAME})\\b`, "g");
+const SEASONAL_MONTH_RANGE = `(?:(?:from|de) )?${MONTH_RANGE_NAME} (?:through|to|a|hasta) ${MONTH_RANGE_NAME}`;
+const ENGLISH_SEASON = "(?:(?:only )?(?:during|in) (?:the )?|the )?(?:ski season|(?:winter|spring|summer|fall|autumn)(?: months| season)?)(?: only)?";
+const SPANISH_SEASON = "(?:(?:solo|sólo) )?(?:(?:en|durante) (?:el |la )?)?(?:temporada de esqu[ií]|(?:temporada de )?(?:invierno|primavera|verano|otoño))";
+const SEASONAL_FREQUENCY = `(?:weekly|monthly|every week|semanal|mensual|cada semana|${ALTERNATE_WEEKS}|${MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_MONTHLY_VISITS})`;
+const LOCAL_NEIGHBORHOOD_NOTE = /^(?:silver summit|kimball junction)$/;
 const PET_COUNT = "(?:[1-9]|one|two|three|four|five|six|seven|eight|nine)";
 const PET_DESCRIPTION = "(?:(?:indoor|outdoor|small|medium|large) )?(?:dogs?|cats?)";
 const SPANISH_PET_COUNT = "(?:[1-9]|un[ao]?|dos|tres|cuatro|cinco|seis)";
@@ -136,6 +152,8 @@ const DISCOVERY_NOTE = new RegExp(`^(?:${[
 const HOUSEHOLD_SHORTHAND = [
   new RegExp(`^(?:${MONTHLY_VISITS}|${ALTERNATE_WEEKS}|${ALTERNATE_WEEKS}(?:, ?| )or ${MONTHLY_VISITS}|${MONTHLY_VISITS}(?:, ?| )or ${ALTERNATE_WEEKS})$`),
   new RegExp(`^(?:${SPANISH_MONTHLY_VISITS}|${SPANISH_ALTERNATE_WEEKS}|${SPANISH_ALTERNATE_WEEKS}(?:, ?| )o ${SPANISH_MONTHLY_VISITS}|${SPANISH_MONTHLY_VISITS}(?:, ?| )o ${SPANISH_ALTERNATE_WEEKS})$`),
+  /^(?:weekly|monthly|semanal|mensual)$/,
+  new RegExp(`^(?:${SEASONAL_FREQUENCY} )?(?:${ENGLISH_SEASON}|${SPANISH_SEASON}|${SEASONAL_MONTH_RANGE})$`),
   new RegExp(`^(?:once )?every (?:${ENGLISH_COUNT} (?:days?|weeks?|wks?|months?)|fortnight|other (?:week|${WEEKDAY}|${SHORT_WEEKDAY}))(?: starting (?:in )?${MONTH})?$`),
   new RegExp(`^${WEEKDAY}s?(?: (?:(?:or|and) )?${WEEKDAY}s?){1,2}$`),
   /^(?:una vez )?cada (?:[1-9]|[12][0-9]|30|un[ao]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince) (?:d[ií]as?|semanas?|mes(?:es)?)$/,
@@ -153,19 +171,26 @@ const HOUSEHOLD_SHORTHAND = [
 
 function isRecognizedShortNote(text) {
   const note = text.replace(/[.!?]+$/g, "");
-  if (DISCOVERY_NOTE.test(note)) return true;
+  if (DISCOVERY_NOTE.test(note) || LOCAL_NEIGHBORHOOD_NOTE.test(note) || /^owner[ -]arrival$/.test(note)) return true;
 
   // Keep a comma before an alternative inside its fragment so only the cadence patterns can accept it.
   const fragments = note.replace(/(?:,\s*|\s+)(?:please|por favor)$/, "")
+    .replace(MONTH_RANGE_MARKS, (_, first, connector, last) => `${first} ${connector || "to"} ${last}`)
     .replace(/,\s*(?=starting )/g, " ").split(/,(?!\s*(?:or|o) )|;|\.(?=\s)/);
   if (fragments.length > 3) return false;
 
   let hasReferral = false;
+  let hasNeighborhood = false;
   let hasHouseholdDetail = false;
   for (const fragment of fragments) {
     if (DISCOVERY_NOTE.test(fragment.trim())) {
       if (hasReferral) return false;
       hasReferral = true;
+      continue;
+    }
+    if (LOCAL_NEIGHBORHOOD_NOTE.test(fragment.trim())) {
+      if (hasNeighborhood) return false;
+      hasNeighborhood = true;
       continue;
     }
 
