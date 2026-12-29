@@ -1374,6 +1374,10 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
         self.assertIn("<option>Private second-home cleaning</option>", page)
         self.assertIn("<option>Move-in / move-out</option>", page)
+        self.assertEqual(page.count('data-quote-both-prices'), 1)
+        self.assertIn('<a class="button button-yellow" href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', page)
+        self.assertIn('<p>Want a deep clean before regular visits? Ask for the cost of the first clean and the price per recurring visit separately.</p>', page)
+        self.assertIn('<option>Deep + recurring cleaning</option>', page)
         question = "<summary>Can I get a quote for cleaning every other week in Snyderville?</summary>"
         answer = "Yes. Ask for weekly, every-other-week or monthly visits. Include your home size, any pets and the rooms you want cleaned so we can quote each visit."
         self.assertIn(f'{question}<div class="answer">{answer}</div>', page)
@@ -1386,6 +1390,9 @@ class SiteBuildTests(unittest.TestCase):
         data = next(entry for entry in refresh["PAGES"] if entry["slug"] == "snyderville")
         source = (ROOT / "service-location/snyderville-gpt.html").read_text(encoding="utf-8-sig")
         generated = refresh["page_html"](data)
+        for version in (source, generated):
+            self.assertIn('<p>Want a deep clean before regular visits? Ask for the cost of the first clean and the price per recurring visit separately.</p>', version)
+            self.assertIn('<a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', version)
         self.assertEqual(re.search(r'<section class="page-hero">.*?</section>', source, re.DOTALL)[0],
                          re.search(r'<section class="page-hero">.*?</section>', generated, re.DOTALL)[0])
         self.assertEqual(re.search(r"<style>.*?</style>", source, re.DOTALL)[0],

@@ -782,8 +782,13 @@ def footer(root_prefix: str = "../") -> str:
 def page_html(page: dict[str, object]) -> str:
     plan_items = "".join(f"<li>{escape(item)}</li>" for item in page["plan"])
     hero_quotes = '<a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote>Get a quote</a>'
+    plan_quote = ""
     hero_style = ""
     if page["slug"] == "snyderville":
+        plan_quote = (
+            '\n        <p>Want a deep clean before regular visits? Ask for the cost of the first clean and the price per recurring visit separately.</p>'
+            '\n        <a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>'
+        )
         hero_quotes = (
             '<a class="button button-yellow" href="../contact-gpt.html#quote-form" data-open-quote data-quote-recurring>Recurring cleaning quote</a>'
             '<a class="button button-outline" href="../contact-gpt.html#quote-form" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>'
@@ -840,7 +845,7 @@ def page_html(page: dict[str, object]) -> str:
         <p class="eyebrow">Local cleaning plan</p>
         <h2>{escape(page["plan_title"])}</h2>
         <p>{escape(page["plan_copy"])}</p>
-        <ul class="check-list">{plan_items}</ul>
+        <ul class="check-list">{plan_items}</ul>{plan_quote}
       </div>
       <div class="info-card">
         <h3>Best fit services</h3>
