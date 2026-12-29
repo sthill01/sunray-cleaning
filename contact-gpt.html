@@ -57,12 +57,12 @@
     <div class="quote-form-card" id="quote-form" tabindex="-1">
 <form class="quote-form" name="Sun Ray GPT Quote Request" data-name="Sun Ray GPT Quote Request" method="post" action="#">
   <div class="field-grid">
+    <label class="field">Service type<select name="service-type" required><option value="">Choose one</option><option>Recurring cleaning</option><option>Deep clean</option><option>Move-in / move-out</option><option>Airbnb / VRBO turnover</option><option>Not sure yet</option></select></label>
+    <label class="field">City or neighborhood<input name="service-area" type="text" required placeholder="Park City, Heber, Midway..."></label>
+    <label class="field">Home size<input name="home-size" type="text" required placeholder="3 bed / 2 bath or 2,000 sq ft"></label>
     <label class="field">First name<input name="first-name" type="text" autocomplete="given-name" required placeholder="Jane"></label>
     <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" required placeholder="(801) 555-0123"></label>
     <label class="field">Email optional<input name="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
-    <label class="field">City or neighborhood<input name="service-area" type="text" required placeholder="Park City, Heber, Midway..."></label>
-    <label class="field">Service type<select name="service-type" required><option value="">Choose one</option><option>Recurring cleaning</option><option>Deep clean</option><option>Move-in / move-out</option><option>Airbnb / VRBO turnover</option><option>Not sure yet</option></select></label>
-    <label class="field">Home size<input name="home-size" type="text" required placeholder="3 bed / 2 bath or 2,000 sq ft"></label>
     <label class="field full">Preferred timing<input name="preferred-timing" type="text" placeholder="This week, next turnover, before move-in..."></label>
     <label class="field full">Notes<textarea name="notes" placeholder="Priority rooms, pets and cleaning requests..."></textarea></label>
   </div>

@@ -1142,8 +1142,8 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn(f'href="../{destination}/"', footer)
 
         field_names = re.findall(r'<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"', form)
-        self.assertEqual(["first-name", "phone", "email", "service-area", "service-type",
-                          "home-size", "preferred-timing", "notes"], field_names)
+        self.assertEqual(["service-type", "service-area", "home-size", "first-name",
+                          "phone", "email", "preferred-timing", "notes"], field_names)
         self.assertIn('name="first-name" type="text" autocomplete="given-name" required', form)
         self.assertIn('name="phone" type="tel" autocomplete="tel" required', form)
         self.assertIn('name="home-size" type="text" required', form)
