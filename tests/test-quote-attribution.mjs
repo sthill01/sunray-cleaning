@@ -137,6 +137,7 @@ test("quote dialog wraps visible controls and reopens at the first fields", () =
   const close = control();
   const firstName = control();
   const keyboardExcluded = control({ tabIndex: -1 });
+  const recoveryAlert = control({ tabIndex: -1, matches: (selector) => selector === ".form-error" });
   const honeypot = control({ tabIndex: -1, excludedAncestor: true });
   const submit = control();
   const textInstead = control();
@@ -148,6 +149,7 @@ test("quote dialog wraps visible controls and reopens at the first fields", () =
   ];
   const classes = new Set();
   const modal = {
+    contains: (node) => node === recoveryAlert,
     classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name), contains: (name) => classes.has(name) },
     querySelector(selector) {
       return { ".quote-modal": scroller, "[data-close-quote]": close }[selector] || null;
@@ -175,6 +177,8 @@ test("quote dialog wraps visible controls and reopens at the first fields", () =
   assert.ok(tab());
   assert.equal(page.activeElement, close);
   page.activeElement = firstName;
+  assert.equal(tab(), false);
+  page.activeElement = recoveryAlert;
   assert.equal(tab(), false);
 
   submit.disabled = true;
@@ -651,6 +655,88 @@ test("optional self-report submits separately from observed attribution and reac
   assert.equal(event.self_reported_source, "ChatGPT");
   assert.equal(event.acquisition_channel, "paid_google");
   assert.equal(event.referrer, undefined);
+});
+
+test("quote failures keep the draft and offer a single set of contact links until retry succeeds", async () => {
+  const form = quoteForm();
+  const success = element("div");
+  const error = element("div");
+  Object.defineProperty(error, "textContent", {
+    get() { return this.text; },
+    set(value) {
+      this.text = value;
+      this.children.length = 0;
+    },
+  });
+  error.focus = () => { page.activeElement = error; };
+  const submit = { textContent: "Request a quote", disabled: false };
+  const query = form.querySelector;
+  form.querySelector = (selector) => ({
+    ".form-error": error,
+    ".form-success": success,
+    'button[type="submit"]': submit,
+  })[selector] ?? query(selector);
+  let resets = 0;
+  form.reset = () => { resets += 1; };
+  const answers = { "first-name": "Example", "service-type": "Recurring cleaning", notes: "Kitchen first." };
+  for (const [name, value] of Object.entries(answers)) form.fields.set(name, { value });
+  const requests = [];
+  const validationMessage = "Please check the form details and try again.";
+  const replies = [
+    () => { throw new TypeError("Failed to fetch"); },
+    () => new Response("<html>Bad Gateway</html>", { status: 502, headers: { "content-type": "text/html" } }),
+    () => new Response('{"ok":', { headers: { "content-type": "application/json" } }),
+    () => Response.json({ ok: "true", message: "Malformed payload" }),
+    () => Response.json({ ok: false, message: "Internal forwarding detail" }, { status: 503 }),
+    () => Response.json({ ok: false, message: validationMessage }, { status: 400 }),
+    () => { throw new DOMException("Aborted", "AbortError"); },
+    () => Response.json({ ok: true, message: "Quote received.", trackConversion: true, leadId: "sr_recovered" }),
+  ];
+  const page = runPage({
+    url: "https://www.sunray-cleaning.com/service-location/park-city/?utm_source=chatgpt.com&utm_campaign=example",
+    forms: [form],
+    fetch: async (url, request) => {
+      assert.equal(url, "/api/quote");
+      assert.equal(submit.disabled, true);
+      assert.deepEqual(error.children, []);
+      requests.push(request.body.values);
+      return replies.shift()();
+    },
+  });
+  const event = { currentTarget: form, preventDefault() {} };
+  const conversionEvents = () => page.dataLayer.filter((item) => item.event === "sunray_lead_form_submit");
+  for (let index = 0; index < 7; index++) {
+    await form.listeners.submit(event);
+    assert.equal(requests.length, index + 1);
+    assert.equal(submit.disabled, false);
+    assert.equal(submit.textContent, "Request a quote");
+    assert.equal(error.style.display, "block");
+    if (index === 5) {
+      assert.equal(error.textContent, validationMessage);
+      assert.deepEqual(error.children, []);
+    } else {
+      assert.match(error.textContent, /couldn't confirm receipt.*Try again/);
+      assert.deepEqual(error.children[0].children.map((link) => link.getAttribute("href")), [
+        "tel:+18016042189", "sms:+18016042189",
+      ]);
+      assert.equal(error.children.length, 1);
+      assert.equal(page.activeElement, error);
+    }
+    assert.equal(resets, 0);
+    assert.equal(conversionEvents().length, 0);
+    for (const [name, value] of Object.entries(answers)) assert.equal(form.fields.get(name).value, value);
+  }
+  await form.listeners.submit(event);
+  assert.equal(error.style.display, "none");
+  assert.deepEqual(error.children, []);
+  assert.equal(success.textContent, "Quote received.");
+  assert.equal(resets, 1);
+  assert.deepEqual(conversionEvents().map((entry) => entry.event_id), ["sr_recovered"]);
+  for (const request of requests) {
+    assert.equal(request.first_touch_acquisition_source, "chatgpt");
+    assert.equal(request.latest_touch_utm_campaign, "example");
+    assert.equal(request.notes, answers.notes);
+  }
 });
 
 test("Google AI self-report is optional and leaves observed Google attribution intact", async () => {
