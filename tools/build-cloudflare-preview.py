@@ -2348,7 +2348,7 @@ def build_structured_data(content: str, route: str, primary_image_url: str) -> s
                     "@type": "OpeningHoursSpecification",
                     "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
                     "opens": "07:30",
-                    "closes": "20:30",
+                    "closes": "23:30",
                 }
             ],
         },
