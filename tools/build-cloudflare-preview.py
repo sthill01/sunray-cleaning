@@ -412,7 +412,7 @@ PAGE_META_OVERRIDES = {
         "description": "Luxury home, private second-home, recurring, and one-time deep cleaning for Deer Valley homes, condos, and ski properties.",
     },
     "/service-location/kimball-junction/": {
-        "title": "Kimball Junction Recurring & Deep Cleaning | Sun Ray",
+        "title": "Kimball Junction House Cleaning | Recurring & Deep Clean",
         "description": "Get a quote for weekly, biweekly or monthly cleaning for your Kimball Junction condo or home. Ask for a separate price for a one-time deep clean.",
     },
     "/service-location/old-town-park-city/": {

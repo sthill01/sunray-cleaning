@@ -2250,7 +2250,7 @@ class SiteBuildTests(unittest.TestCase):
     def test_kimball_junction_standalone_condo_deep_clean_quote(self):
         page = (OUTPUT / "service-location" / "kimball-junction" / "index.html").read_text(encoding="utf-8")
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
-        self.assertIn('<title>Kimball Junction Recurring &amp; Deep Cleaning | Sun Ray</title>', page)
+        self.assertIn('<title>Kimball Junction House Cleaning | Recurring &amp; Deep Clean</title>', page)
         self.assertIn("Get a quote for weekly, biweekly or monthly cleaning for your Kimball Junction condo or home. Ask for a separate price for a one-time deep clean.", page)
         choices = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
         self.assertEqual([
