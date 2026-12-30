@@ -104,6 +104,13 @@ RESPONSIVE_IMAGE_DIMENSIONS = {
     "sun-ray-cleaner-polishing-kitchen-sink-29.jpg": (2200, 1650),
     "sun-ray-kitchen-island-after-cleaning-10.jpg": (2200, 1650),
     "sun-ray-luxury-bedroom-cleaning-detail-26.jpg": (2200, 1650),
+    "sun-ray-elegant-living-room-cleaning-summit-wasatch-01.jpg": (2200, 1650),
+    "sun-ray-warm-kitchen-cleaning-15.jpg": (2200, 1650),
+    "sunray-real-bedroom.jpg": (2200, 1650),
+    "sun-ray-double-vanity-bathroom-cleaning-16.jpg": (2200, 1650),
+    "sun-ray-luxury-bathtub-detail-cleaning-19.jpg": (1650, 2200),
+    "summit-county-recurring-kitchen-cleaning-sun-ray.jpg": (2200, 1650),
+    "logo-nav.png": (500, 500),
 }
 RESPONSIVE_IMAGE_SIZES = {
     "sun-ray-elegant-living-room-cleaning-summit-wasatch-01-hero-16x9.jpg": "(max-width: 680px) 100vw, 50vw",
@@ -116,6 +123,13 @@ RESPONSIVE_IMAGE_SIZES = {
     "sun-ray-cleaner-polishing-kitchen-sink-29.jpg": "(max-width: 680px) 33vw, 16vw",
     "sun-ray-kitchen-island-after-cleaning-10.jpg": "(max-width: 680px) 33vw, 16vw",
     "sun-ray-luxury-bedroom-cleaning-detail-26.jpg": "(max-width: 680px) 33vw, 16vw",
+    "sun-ray-elegant-living-room-cleaning-summit-wasatch-01.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
+    "sun-ray-warm-kitchen-cleaning-15.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
+    "sunray-real-bedroom.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
+    "sun-ray-double-vanity-bathroom-cleaning-16.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
+    "sun-ray-luxury-bathtub-detail-cleaning-19.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
+    "summit-county-recurring-kitchen-cleaning-sun-ray.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
+    "logo-nav.png": "58px",
 }
 AGENT_WEBMCP_SCRIPT = """  <script type="module" data-agent-webmcp>
   const sunRayQuoteTool = {
