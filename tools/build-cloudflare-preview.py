@@ -3539,7 +3539,32 @@ Sitemap: {BASE_URL}/sitemap.xml
 """,
         encoding="utf-8",
     )
-    priority_page_lines = "\n".join(f"- [{label}]({BASE_URL}{route})" for route, label in PRIORITY_ROUTES if route in public_routes)
+    priority_resource_routes = [
+        (route, label) for route, label in PRIORITY_ROUTES if route in public_routes
+    ]
+    park_meadows_route = "/service-location/park-meadows/"
+    if park_meadows_route in public_routes and all(
+        route != park_meadows_route for route, _label in priority_resource_routes
+    ):
+        park_city_index = next(
+            (
+                index
+                for index, (route, _label) in enumerate(priority_resource_routes)
+                if route == "/service-location/park-city/"
+            ),
+            None,
+        )
+        park_meadows_resource = (
+            park_meadows_route,
+            "Park Meadows recurring house cleaning",
+        )
+        if park_city_index is None:
+            priority_resource_routes.append(park_meadows_resource)
+        else:
+            priority_resource_routes.insert(park_city_index + 1, park_meadows_resource)
+    priority_page_lines = "\n".join(
+        f"- [{label}]({BASE_URL}{route})" for route, label in priority_resource_routes
+    )
     (OUT / "llms.txt").write_text(
         f"""# Sun Ray Cleaning Services
 
