@@ -32,7 +32,6 @@
       "/service-location/marion/": "ceacdc0974cbeeb9cdd2a880686c93f504af4546ccd8e390fb6e09664e36ebf0",
       "/service-location/oakley-ranch/": "d7be6b78776ccf1176e1ec821d9031d218594b32a3ea1adad3ecd496c5ffb2f6",
       "/service-location/old-town-heber/": "50a6102c9c4b9407c3d1f0c8d44cf26c502c5d0efe7deba30b39efa0c196fe7a",
-      "/service-location/park-meadows/": "67a9a2660b6d3d3b6e2dc7aa629d443ebaca9ff3ddbe51fdb7cd8d2eb4f68e55",
       "/service-location/peoa/": "9dfaf76f0abf2867b9c4c3530f307918486214a2a47db194858d3abb5845c891",
       "/service-location/prospector/": "b153b40aa28e17e1d5f3da24c456fb5df0c53e47d107263db8602142925b1c4d",
       "/service-location/salt-lake-county/": "cb3c5347328f041f00cdc2984a75059c265a5bd2b8945fe1a6f5664cf5611716",
@@ -112,6 +111,13 @@
       "/services/move-in-move-out-cleaning/": "2091185af6d2dd1faecfa412a3c48ac46d80116a80419b3213f4598d5327fb78",
       "/services/recurring-cleaning/": "0ebd33f301d13156d1482feaecff702364357b8196f0b2f73bbf762664aaa359",
       "/specials/": "83227e03976eb201a2dbe4b92849d5b5136e68b533068500465c461cc83ded85"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "evidence": "PR #187 merged at fc5231a. Cloudflare Pages and Worker build checks passed. The public Park Meadows route returned HTTP 200 with recurring cadence, separate optional first deep-clean quote and the updated title; retired rental wording and placeholder testimonials were absent. The production render fingerprint is e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7.",
+    "snapshots": {
+      "/service-location/park-meadows/": "e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7"
     }
   }
 ]
