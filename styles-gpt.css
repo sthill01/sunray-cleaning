@@ -1334,6 +1334,7 @@ p {
 
 .split-photo {
   aspect-ratio: 4 / 3;
+  height: auto;
 }
 
 .photo-grid {
@@ -2120,6 +2121,7 @@ p {
 
 .site-footer img {
   width: 190px;
+  height: auto;
   margin-bottom: 16px;
   filter: brightness(0) invert(1);
 }
@@ -2522,6 +2524,7 @@ p {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
+  height: auto;
   object-fit: cover;
   object-position: center;
 }
