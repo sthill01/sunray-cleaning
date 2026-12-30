@@ -423,7 +423,8 @@ PAGE_META_OVERRIDES = {
         "description": "Snyderville recurring house cleaning, one-time deep cleaning, move cleaning, and private second-home care near Kimball Junction, Silver Creek, and Park City.",
     },
     "/services/recurring-cleaning/": {
-        "description": "Recurring cleaning in Park City, Heber City, and Midway for weekly, biweekly, and monthly house cleaning, private second homes, and family homes.",
+        "title": "Recurring House Cleaning | Park City & Heber City | Sun Ray",
+        "description": "Weekly, biweekly or monthly home cleaning in Park City, including Silver Summit and Kimball Junction, plus Heber City and Midway. Request a quote for your home.",
     },
 }
 
