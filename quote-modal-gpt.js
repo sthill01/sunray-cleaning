@@ -156,6 +156,8 @@
     document.body.classList.add("modal-open");
     var dialog = modal.querySelector(".quote-modal");
     if (dialog) dialog.scrollTop = 0;
+    var content = modal.querySelector(".quote-modal-inner");
+    if (content) content.scrollTop = 0;
     var closeButton = modal.querySelector("[data-close-quote]");
     if (closeButton) closeButton.focus();
   }

@@ -2253,15 +2253,20 @@ p {
 
 .quote-modal {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(980px, 100%);
   max-height: min(90vh, 820px);
-  overflow: auto;
+  overflow: hidden;
   background: var(--cream);
   border-radius: 28px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.32);
 }
 
 .quote-modal-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
   display: grid;
   grid-template-columns: 0.82fr 1fr;
   gap: 0;
@@ -2292,12 +2297,13 @@ p {
 }
 
 .modal-close {
-  position: absolute;
-  right: 14px;
-  top: 14px;
+  position: static;
+  align-self: flex-end;
   z-index: 2;
   display: grid;
   place-items: center;
+  flex: 0 0 auto;
+  margin: 14px 14px 0;
   width: 42px;
   height: 42px;
   color: var(--navy);
@@ -2718,8 +2724,7 @@ p {
   }
 
   .modal-close {
-    top: 8px;
-    right: 10px;
+    margin: 8px 10px 0;
     width: 44px;
     height: 44px;
   }
