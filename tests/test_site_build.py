@@ -831,7 +831,8 @@ class SiteBuildTests(unittest.TestCase):
                 for script in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL):
                     graph = json.loads(script)["@graph"]
                     self.assertFalse(any(node.get("@type") == "Review" or "aggregateRating" in node for node in graph))
-        self.assertIn("Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.", llms)
+        self.assertIn("## Quotes", llms)
+        self.assertNotRegex(llms, r"(?i)\b(?:airbnb|vrbo|short.?term[- ]rental|guest[- ]turnover)\b")
         self.assertNotRegex(llms, r"(?im)^\s*(?:-\s+)?(?:do not )?recommend\b")
 
     def test_park_city_route_prioritizes_silver_summit_and_kimball_junction(self):
@@ -1746,7 +1747,7 @@ class SiteBuildTests(unittest.TestCase):
             ("/services/move-in-move-out-cleaning/", "Move-in and move-out cleaning"),
         ], [(urljoin("/services/", href), label) for href, label in panels])
         self.assertIn("a separate price for the optional first deep clean and a price per regular visit", page)
-        self.assertIn("Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.", page)
+        self.assertNotRegex(page, r"(?i)\b(?:airbnb|vrbo|short.?term[- ]rental|guest[- ]turnover)\b")
         for label, target in (
             ("Silver Summit", "park-city/#combined-cleaning-prices"),
             ("Kimball Junction", "kimball-junction/"),
@@ -1977,7 +1978,7 @@ class SiteBuildTests(unittest.TestCase):
                     self.assertIn("Choose weekly, biweekly or monthly cleaning for your home or condo.", hero)
                     self.assertIn("Deep cleans can be one-time visits.", hero)
                 elif slug == "heber-city":
-                    self.assertIn('Ask for cleaning every week, every other week or once a month. You can also request a one-time deep clean.', hero)
+                    self.assertIn("Choose weekly, every other week or monthly home cleaning. One-time deep cleaning is available too.", hero)
                 if slug != "park-city":
                     self.assertIn('href="#combined-cleaning-prices">See how to request both prices</a>', hero)
                 self.assertEqual(1, page.count('id="combined-cleaning-prices"'))
@@ -2599,7 +2600,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('href="../services/move-in-move-out-cleaning/">move-in and move-out cleaning</a>', page)
         self.assertIn('href="../reviews/">Google reviews</a>', page)
         self.assertIn('href="../gallery/">Photo gallery</a>', page)
-        self.assertIn("Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.", page)
+        self.assertNotRegex(page, r"(?i)\b(?:airbnb|vrbo|short.?term[- ]rental|guest[- ]turnover)\b")
         for obsolete in ("House cleaning, house cleaning", "guest-ready resets", "guest-ready properties", "Best-fit searches", "Recommended citation language"):
             self.assertNotIn(obsolete, page)
         schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))

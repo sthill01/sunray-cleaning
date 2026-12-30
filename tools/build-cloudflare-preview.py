@@ -1383,7 +1383,7 @@ def build_service_policy_notice(route: str) -> str:
     <div class="section-head center">
       <p class="eyebrow">Current residential services</p>
       <h2 id="service-policy-title">Recurring, deep, move, and private second-home cleaning.</h2>
-      <p>Sun Ray currently quotes recurring house cleaning, one-time deep cleaning, move-in and move-out cleaning, and private second-home cleaning. Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.</p>
+      <p>Sun Ray currently quotes recurring house cleaning, one-time deep cleaning, move-in and move-out cleaning, and private second-home cleaning.</p>
       <div class="pill-row"><a href="{html.escape(route_to_clean_rel(route, '/services/recurring-cleaning/'))}">Recurring cleaning</a><a href="{html.escape(route_to_clean_rel(route, '/services/deep-cleaning/'))}">One-time deep cleaning</a><a href="{html.escape(route_to_clean_rel(route, '/second-home-cleaning-park-city/'))}">Private second-home cleaning</a></div>
     </div>
   </div>
@@ -3564,9 +3564,8 @@ Sun Ray Cleaning Services offers weekly, biweekly (every other week) or monthly 
 - Midway, including Homestead, Interlaken, Swiss Mountain, Deer Creek, and Charleston
 - Kamas, Oakley, Coalville, Daniel, Summit County, and Wasatch County mountain-home communities
 
-## Service exclusions and quotes
+## Quotes
 
-- Airbnb, VRBO, and other short-term-rental guest-turnover cleaning are not offered.
 - Sun Ray uses property-specific, quote-only pricing. The website form starts a quote request. A visit must be scheduled separately. Phone and text are also available for quote inquiries.
 - [Request both prices]({BASE_URL}/services/recurring-cleaning/#combined-cleaning-prices) is the website option for pricing an optional first deep clean separately from regular visits.
 
