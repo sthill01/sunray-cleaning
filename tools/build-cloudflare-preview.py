@@ -123,12 +123,12 @@ RESPONSIVE_IMAGE_SIZES = {
     "sun-ray-cleaner-polishing-kitchen-sink-29.jpg": "(max-width: 680px) 33vw, 16vw",
     "sun-ray-kitchen-island-after-cleaning-10.jpg": "(max-width: 680px) 33vw, 16vw",
     "sun-ray-luxury-bedroom-cleaning-detail-26.jpg": "(max-width: 680px) 33vw, 16vw",
-    "sun-ray-elegant-living-room-cleaning-summit-wasatch-01.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
-    "sun-ray-warm-kitchen-cleaning-15.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
-    "sunray-real-bedroom.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
-    "sun-ray-double-vanity-bathroom-cleaning-16.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
-    "sun-ray-luxury-bathtub-detail-cleaning-19.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
-    "summit-county-recurring-kitchen-cleaning-sun-ray.jpg": "(max-width: 680px) 320px, (max-width: 960px) 220px, 250px",
+    "sun-ray-elegant-living-room-cleaning-summit-wasatch-01.jpg": "(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 250px",
+    "sun-ray-warm-kitchen-cleaning-15.jpg": "(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 250px",
+    "sunray-real-bedroom.jpg": "(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 250px",
+    "sun-ray-double-vanity-bathroom-cleaning-16.jpg": "(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 250px",
+    "sun-ray-luxury-bathtub-detail-cleaning-19.jpg": "(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 250px",
+    "summit-county-recurring-kitchen-cleaning-sun-ray.jpg": "(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 250px",
     "logo-nav.png": "58px",
 }
 AGENT_WEBMCP_SCRIPT = """  <script type="module" data-agent-webmcp>
@@ -2113,6 +2113,13 @@ def inject_responsive_images(content: str, route: str) -> str:
         original_width, original_height = RESPONSIVE_IMAGE_DIMENSIONS[original]
         nearby_prefix = content[max(0, match.start() - 180):match.start()].lower()
         is_hero_image = "hero-media" in nearby_prefix or "page-hero-media" in nearby_prefix
+        anchor_start = content.rfind("<a", max(0, match.start() - 600), match.start())
+        anchor_end = content.find(">", anchor_start, match.start()) if anchor_start >= 0 else -1
+        anchor_tag = content[anchor_start:anchor_end + 1].lower() if anchor_end >= 0 else ""
+        is_park_city_neighborhood_card = (
+            route == "/service-location/park-city/"
+            and re.search(r'class="[^"]*\bneighborhood-card\b', anchor_tag) is not None
+        )
         attrs = set_attr(attrs, "width", str(original_width))
         attrs = set_attr(attrs, "height", str(original_height))
         attrs = set_attr(attrs, "decoding", "async")
@@ -2127,6 +2134,10 @@ def inject_responsive_images(content: str, route: str) -> str:
             if width <= original_width
         )
         sizes = "(max-width: 960px) 100vw, 50vw" if local_photo else html.escape(RESPONSIVE_IMAGE_SIZES[filename], quote=True)
+        if is_hero_image and not local_photo:
+            sizes = "(max-width: 1080px) 100vw, 50vw"
+        if is_park_city_neighborhood_card:
+            sizes = "(max-width: 680px) 320px, (max-width: 1080px) 220px, 250px"
         if route == "/services/recurring-cleaning/" and is_hero_image:
             sizes = "(max-width: 960px) 100vw, 50vw"
         return f'<picture><source type="image/webp" srcset="{srcset}" sizes="{sizes}"><img{attrs}></picture>'

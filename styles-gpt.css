@@ -2120,6 +2120,7 @@ p {
 
 .site-footer img {
   width: 190px;
+  height: auto;
   margin-bottom: 16px;
   filter: brightness(0) invert(1);
 }
