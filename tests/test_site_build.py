@@ -2667,6 +2667,20 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("https://www.sunray-cleaning.com/contact/", skill)
         self.assertIn("Do not invent fixed pricing or availability.", skill)
 
+    def test_agent_resource_catalog_includes_primary_services_and_local_pages(self):
+        catalog = json.loads((OUTPUT / ".well-known" / "agent-resources.json").read_text(encoding="utf-8"))
+        resource_urls = {resource["url"] for resource in catalog["resources"]}
+
+        for route in (
+            "/services/recurring-cleaning/",
+            "/services/deep-cleaning/",
+            "/service-location/park-city/",
+            "/service-location/kimball-junction/",
+            "/service-location/heber-city/",
+            "/contact/",
+        ):
+            self.assertIn(f"https://www.sunray-cleaning.com{route}", resource_urls)
+
     def test_public_quote_prompts_keep_private_location_and_entry_details_for_follow_up(self):
         cities = (
             "canyons-village", "coalville", "daniel", "deer-valley", "heber-city",
