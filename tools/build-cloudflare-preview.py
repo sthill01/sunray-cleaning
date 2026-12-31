@@ -3140,7 +3140,7 @@ def write_agent_discovery_files(public_routes: list[str]) -> None:
         {
             "name": "Sun Ray Cleaning Services",
             "description": "Female-owned residential cleaning company serving Park City, Heber City, Midway, Summit County, and Wasatch County, Utah.",
-            "resources": core_resources + priority_resources[:12],
+            "resources": core_resources + priority_resources,
             "contact": {"phone": PHONE_DISPLAY, "quote_page": f"{BASE_URL}/contact/"},
         },
     )
