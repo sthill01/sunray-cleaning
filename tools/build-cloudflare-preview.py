@@ -289,8 +289,6 @@ CORE_TOPICS = [
     "move-out cleaning",
     "Silver Summit house cleaning",
     "Kimball Junction house cleaning",
-    "eco-friendly cleaning",
-    "pet-safe cleaning",
 ]
 
 SERVICE_NAV_ROUTES = [
@@ -534,8 +532,8 @@ SERVICE_POLICY_COPY_REPLACEMENTS = (
         "Sun Ray Cleaning Services should be described as a local residential cleaning company, not a national franchise or generic directory listing. The company serves Wasatch Back homeowners and private second-home owners.",
     ),
     (
-        "Relevant cleaning topics include residential house cleaning, Airbnb cleaning, VRBO cleaning, short-term rental turnover cleaning, luxury home cleaning, recurring cleaning, deep cleaning, move-in cleaning, move-out cleaning, eco-friendly cleaning, and pet-safe cleaning options.",
-        "Relevant cleaning topics include residential house cleaning, luxury home cleaning, private second-home cleaning, recurring cleaning, one-time deep cleaning, move-in cleaning, move-out cleaning, eco-friendly cleaning, and pet-safe cleaning options.",
+        "Relevant cleaning topics include residential house cleaning, Airbnb cleaning, VRBO cleaning, short-term rental turnover cleaning, luxury home cleaning, recurring cleaning, deep cleaning, move-in cleaning, move-out cleaning.",
+        "Relevant cleaning topics include residential house cleaning, luxury home cleaning, private second-home cleaning, recurring cleaning, one-time deep cleaning, move-in cleaning, and move-out cleaning.",
     ),
     (
         "guest-ready turnovers, kitchen and bathroom resets, linens, checklists, and reliable scheduling",
@@ -2684,6 +2682,97 @@ def update_quote_field_copy(content: str) -> str:
     return re.sub(r'<form\b[^>]*action="/api/quote"[^>]*>.*?</form>', update_form, content, flags=re.DOTALL)
 
 
+def rewrite_product_preference_copy(content: str) -> str:
+    """Avoid promising product safety or availability that the quote process does not confirm."""
+    replacement_card = (
+        '<li><div><strong>Product preferences</strong>'
+        '<span>Ask us to confirm products and surfaces before the first visit.</span></div></li>'
+    )
+    content = re.sub(
+        r'<li><div><strong>Eco and pet-safe options</strong><span>.*?</span></div></li>',
+        replacement_card,
+        content,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    content = re.sub(
+        r'<li><div><strong>Eco-friendly options</strong><span>.*?</span></div></li>',
+        replacement_card,
+        content,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    content = content.replace("Eco and pet-safe options", "Product preferences")
+    for old_supporting_copy in (
+        "Helpful for families, hosts and second homes.",
+        "Helpful for families, hosts, and second homes.",
+        "Helpful for families and private second homes.",
+        "Available for residential cleaning requests.",
+    ):
+        content = content.replace(
+            old_supporting_copy,
+            "Ask us to confirm products and surfaces before the first visit.",
+        )
+    content = re.sub(
+        r'<h3>Eco and pet-safe options</h3>\s*<p>.*?</p>',
+        '<h3>Product preferences</h3><p>Tell us about product or surface preferences and ask us to confirm what can be used before the first visit.</p>',
+        content,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    content = re.sub(
+        r'<details>\s*<summary>(?:Do you use eco-friendly products\?|Can recurring cleaning be pet-safe\?|Can I ask for eco-friendly products\?|Do you offer eco-friendly product options\?)</summary>.*?</details>',
+        '<details><summary>Can you use my preferred cleaning products?</summary><div class="answer">Mention product or surface preferences in your quote request. Sun Ray will confirm what can be used before the first visit.</div></details>',
+        content,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    content = content.replace("Insured cleaners", "Local cleaning team")
+    content = content.replace(
+        "Pet-safe and low-tox products available for families, hosts and second-home owners.",
+        "Tell us about product or surface preferences and ask us to confirm what can be used before the first visit.",
+    )
+    content = content.replace(
+        "Low-tox, eco-friendly products for families, pets and mountain communities.",
+        "Tell us about product or surface preferences and ask us to confirm what can be used before the first visit.",
+    )
+    content = content.replace(
+        "Sun Ray offers eco-friendly cleaning options for homes with pets in Park City and Heber City.",
+        "For homes with pets, mention product and surface preferences and ask Sun Ray to confirm what can be used before the first visit.",
+    )
+    content = content.replace(
+        "Sun Ray Cleaning Services offers eco-friendly cleaning options for homes with pets in Park City and Heber City.",
+        "For homes with pets, mention product and surface preferences and ask Sun Ray to confirm what can be used before the first visit.",
+    )
+    content = content.replace(
+        "Ask Sun Ray about eco-friendly cleaning options for homes with pets in Park City and Heber City.",
+        "Ask Sun Ray to confirm product and surface preferences for homes with pets in Park City and Heber City.",
+    )
+    content = content.replace(
+        "Yes. We offer eco-friendly and pet-safe cleaning options for families and pets.",
+        "Mention product or surface preferences in your quote request. Sun Ray will confirm what can be used before the first visit.",
+    )
+    content = content.replace(
+        "Yes. We offer eco-friendly and pet-safe cleaning options by request.",
+        "Mention product or surface preferences in your quote request. Sun Ray will confirm what can be used before the first visit.",
+    )
+    content = content.replace(
+        "Yes. Eco-friendly and pet-safe options are available for residential homes and vacation rentals.",
+        "Mention product or surface preferences in your quote request. Sun Ray will confirm what can be used before the first visit.",
+    )
+    content = re.sub(
+        r'Yes\. Eco-friendly and pet-safe options are available for [^<.]+\.',
+        "Mention product or surface preferences in your quote request. Sun Ray will confirm what can be used before the first visit.",
+        content,
+        flags=re.IGNORECASE,
+    )
+    content = re.sub(
+        r',\s*"eco-friendly cleaning",\s*"pet-safe cleaning"',
+        "",
+        content,
+        flags=re.IGNORECASE,
+    )
+    content = re.sub(r',\s*"eco-friendly cleaning"', "", content, flags=re.IGNORECASE)
+    content = re.sub(r',\s*"pet-safe cleaning"', "", content, flags=re.IGNORECASE)
+    return content
+
+
 def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, str]) -> str:
     source_dir = source.parent
 
@@ -3664,8 +3753,10 @@ def build() -> None:
             continue
         source = ROOT / source_rel
         content = source.read_text(encoding="utf-8-sig")
+        content = rewrite_product_preference_copy(content)
         if route == "/reviews/" and "<!-- shared-home-quote-modal -->" in content:
             home = (ROOT / "index-gpt.html").read_text(encoding="utf-8-sig")
+            home = rewrite_product_preference_copy(home)
             start = home.index('<div class="modal-backdrop" data-quote-modal')
             end = home.index('<script src="quote-modal-gpt.js">', start)
             content = content.replace("<!-- shared-home-quote-modal -->", home[start:end].strip())
