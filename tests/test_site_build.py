@@ -1000,7 +1000,7 @@ class SiteBuildTests(unittest.TestCase):
         route = "/service-location/park-city/"
         source = (ROOT / "service-location" / "park-city-gpt.html").read_text(encoding="utf-8")
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
-        title = "Park City, UT House Cleaning | Recurring &amp; Deep Cleans | Sun Ray"
+        title = "Park City Recurring House Cleaning &amp; Deep Cleaning | Sun Ray"
         description = "Get a quote for house cleaning in Silver Summit or Kimball Junction, Park City, UT. Choose weekly, biweekly or monthly visits, a one-time deep clean, or both."
         for markup in (source, page):
             self.assertIn(f"<title>{title}</title>", markup)
