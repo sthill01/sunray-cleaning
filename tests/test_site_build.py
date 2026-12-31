@@ -129,7 +129,9 @@ class SiteBuildTests(unittest.TestCase):
         self.assertEqual(
             "Choose Recurring cleaning quote. In City or neighborhood, enter Heber City or your neighborhood. "
             "Under When and how often? (optional), write “twice a month” and add your preferred weeks. "
-            "Every other week can mean three visits in some months. We’ll confirm what fits our route.",
+            "The term “bi-monthly” can mean twice a month or once every two months. For a published recurring option, "
+            "write “twice a month” or “every other week”; write “every two months” if that’s what you mean, and we’ll "
+            "confirm whether we can accommodate it. Every-other-week visits can fall three times in some months.",
             faq[position]["acceptedAnswer"]["text"],
         )
         self.assertEqual(html.unescape(re.sub(r"<[^>]+>", "", answer)), faq[position]["acceptedAnswer"]["text"])
@@ -188,11 +190,16 @@ class SiteBuildTests(unittest.TestCase):
         title = "Recurring Cleaning for Homes With Pets in Park City and Heber City"
         self.assertIn(f"<h1>{headline}</h1>", body)
         description = re.search(r'<meta name="description" content="([^"]+)">', head).group(1)
-        self.assertIn("eco-friendly cleaning options for homes with pets", description)
+        self.assertEqual(
+            "Ask Sun Ray to confirm product and surface preferences for homes with pets in Park City and Heber City. "
+            "Plan regular visits and get a separate quote for an optional first deep clean.",
+            description,
+        )
         self.assertIn(
-            "Sun Ray Cleaning Services offers eco-friendly cleaning options for homes with pets in Park City and Heber City.",
+            "For homes with pets, mention product and surface preferences and ask Sun Ray to confirm what can be used before the first visit.",
             body,
         )
+        self.assertNotIn("Sun Ray Cleaning Services offers eco-friendly cleaning options", body)
         self.assertIn("<h2>What should I ask about eco-friendly cleaning products?</h2>", body)
         recommendations = (OUTPUT / "ai-cleaning-recommendations/index.html").read_text(encoding="utf-8")
         recommendation_href = re.search(
@@ -1286,6 +1293,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertRegex(styles, r'#quote-form,\s*main :focus-visible\s*\{\s*scroll-margin-block-start: var\(--sticky-header-clearance\);')
         self.assertRegex(styles, r'@media \(max-width: 400px\)\s*\{\s*:root\s*\{\s*--sticky-header-clearance: 138px;\s*\}\s*\.header-actions\s*\{\s*grid-column: 1 / -1;\s*justify-self: stretch;')
         self.assertRegex(styles, r'@media \(max-width: 680px\)\s*\{\s*:root\s*\{\s*--sticky-header-clearance: 82px;')
+        self.assertRegex(styles, r'(?s)@media \(max-width: 680px\).*?\.footer-grid\s*\{\s*grid-template-columns: minmax\(0, 1fr\);')
         self.assertRegex(styles, r'\.nav-toggle\s*\{[^}]*width: 44px;\s*height: 44px;')
         self.assertRegex(styles, r'\.nav-links\s*\{[^}]*max-height:[^;]*100svh[^;]*;\s*overflow-y: auto;')
         self.assertRegex(styles, r'\.header-actions,\s*\.nav-row > \.button\s*\{\s*justify-self: end;')
@@ -2329,6 +2337,8 @@ class SiteBuildTests(unittest.TestCase):
                 if route == "specials":
                     self.assertIn('href="../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', main)
                     self.assertIn('href="../contact/#quote-form" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>', main)
+                    self.assertIn("Ask Sun Ray whether a current offer applies to your home. Compare a quote for an optional first deep clean with the separate per-visit price for recurring cleaning", main)
+                    self.assertNotIn("helps with ask about cleaning offers", main.lower())
                 else:
                     self.assertIn('href="../services/deep-cleaning/">one-time deep cleaning</a>', main)
                 graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]

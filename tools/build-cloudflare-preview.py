@@ -2281,6 +2281,8 @@ def build_answer_network(content: str, route: str, route_map: dict[str, str]) ->
           <a class="button button-outline" href="tel:{PHONE}">Call {PHONE_DISPLAY}</a>
           <a class="button button-outline" href="sms:{PHONE}">Text Sun Ray</a>
         </div>"""
+    elif route == "/specials/":
+        lead = "Ask Sun Ray whether a current offer applies to your home. Compare a quote for an optional first deep clean with the separate per-visit price for recurring cleaning in Park City, Heber City, Midway, and nearby communities."
     elif kind == "location":
         lead = f"If you have a full-time home or private second property that needs {focus}, Sun Ray can help you choose the right cleaning plan and request a quote quickly."
     elif kind == "service":

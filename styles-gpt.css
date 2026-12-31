@@ -2964,11 +2964,14 @@ p {
   }
 
   .trust-grid,
-  .footer-grid,
   .field-grid,
   .photo-grid,
   .review-card-stack {
     grid-template-columns: 1fr;
+  }
+
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .service-image-strip {
