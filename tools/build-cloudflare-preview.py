@@ -1802,7 +1802,7 @@ def build_reviews_section(route: str) -> str:
         <div class="review-stars" aria-label="{rating:.1f} out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
         <h3>Review highlights</h3>
         <ul class="review-highlights">{highlight_items}</ul>
-        <p class="review-source-note">Based on recent Google reviews.</p>
+        <p class="review-source-note">Themes from featured Google customer reviews.</p>
       </article>
       <div class="review-card-stack">{build_review_cards(3)}</div>
     </div>
@@ -1843,7 +1843,7 @@ def build_full_reviews_section(route: str) -> str:
         <div class="review-stars" aria-label="{rating:.1f} out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
         <h3>Review highlights</h3>
         <ul class="review-highlights">{build_review_highlight_items()}</ul>
-        <p class="review-source-note">Based on recent Google reviews.</p>
+        <p class="review-source-note">Themes from featured Google customer reviews.</p>
       </article>
       <div class="review-card-stack review-card-stack-wide">{build_review_cards(None)}</div>
     </div>
