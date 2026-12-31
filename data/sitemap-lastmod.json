@@ -101,7 +101,6 @@
       "/service-location/midway/": "02299933e30950b5563fd4581f79bb42ad7795075444f8b744785143332d7d4f",
       "/service-location/oakley/": "8f31d5cf28deae854081261ebe98ccc97b1841fa967d8dbea6fa61f36912b678",
       "/service-location/old-town-park-city/": "3c95d481f7143847c9d06e599a0f1db8f6e4a249068fb0ccecdd69126b4a3703",
-      "/service-location/park-city/": "02c0816d7549df00049f0237f3aec9f237340c770d5d745827ecc180ee390198",
       "/service-location/pinebrook/": "e5f6216fd89b795e01591b48c6033ba79b0675c8ed069d7562eac8a8c615ac86",
       "/service-location/promontory/": "f4ab3a5752370185e5dada3dcf4f654ea8a502183c0af1a8978af1e35cc6e549",
       "/service-location/snyderville/": "1b739209fe012ebaca247808c0421e1569c0c23c83ef3eb1f619b13c0ec8b838",
@@ -118,6 +117,13 @@
     "evidence": "PR #187 merged at fc5231a. Cloudflare Pages and Worker build checks passed. The public Park Meadows route returned HTTP 200 with recurring cadence, separate optional first deep-clean quote and the updated title; retired rental wording and placeholder testimonials were absent. The production render fingerprint is e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7.",
     "snapshots": {
       "/service-location/park-meadows/": "e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7"
+    }
+  },
+  {
+    "date": "2026-12-30",
+    "evidence": "PR #192 merged at 143187b63447b2de12faa90da501791127250bd0. Cloudflare Pages and Worker builds passed, and the public Park City route returned HTTP 200 with the recurring-first search title and matching Open Graph title. The route-specific production-mode fingerprint is fb053978953f9b53c8d1c533b4c45ee852201e46d31ebc4b207855ce56b64320.",
+    "snapshots": {
+      "/service-location/park-city/": "fb053978953f9b53c8d1c533b4c45ee852201e46d31ebc4b207855ce56b64320"
     }
   }
 ]
