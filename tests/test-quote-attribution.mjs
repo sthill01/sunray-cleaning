@@ -661,6 +661,7 @@ test("optional self-report submits separately from observed attribution and reac
     },
   });
   const selfReport = form.fields.get("how-heard");
+  form.fields.set("service-type", { value: "Recurring cleaning" });
   assert.equal(selfReport.getAttribute("required"), null);
   assert.ok(selfReport.children.some((option) => option.value === "ChatGPT ad"));
   selfReport.value = "ChatGPT";
@@ -673,6 +674,9 @@ test("optional self-report submits separately from observed attribution and reac
   assert.equal(event.event_id, "sr_verified");
   assert.equal(event.self_reported_source, "ChatGPT");
   assert.equal(event.acquisition_channel, "paid_google");
+  assert.equal(event.first_touch_acquisition_channel, "paid_google");
+  assert.equal(event.first_touch_acquisition_source, "google");
+  assert.equal(event.service_type, "Recurring cleaning");
   assert.equal(event.referrer, undefined);
 });
 

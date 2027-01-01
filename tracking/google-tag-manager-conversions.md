@@ -38,6 +38,12 @@ Each event can include these parameters:
 | `cta_section` | Nearby header/section/footer/form label |
 | `form_name` | Quote form name on successful submit |
 | `lead_type` | `quote_form` on successful submit |
+| `service_type` | One of the bounded quote form service choices |
+| `first_touch_acquisition_channel` | First observed acquisition classification, such as `ai_referral` or `organic_google` |
+| `first_touch_acquisition_source` | First observed provider, such as `chatgpt`, `gemini`, or `google` |
+| `acquisition_channel` | Latest observed acquisition classification |
+| `acquisition_source` | Latest observed provider |
+| `self_reported_source` | Optional customer-selected answer to how they heard about Sun Ray |
 | `page_location` | Full page URL |
 | `page_title` | Browser page title |
 | `conversion_value` | `1` by default |
@@ -57,6 +63,12 @@ Create these Data Layer Variables:
 | `DLV - cta_section` | `cta_section` |
 | `DLV - form_name` | `form_name` |
 | `DLV - lead_type` | `lead_type` |
+| `DLV - service_type` | `service_type` |
+| `DLV - first_touch_acquisition_channel` | `first_touch_acquisition_channel` |
+| `DLV - first_touch_acquisition_source` | `first_touch_acquisition_source` |
+| `DLV - acquisition_channel` | `acquisition_channel` |
+| `DLV - acquisition_source` | `acquisition_source` |
+| `DLV - self_reported_source` | `self_reported_source` |
 | `DLV - conversion_value` | `conversion_value` |
 | `DLV - currency` | `currency` |
 
@@ -145,7 +157,7 @@ The quote runtime adds an optional **How did you hear about us?** question, adap
 
 **Google AI Overview or AI Mode** is a voluntary self-report. Choosing it leaves observed Google attribution and click IDs unchanged. A Google referrer alone does not select this option.
 
-Each first and latest touch now has `acquisition_channel`, `acquisition_source`, and `acquisition_evidence` fields. Use the `first_touch_` and `latest_touch_` prefixes for each touch. The unprefixed fields describe the latest known acquisition touch and are included on `sunray_lead_form_submit`. These are classifications inferred from browser evidence, not platform-verified lead or booking outcomes.
+Each first and latest touch now has `acquisition_channel`, `acquisition_source`, and `acquisition_evidence` fields. Use the `first_touch_` and `latest_touch_` prefixes for each touch. The lead event includes first-touch and latest-touch channel/source classifications, the bounded service choice, and an optional self-reported source. These are classifications inferred from browser evidence, not platform-verified lead or booking outcomes. Do not send personal contact details, free-text notes, raw referrers, or click IDs to GA4.
 
 | Browser evidence, in precedence order | Acquisition channel | Evidence value |
 | --- | --- | --- |
