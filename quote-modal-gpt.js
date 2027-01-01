@@ -713,8 +713,18 @@
       if (value) payload[fieldName] = value;
     });
 
+    ["acquisition_channel", "acquisition_source"].forEach(function (fieldName) {
+      var prefixedName = "first_touch_" + fieldName;
+      var field = form ? form.querySelector('input[name="' + prefixedName + '"]') : null;
+      var value = field ? field.value : currentAttribution[prefixedName];
+      if (value) payload[prefixedName] = value;
+    });
+
     var howHeard = form ? form.querySelector('[name="how-heard"]') : null;
     if (howHeard && howHeard.value) payload.self_reported_source = howHeard.value;
+    var serviceType = form ? form.querySelector('[name="service-type"]') : null;
+    var allowedServiceTypes = ["Recurring cleaning", "Deep clean", "Move-in / move-out", "Airbnb / VRBO turnover", "Not sure yet", "Deep + recurring cleaning"];
+    if (serviceType && allowedServiceTypes.indexOf(serviceType.value) !== -1) payload.service_type = serviceType.value;
     pushTrackingEvent("sunray_lead_form_submit", payload, leadId);
   }
 
