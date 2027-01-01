@@ -22,6 +22,18 @@ GUIDE_SCRIPT_URL = "/quote-modal.js?v=guide-contacts-1"
 QUOTE_SCRIPT_URL = "/quote-modal.js?v=first-source-maps-1"
 STYLE_URL = "/styles.css?v=visible-quote-fields-1"
 
+
+def faq_answer_text(value):
+    value = re.sub(
+        r"<a\b(?=[^>]*\bdata-open-quote\b)[^>]*>.*?</a>",
+        " ",
+        value,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    value = html.unescape(re.sub(r"<[^>]+>", " ", value))
+    value = re.sub(r"\s+", " ", value).strip()
+    return re.sub(r"\s+([.,;:!?])", r"\1", value)
+
 LIVING_ROOM_PREVIEW = "assets/job-gallery-2026-05/sun-ray-elegant-living-room-after-cleaning-05.jpg"
 WHITE_KITCHEN_PREVIEW = "assets/job-gallery-2026-05/sun-ray-white-kitchen-after-cleaning-32.jpg"
 EXPECTED_LINK_PREVIEW_ASSETS = {
@@ -134,7 +146,7 @@ class SiteBuildTests(unittest.TestCase):
             "confirm whether we can accommodate it. Every-other-week visits can fall three times in some months.",
             faq[position]["acceptedAnswer"]["text"],
         )
-        self.assertEqual(html.unescape(re.sub(r"<[^>]+>", "", answer)), faq[position]["acceptedAnswer"]["text"])
+        self.assertEqual(faq_answer_text(answer), faq[position]["acceptedAnswer"]["text"])
 
     def test_local_quote_pages_keep_hero_eager_and_defer_secondary_photos(self):
         for city in ("kimball-junction", "park-city", "heber-city"):
@@ -235,7 +247,10 @@ class SiteBuildTests(unittest.TestCase):
         faq = next(node for node in graph if node["@id"] == canonical + "#faq")
         visible_faqs = re.findall(r'<summary>([^<]+)</summary>\s*<div class="answer"><p>([^<]+)</p></div>', body)
         self.assertEqual(2, len(visible_faqs))
-        self.assertEqual(visible_faqs, [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]])
+        self.assertEqual(
+            [(question, faq_answer_text(answer)) for question, answer in visible_faqs],
+            [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
+        )
 
         hero = body.split("</section>", 1)[0]
         self.assertIn('.pet-guide-hero .hero-actions + [class^="hero-review-"] {\n      position: static;', head)
@@ -920,7 +935,10 @@ class SiteBuildTests(unittest.TestCase):
         faq = next(node for node in graph if node["@type"] == "FAQPage")
         visible = re.findall(r'<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>', article, re.DOTALL)
         self.assertEqual(2, len(visible))
-        self.assertEqual(visible, [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+        self.assertEqual(
+            [(question, faq_answer_text(answer)) for question, answer in visible],
+            [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+        )
         listing = (OUTPUT / "blog" / "index.html").read_text(encoding="utf-8")
         listing_card = re.search(rf'<a class="blog-card" href="[^"]*{re.escape(route)}"[^>]*>.*?</a>', listing, re.DOTALL)[0]
         self.assertIn(f"<p>{description}</p>", listing_card)
@@ -1037,7 +1055,7 @@ class SiteBuildTests(unittest.TestCase):
         source = (ROOT / "service-location" / "park-city-gpt.html").read_text(encoding="utf-8")
         page = (OUTPUT / route.strip("/") / "index.html").read_text(encoding="utf-8")
         title = "Park City Recurring House Cleaning &amp; Deep Cleaning | Sun Ray"
-        description = "Get a quote for house cleaning in Silver Summit or Kimball Junction, Park City, UT. Choose weekly, biweekly or monthly visits, a one-time deep clean, or both."
+        description = "Recurring house cleaning in Park City: weekly, biweekly or monthly visits for Silver Summit or Kimball Junction. Get a quote; add a one-time deep clean."
         for markup in (source, page):
             self.assertIn(f"<title>{title}</title>", markup)
             self.assertIn(f'<meta property="og:title" content="{title}">', markup)
@@ -1158,7 +1176,7 @@ class SiteBuildTests(unittest.TestCase):
                 visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', main, re.DOTALL)
                 self.assertEqual(2, len(visible))
                 self.assertEqual(
-                    [(question, " ".join(html.unescape(re.sub(r"<[^>]+>", "", answer)).split())) for question, answer in visible],
+                    [(question, faq_answer_text(answer)) for question, answer in visible],
                     [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
                 )
                 if county == "summit-county":
@@ -1631,7 +1649,10 @@ class SiteBuildTests(unittest.TestCase):
         faq = next(node for node in graph if node["@type"] == "FAQPage")
         visible = re.findall(r'<details><summary>(.*?)</summary><div class="answer">(.*?)</div></details>', main)
         self.assertEqual(3, len(visible))
-        self.assertEqual(visible, [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+        self.assertEqual(
+            [(question, faq_answer_text(answer)) for question, answer in visible],
+            [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+        )
 
     def test_red_ledges_prioritizes_recurring_cleaning_and_separates_the_first_visit(self):
         route = "/service-location/red-ledges/"
@@ -1673,7 +1694,7 @@ class SiteBuildTests(unittest.TestCase):
         visible = re.findall(r'<details open>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
         self.assertEqual(len(visible), 2)
         self.assertEqual(
-            [(q, " ".join(html.unescape(re.sub(r"<[^>]+>", "", a)).split())) for q, a in visible],
+            [(question, faq_answer_text(answer)) for question, answer in visible],
             [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
         )
 
@@ -1717,7 +1738,10 @@ class SiteBuildTests(unittest.TestCase):
         faq = next(node for node in graph if node["@type"] == "FAQPage")
         visible = re.findall(r'<details><summary>(.*?)</summary><div class="answer">(.*?)</div></details>', main)
         self.assertEqual(2, len(visible))
-        self.assertEqual(visible, [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]])
+        self.assertEqual(
+            [(question, faq_answer_text(answer)) for question, answer in visible],
+            [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
+        )
 
     def test_public_quote_scripts_and_article_contact_handoffs(self):
         expected_articles = {
@@ -1903,7 +1927,9 @@ class SiteBuildTests(unittest.TestCase):
                 faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
                 expected = {item["name"]: item["acceptedAnswer"]["text"] for item in faq["mainEntity"]}
                 visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
-                self.assertEqual({visible_text(question): visible_text(answer) for question, answer in visible}, expected)
+                self.assertEqual(
+                    {visible_text(question): faq_answer_text(answer) for question, answer in visible}, expected
+                )
                 self.assertEqual(2, page.count("<details open>"))
     def test_homepage_search_metadata_describes_recurring_cleaning_options(self):
         title = "House Cleaning in Park City, Heber City &amp; Midway | Sun Ray"
@@ -2005,7 +2031,18 @@ class SiteBuildTests(unittest.TestCase):
         schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', homepage, re.DOTALL).group(1))
         structured = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
         visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', faq, re.DOTALL)
-        visible_pairs = [(question, " ".join(html.unescape(re.sub(r"<[^>]+>", " ", answer)).split())) for question, answer in visible]
+        visible_pairs = []
+        for question, answer in visible:
+            answer_without_quote_actions = re.sub(
+                r"<a\b(?=[^>]*\bdata-open-quote\b)[^>]*>.*?</a>",
+                " ",
+                answer,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            normalized_answer = " ".join(
+                html.unescape(re.sub(r"<[^>]+>", " ", answer_without_quote_actions)).split()
+            )
+            visible_pairs.append((question, normalized_answer))
         self.assertEqual(len(visible_pairs), 5)
         self.assertEqual(visible_pairs, [(item["name"], item["acceptedAnswer"]["text"]) for item in structured["mainEntity"]])
 
@@ -2039,11 +2076,14 @@ class SiteBuildTests(unittest.TestCase):
                 if slug == "kimball-junction":
                     self.assertIn("Get a quote for weekly, biweekly or monthly cleaning for your Kimball Junction condo or home. Ask for a separate price for a one-time deep clean.", description)
                 elif slug == "heber-city":
-                    self.assertIn('prices in one quote', description)
+                    self.assertEqual(
+                        "Recurring house cleaning in Heber City: weekly, biweekly or monthly visits near Red Ledges and Jordanelle. Request separate pricing for an optional first deep clean.",
+                        description,
+                    )
                 if slug == "heber-city":
                     self.assertIn("Heber City", description)
                     self.assertIn("Red Ledges and Jordanelle", description)
-                    self.assertIn("<title>Heber City House Cleaning | Recurring and Deep Cleaning | Sun Ray</title>", page)
+                    self.assertIn("<title>Recurring House Cleaning in Heber City, UT | Sun Ray</title>", page)
                     main = re.search(r"<main[^>]*>.*?</main>", page, re.DOTALL).group(0)
                     self.assertIn("Choose your neighborhood for local cleaning details. If it isn’t listed, tell us where your home is when you request a quote.", main)
                     self.assertIn("Private second-home cleaning for owner visits near Jordanelle, Red Ledges", main)
@@ -2064,6 +2104,18 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('to start with <strong>Deep + recurring cleaning</strong> selected. In <strong>Notes</strong>', answer)
                 self.assertNotIn("Example:", answer)
                 self.assertIn('href="../../contact/#quote-form" data-open-quote data-quote-both-prices>Request both prices</a>', answer)
+                schema = json.loads(
+                    re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1)
+                )
+                structured_faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
+                structured_answer = next(
+                    item["acceptedAnswer"]["text"]
+                    for item in structured_faq["mainEntity"]
+                    if item["name"] == question
+                )
+                expected_structured_answer = faq_answer_text(answer)
+                self.assertEqual(expected_structured_answer, structured_answer)
+                self.assertIn(frequency, structured_answer)
                 if slug in ("park-city", "kimball-junction"):
                     actions = re.findall(
                         r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>',
@@ -2098,7 +2150,7 @@ class SiteBuildTests(unittest.TestCase):
                 faq = next(item for item in schema["@graph"] if item["@type"] == "FAQPage")
                 expected = {item["name"]: item["acceptedAnswer"]["text"] for item in faq["mainEntity"]}
                 visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', page, re.DOTALL)
-                self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
+                self.assertEqual({visible_text(q): faq_answer_text(a) for q, a in visible}, expected)
                 if slug == "park-city":
                     self.assertIn("Silver Summit", expected["What Park City neighborhoods does Sun Ray serve?"])
                     office_question = "Can I leave my home office out of a biweekly cleaning quote in Kimball Junction?"
@@ -2201,7 +2253,7 @@ class SiteBuildTests(unittest.TestCase):
         visible = re.findall(r'<details(?: open)?>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', main, re.DOTALL)
         self.assertEqual(3, len(visible))
         self.assertEqual(
-            [(q, " ".join(html.unescape(re.sub(r"<[^>]+>", "", a)).split())) for q, a in visible],
+            [(question, faq_answer_text(answer)) for question, answer in visible],
             [(item["name"], item["acceptedAnswer"]["text"]) for item in faq["mainEntity"]],
         )
 
@@ -2286,7 +2338,10 @@ class SiteBuildTests(unittest.TestCase):
         faq = next(item for item in graph if item["@type"] == "FAQPage")
         visible = re.findall(r'<details>\s*<summary>(.*?)</summary>\s*<div class="answer">(.*?)</div>\s*</details>', main, re.DOTALL)
         self.assertEqual(3, len(visible))
-        self.assertEqual(visible, [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]])
+        self.assertEqual(
+            [(question, faq_answer_text(answer)) for question, answer in visible],
+            [(entry["name"], entry["acceptedAnswer"]["text"]) for entry in faq["mainEntity"]],
+        )
 
     def test_heber_spanish_guidance_uses_the_existing_recurring_quote(self):
         page = (OUTPUT / "service-location/heber-city/index.html").read_text(encoding="utf-8")
@@ -2669,7 +2724,7 @@ class SiteBuildTests(unittest.TestCase):
             value = html.unescape(re.sub(r"<[^>]+>", " ", value))
             value = re.sub(r"\s+", " ", value).strip()
             return re.sub(r"\s+([.,;:!?])", r"\1", value)
-        self.assertEqual({visible_text(q): visible_text(a) for q, a in visible}, expected)
+        self.assertEqual({visible_text(q): faq_answer_text(a) for q, a in visible}, expected)
         combined_answer = expected["Can I start with a deep clean and then get regular cleaning in Silver Summit or Kimball Junction?"]
         self.assertIn('Choose “Request both prices” on this guide', combined_answer)
         self.assertIn("Deep + recurring cleaning selected", combined_answer)
