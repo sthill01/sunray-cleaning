@@ -179,7 +179,6 @@ def inject_font_resource_hints(content: str) -> str:
 
 RETIRED_TURNOVER_REDIRECTS = {
     "/airbnb-cleaning-park-city/": "/service-location/park-city/",
-    "/services/short-term-rental-cleaning/": "/services/",
     "/blog/airbnb-same-day-turnover-cleaning-park-city/": "/service-location/park-city/",
     "/blog/behind-the-scenes-summer-turnover-cleaning-park-city/": "/services/deep-cleaning/",
     "/blog/canyons-village-kimball-junction-rental-cleaning/": "/service-location/kimball-junction/",
@@ -1279,6 +1278,8 @@ def apply_metadata_override(content: str, route: str) -> str:
 
 
 def apply_residential_service_policy(content: str, route: str) -> str:
+    if route == "/services/short-term-rental-cleaning/":
+        return content
     content = re.sub(
         r"<option(?:\s+[^>]*)?>\s*Airbnb\s*/\s*VRBO\s+turnover\s*</option>",
         "",
@@ -1369,6 +1370,13 @@ def apply_residential_service_policy(content: str, route: str) -> str:
 
     for old, new in FINAL_PUBLIC_COPY_REPLACEMENTS:
         content = re.sub(re.escape(old), lambda _match, value=new: value, content, flags=re.IGNORECASE)
+
+    content = re.sub(
+        r'(<option(?:\s+[^>]*)?>\s*Move-in\s*/\s*move-out\s*</option>)',
+        r'\1<option value="Short-term rental turnover">Short-term rental turnover (lower priority; when capacity allows)</option>',
+        content,
+        flags=re.IGNORECASE,
+    )
 
     return apply_metadata_override(content, route)
 
@@ -2789,7 +2797,9 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
         except ValueError:
             return match.group(0)
         target_route = route_map.get(rel_source)
-        return "" if target_route in RETIRED_TURNOVER_REDIRECTS else match.group(0)
+        return "" if target_route in RETIRED_TURNOVER_REDIRECTS or (
+            target_route == "/services/short-term-rental-cleaning/" and route != "/services/"
+        ) else match.group(0)
 
     content = re.sub(
         r'<a\b(?P<attrs>[^>]*\bhref="(?P<href>[^"]+)"[^>]*)>.*?</a>',
@@ -3048,6 +3058,9 @@ def rewrite_links(content: str, source: Path, route: str, route_map: dict[str, s
             )
         elif "</main>" in content:
             content = content.replace("</main>", extra_section + "\n</main>", 1)
+    if route == "/services/":
+        ancillary = '''<section class="section section-cream" aria-labelledby="turnover-availability-title"><div class="container"><div class="section-head"><p class="eyebrow">Additional service, as capacity allows</p><h2 id="turnover-availability-title">Short-term rental turnover cleaning</h2><p>Recurring home cleaning is our first priority, followed by deep cleaning. We may take on a short-term rental turnover when the route and schedule have room, especially during slower periods. Availability and scope are confirmed with each quote.</p><a class="button button-outline" href="''' + clean_link("/services/short-term-rental-cleaning/") + '''">Ask about turnover availability</a></div></div></section>'''
+        content = content.replace("</main>", ancillary + "\n</main>", 1)
     content = re.sub(r'<meta name="robots" content="[^"]+">', f'<meta name="robots" content="{ROBOTS_META}">', content)
     content = inject_trustindex_enhancements(content, route)
     content = swap_short_term_rental_tile_image(content)
