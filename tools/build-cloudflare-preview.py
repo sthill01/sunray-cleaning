@@ -1145,7 +1145,14 @@ def extract_faqs(content: str) -> list[dict[str, str]]:
         flags=re.IGNORECASE | re.DOTALL,
     ):
         clean_question = strip_tags(question)
-        clean_answer = strip_tags(answer)
+        # Quote CTA labels are interface controls, not part of the FAQ answer.
+        answer_without_quote_actions = re.sub(
+            r"<a\b(?=[^>]*\bdata-open-quote\b)[^>]*>.*?</a>",
+            " ",
+            answer,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        clean_answer = strip_tags(answer_without_quote_actions)
         if clean_question and clean_answer:
             faqs.append({"question": clean_question, "answer": clean_answer})
     return faqs
