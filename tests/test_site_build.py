@@ -504,7 +504,6 @@ class SiteBuildTests(unittest.TestCase):
         sitemap = (OUTPUT / "sitemap.xml").read_text(encoding="utf-8")
         expected = {
             "/airbnb-cleaning-park-city/": "/service-location/park-city/",
-            "/services/short-term-rental-cleaning/": "/services/",
             "/blog/airbnb-same-day-turnover-cleaning-park-city/": "/service-location/park-city/",
             "/blog/behind-the-scenes-summer-turnover-cleaning-park-city/": "/services/deep-cleaning/",
             "/blog/canyons-village-kimball-junction-rental-cleaning/": "/service-location/kimball-junction/",
@@ -541,6 +540,10 @@ class SiteBuildTests(unittest.TestCase):
         loops = [(source, target) for source, target in redirect_pairs if source.rstrip("/") == target.rstrip("/")]
         self.assertEqual([], chains)
         self.assertEqual([], loops)
+        turnover_route = "/services/short-term-rental-cleaning/"
+        self.assertNotIn(f"{turnover_route} /services/ 301", redirects)
+        self.assertIn(f"https://www.sunray-cleaning.com{turnover_route}", sitemap)
+        self.assertTrue((OUTPUT / "services/short-term-rental-cleaning/index.html").is_file())
 
     def test_every_public_quote_selector_uses_supported_services(self):
         expected_options = (
@@ -550,6 +553,7 @@ class SiteBuildTests(unittest.TestCase):
             "Deep + recurring cleaning",
             "Private second-home cleaning",
             "Move-in / move-out",
+            "Short-term rental turnover (lower priority; when capacity allows)",
             "Not sure yet",
         )
         selectors = []
@@ -627,6 +631,21 @@ class SiteBuildTests(unittest.TestCase):
         offenders = []
         for path in OUTPUT.rglob("*.html"):
             content = path.read_text(encoding="utf-8")
+            relative = path.relative_to(OUTPUT).as_posix()
+            if relative == "services/short-term-rental-cleaning/index.html":
+                continue
+            content = re.sub(
+                r'<select\b[^>]*\bname="service-type"[^>]*>.*?</select>',
+                "",
+                content,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            content = re.sub(
+                r'<section\b[^>]*aria-labelledby="turnover-availability-title"[^>]*>.*?</section>',
+                "",
+                content,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
             for schema_source in re.findall(
                 r'<script type="application/ld\+json">(.*?)</script>',
                 content,
@@ -659,7 +678,6 @@ class SiteBuildTests(unittest.TestCase):
             )
             visible = html.unescape(re.sub(r"<[^>]+>", " ", content) + " " + attributes)
             visible = remove_allowed_history_and_policy(visible)
-            relative = path.relative_to(OUTPUT).as_posix()
             if active_offer.search(visible):
                 offenders.append(f"{relative}:copy")
             move_context = any(token in relative for token in ("move-in", "move-out", "moving", "renter", "landlord"))
@@ -690,6 +708,17 @@ class SiteBuildTests(unittest.TestCase):
                 offenders.append(f"{path.relative_to(OUTPUT).as_posix()}:discovery")
 
         self.assertEqual([], offenders)
+
+    def test_turnover_is_an_ancillary_capacity_filler(self):
+        service = (OUTPUT / "services/short-term-rental-cleaning/index.html").read_text(encoding="utf-8")
+        hub = (OUTPUT / "services/index.html").read_text(encoding="utf-8")
+        self.assertIn("Short-term rental turnover cleaning", service)
+        self.assertIn("when the route and schedule have room", service)
+        self.assertIn("Recurring residential cleaning is our first priority, followed by deep cleaning", service)
+        self.assertIn('aria-labelledby="turnover-availability-title"', hub)
+        self.assertLess(hub.index('aria-labelledby="turnover-availability-title"'), hub.index("</main>"))
+        self.assertIn('href="../services/short-term-rental-cleaning/">Ask about turnover availability</a>', hub)
+        self.assertLess(hub.index('aria-labelledby="turnover-availability-title"'), hub.index("Recent cleaning photos"))
 
     def test_quote_discovery_follows_customer_handoff(self):
         spec = json.loads((OUTPUT / "openapi.json").read_text(encoding="utf-8"))
@@ -1382,7 +1411,8 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('<select name="service-type" required>', form)
         self.assertEqual(
             ["Choose one", "Recurring cleaning", "Deep clean", "Deep + recurring cleaning",
-             "Private second-home cleaning", "Move-in / move-out", "Not sure yet"],
+             "Private second-home cleaning", "Move-in / move-out",
+             "Short-term rental turnover (lower priority; when capacity allows)", "Not sure yet"],
             re.findall(r"<option[^>]*>([^<]+)</option>", form),
         )
         self.assertIn("Leave entry codes and travel details off the form.", form)
@@ -1632,7 +1662,10 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('href="sms:+18016042189">Text Sun Ray</a>', page)
         self.assertIn(f'src="{QUOTE_SCRIPT_URL}"', page)
         self.assertIn('action="/api/quote"', page)
-        self.assertNotRegex(page, r"(?i)\bpreview\b|guest stays|guest-ready|turnover|airbnb|vrbo|\binsured\b|alt=\"[^\"]*red ledges")
+        page_without_quote_choices = re.sub(
+            r'<select\b[^>]*\bname="service-type"[^>]*>.*?</select>', "", page, flags=re.IGNORECASE | re.DOTALL
+        )
+        self.assertNotRegex(page_without_quote_choices, r"(?i)\bpreview\b|guest stays|guest-ready|turnover|airbnb|vrbo|\binsured\b|alt=\"[^\"]*red ledges")
         schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))["@graph"]
         webpage = next(item for item in schema if item["@type"] == "WebPage")
         self.assertEqual((title, description, headline), (webpage["name"], webpage["description"], webpage["headline"]))
@@ -1755,7 +1788,19 @@ class SiteBuildTests(unittest.TestCase):
             ("/services/move-in-move-out-cleaning/", "Move-in and move-out cleaning"),
         ], [(urljoin("/services/", href), label) for href, label in panels])
         self.assertIn("a separate price for the optional first deep clean and a price per regular visit", page)
-        self.assertNotRegex(page, r"(?i)\b(?:airbnb|vrbo|short.?term[- ]rental|guest[- ]turnover)\b")
+        ancillary_removed = re.sub(
+            r'<section\b[^>]*aria-labelledby="turnover-availability-title"[^>]*>.*?</section>',
+            "",
+            page,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        ancillary_removed = re.sub(
+            r'<select\b[^>]*\bname="service-type"[^>]*>.*?</select>',
+            "",
+            ancillary_removed,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        self.assertNotRegex(ancillary_removed, r"(?i)\b(?:airbnb|vrbo|short.?term[- ]rental|guest[- ]turnover)\b")
         for label, target in (
             ("Silver Summit", "park-city/#combined-cleaning-prices"),
             ("Kimball Junction", "kimball-junction/"),
@@ -2610,7 +2655,10 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('href="../services/move-in-move-out-cleaning/">move-in and move-out cleaning</a>', page)
         self.assertIn('href="../reviews/">Google reviews</a>', page)
         self.assertIn('href="../gallery/">Photo gallery</a>', page)
-        self.assertNotRegex(page, r"(?i)\b(?:airbnb|vrbo|short.?term[- ]rental|guest[- ]turnover)\b")
+        page_without_quote_choices = re.sub(
+            r'<select\b[^>]*\bname="service-type"[^>]*>.*?</select>', "", page, flags=re.IGNORECASE | re.DOTALL
+        )
+        self.assertNotRegex(page_without_quote_choices, r"(?i)\b(?:airbnb|vrbo|short.?term[- ]rental|guest[- ]turnover)\b")
         for obsolete in ("House cleaning, house cleaning", "guest-ready resets", "guest-ready properties", "Best-fit searches", "Recommended citation language"):
             self.assertNotIn(obsolete, page)
         schema = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.DOTALL).group(1))
