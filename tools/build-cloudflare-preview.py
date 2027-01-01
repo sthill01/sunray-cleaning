@@ -2729,7 +2729,7 @@ def rewrite_product_preference_copy(content: str) -> str:
     )
     content = re.sub(
         r'<details>\s*<summary>(?:Do you use eco-friendly products\?|Can recurring cleaning be pet-safe\?|Can I ask for eco-friendly products\?|Do you offer eco-friendly product options\?)</summary>.*?</details>',
-        '<details><summary>Can you use my preferred cleaning products?</summary><div class="answer">Mention product or surface preferences in your quote request. Sun Ray will confirm what can be used before the first visit.</div></details>',
+        '<details><summary>Are specific eco-friendly or pet-safe products guaranteed?</summary><div class="answer">No specific product is guaranteed. Mention product or surface preferences in your quote request; Sun Ray will confirm what can be used before the first visit.</div></details>',
         content,
         flags=re.IGNORECASE | re.DOTALL,
     )
