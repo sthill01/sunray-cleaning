@@ -1782,8 +1782,8 @@ class SiteBuildTests(unittest.TestCase):
 
     def test_services_directory_offers_local_recurring_and_deep_quote_choices(self):
         page = (OUTPUT / "services/index.html").read_text(encoding="utf-8")
-        title = "Maid Service &amp; Deep Cleaning in Park City and Heber | Sun Ray"
-        description = "Request weekly, biweekly or monthly maid service in Park City or Heber City, Utah. Get a quote for a one-time deep clean or separate first and recurring visits."
+        title = "Park City &amp; Heber House Cleaning | Recurring &amp; Deep Cleaning"
+        description = "Get a quote for recurring house cleaning in Park City, Heber City or Midway. Park City service includes Silver Summit and Kimball Junction. Ask about a separate one-time deep clean."
         self.assertIn(f"<title>{title}</title>", page)
         self.assertIn(f'<meta property="og:title" content="{title}">', page)
         self.assertIn(f'<meta name="description" content="{description}">', page)
@@ -1791,9 +1791,9 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn('<link rel="canonical" href="https://www.sunray-cleaning.com/services/">', page)
 
         hero = re.search(r'<section class="page-hero">.*?</section>', page, re.DOTALL).group(0)
-        heading = "Regular maid service and deep cleaning"
+        heading = "Recurring house cleaning and deep cleaning"
         self.assertIn(f"<h1>{heading}</h1>", hero)
-        self.assertIn("Request weekly, every-other-week or monthly visits in Park City and Heber City, Utah.", hero)
+        self.assertIn("Request weekly, every-other-week or monthly house cleaning in Park City, Heber City or Midway. Park City service includes Silver Summit and Kimball Junction.", hero)
         actions = re.findall(r'<a [^>]*href="([^"]+)" data-open-quote data-quote-([\w-]+)>([^<]+)</a>', hero)
         self.assertEqual([
             ("/contact/#quote-form", "recurring", "Recurring cleaning quote"),
