@@ -119,5 +119,12 @@
       "/service-location/park-meadows/": "e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7",
       "/service-location/park-city/": "fb053978953f9b53c8d1c533b4c45ee852201e46d31ebc4b207855ce56b64320"
     }
+  },
+  {
+    "date": "2027-01-02",
+    "evidence": "PR #215 merged at 5154444. The Park City quote-only answer section changed; Cloudflare Pages and Workers Builds passed, and a cache-busted custom-domain route returned HTTP 200 with the new copy. Candidate hash printed by the production builder after the release.",
+    "snapshots": {
+      "/service-location/park-city/": "b7d76bcd6f939a2cc9f10b638cabf023ed7d2b16135b9674e418df65e54df079"
+    }
   }
 ]
