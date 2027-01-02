@@ -2296,7 +2296,11 @@ def build_answer_network(content: str, route: str, route_map: dict[str, str]) ->
           <a class="button button-yellow" href="{quote_url}" data-open-quote data-quote-recurring>Recurring cleaning quote</a>
           <a class="button button-outline" href="{quote_url}" data-open-quote data-quote-deep-clean>Deep cleaning quote</a>
         </div>"""
-        quote_guidance = "Share your home size, preferred timing and rooms that need extra attention."
+        quote_guidance = (
+            "Sun Ray does not publish standard or starting prices; every job receives a property-specific quote "
+            "based on the home's size, condition, service and timing. The first deep clean and recurring visits "
+            "are quoted separately."
+        )
         contact_actions = f"""
         <div style="display:grid;gap:10px;margin-top:12px;max-width:24rem">
           <a class="button button-outline" href="tel:{PHONE}">Call {PHONE_DISPLAY}</a>
