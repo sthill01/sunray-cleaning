@@ -900,8 +900,10 @@ class SiteBuildTests(unittest.TestCase):
         self.assertIn("does not promise an open crew slot", kimball)
         self.assertNotIn("does not promise an open crew slot", park_city)
 
-        self.assertNotIn("/service-location/silver-summit/", sitemap)
-        self.assertFalse((OUTPUT / "service-location" / "silver-summit" / "index.html").exists())
+        silver_summit = (OUTPUT / "service-location" / "silver-summit" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("/service-location/silver-summit/", sitemap)
+        self.assertIn("Recurring house cleaning in Silver Summit", silver_summit)
+        self.assertIn("Deep clean", silver_summit)
 
     def test_room_by_room_deep_clean_guide_explains_scope_and_links_to_quotes(self):
         route = "/blog/what-does-deep-clean-include-room-by-room/"
