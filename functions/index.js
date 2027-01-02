@@ -18,6 +18,7 @@ Sun Ray Cleaning Services offers weekly, biweekly, and monthly recurring residen
 - [One-time deep cleaning](https://www.sunray-cleaning.com/services/deep-cleaning/)
 - Residential move-in and move-out cleaning
 - Private second-home cleaning
+- Short-term rental turnover cleaning is a lowest-priority fill-in when route and schedule capacity allow, especially during slower periods; recurring residential cleaning comes first, followed by one-time deep cleaning. [Turnover details](https://www.sunray-cleaning.com/services/short-term-rental-cleaning/)
 - Specific eco-friendly or pet-safe product options are not guaranteed. Product and surface preferences are confirmed before the first visit.
 
 Pricing is quote-only and specific to the property. If you want an optional first deep clean followed by recurring visits, [request separate first-clean and per-visit prices](https://www.sunray-cleaning.com/services/recurring-cleaning/#combined-cleaning-prices) in one quote.
