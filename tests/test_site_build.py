@@ -1716,7 +1716,7 @@ class SiteBuildTests(unittest.TestCase):
         hero = re.search(r'<section class="page-hero">.*?</section>', main, re.DOTALL).group()
         self.assertIn(f"<h1>{headline}</h1>", hero)
         self.assertIn("Sun Ray Cleaning Services offers weekly, biweekly or monthly recurring house cleaning and one-time deep cleaning", hero)
-        self.assertIn('href="../service-location/park-city/#combined-cleaning-prices">Silver Summit</a>', hero)
+        self.assertIn('href="../service-location/silver-summit/">Silver Summit</a>', hero)
         self.assertIn('href="../service-location/kimball-junction/">Kimball Junction</a>', hero)
         self.assertIn('id="combined-cleaning-prices"', (OUTPUT / "service-location/park-city/index.html").read_text(encoding="utf-8"))
         counties = main.index('id="counties-title"')
