@@ -426,7 +426,7 @@ export function getHighConfidenceSpamReasons(quote) {
     quote["company-name"],
     quote.companyName,
   ];
-  if (brandFields.some((value) => OPENBOOK_CAPITAL.test(String(value ?? "").normalize("NFKC")))) {
+  if ([...brandFields, quote.notes, quote.message].some((value) => OPENBOOK_CAPITAL.test(String(value ?? "").normalize("NFKC")))) {
     reasons.push(BLOCKED_BRAND_REASON);
   }
 
