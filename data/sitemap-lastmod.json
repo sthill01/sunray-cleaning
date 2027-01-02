@@ -116,8 +116,7 @@
     "date": "2026-12-30",
     "evidence": "PR #187 merged at fc5231a. Cloudflare Pages and Worker build checks passed. The public Park Meadows route returned HTTP 200 with recurring cadence, separate optional first deep-clean quote and the updated title; retired rental wording and placeholder testimonials were absent. The production render fingerprint is e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7. PR #192 merged at 143187b63447b2de12faa90da501791127250bd0. Cloudflare Pages and Worker builds passed, and the public Park City route returned HTTP 200 with the recurring-first search title and matching Open Graph title. The route-specific production-mode fingerprint is fb053978953f9b53c8d1c533b4c45ee852201e46d31ebc4b207855ce56b64320.",
     "snapshots": {
-      "/service-location/park-meadows/": "e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7",
-      "/service-location/park-city/": "fb053978953f9b53c8d1c533b4c45ee852201e46d31ebc4b207855ce56b64320"
+      "/service-location/park-meadows/": "e61003243a540fbb7f1b79376c056b8273bfeb0c4e05005fd4b3bbe5a15145a7"
     }
   },
   {
