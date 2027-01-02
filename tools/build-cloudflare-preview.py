@@ -333,6 +333,7 @@ LOCATION_CHILD_ROUTES = {
         ("/service-location/wallsburg/", "Wallsburg cleaning services"),
     ],
     "/service-location/park-city/": [
+        ("/service-location/silver-summit/", "Silver Summit cleaning services"),
         ("/service-location/old-town-park-city/", "Old Town Park City cleaning services"),
         ("/service-location/deer-valley/", "Deer Valley cleaning services"),
         ("/service-location/canyons-village/", "Canyons Village cleaning services"),
@@ -390,6 +391,7 @@ PRIORITY_ROUTES = [
     *SERVICE_NAV_ROUTES,
     *MAIN_AREA_ROUTES,
     ("/service-location/kimball-junction/", "Kimball Junction house cleaning"),
+    ("/service-location/silver-summit/", "Silver Summit house cleaning"),
     ("/contact/", "Get a cleaning quote"),
 ]
 
@@ -411,6 +413,10 @@ PAGE_META_OVERRIDES = {
     "/service-location/kimball-junction/": {
         "title": "Kimball Junction House Cleaning | Recurring & Deep Clean",
         "description": "Get a quote for weekly, biweekly or monthly cleaning for your Kimball Junction condo or home. Ask for a separate price for a one-time deep clean.",
+    },
+    "/service-location/silver-summit/": {
+        "title": "Silver Summit House Cleaning | Recurring & Deep Clean",
+        "description": "Request weekly, every-other-week or monthly home cleaning in Silver Summit near Park City. Ask for a separate quote for one-time deep cleaning.",
     },
     "/service-location/old-town-park-city/": {
         "title": "Old Town Park City Condo and Historic Home Cleaning | Sun Ray",
