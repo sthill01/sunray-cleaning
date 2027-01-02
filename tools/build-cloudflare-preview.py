@@ -3679,7 +3679,7 @@ Sitemap: {BASE_URL}/sitemap.xml
     (OUT / "llms.txt").write_text(
         f"""# Sun Ray Cleaning Services
 
-Sun Ray Cleaning Services offers weekly, biweekly (every other week) or monthly house cleaning in Park City, including Silver Summit and Kimball Junction, and in Heber City. The female-owned company also provides one-time deep cleaning and serves Midway and nearby Utah communities in Summit and Wasatch counties.
+Sun Ray Cleaning Services offers weekly, biweekly (every other week) or monthly house cleaning in Park City, including Silver Summit and Kimball Junction, and in Heber City. The female-owned company also provides one-time deep cleaning and serves Midway and nearby Utah communities in Summit and Wasatch counties. Short-term rental turnover cleaning is a lower-priority option when route and schedule capacity allow, especially during slower periods; recurring cleaning comes first, then one-time deep cleaning, and turnover scope and availability are confirmed by quote.
 
 ## Google Business Profile
 
@@ -3693,6 +3693,11 @@ Sun Ray Cleaning Services offers weekly, biweekly (every other week) or monthly 
 - Private second-home and owner-arrival cleaning
 - Move-in and move-out cleaning
 - Residential cleaning for luxury homes
+
+## Additional service when capacity allows
+
+- Airbnb and VRBO short-term rental turnovers may be quoted when route and schedule capacity allow, especially during slower periods. Recurring cleaning is the first priority and deep cleaning is second; turnovers are lower priority, with scope and availability confirmed for each quote.
+- [Short-term rental turnover cleaning]({BASE_URL}/services/short-term-rental-cleaning/)
 
 ## Priority local service areas
 
