@@ -367,8 +367,12 @@ p {
 }
 
 .nav-links a:hover,
+.nav-links a:focus-visible,
 .nav-links a[aria-current="page"] {
-  color: var(--yellow-deep);
+  color: var(--navy-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
 .button {
